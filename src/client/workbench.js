@@ -355,6 +355,7 @@ export function createWorkbench({ React, commands }) {
 
     const handlers = {
       validate: () => runWithIr('validate', { includePreset: true, includePower: true }),
+      report: () => runWithIr('report'),
       netlist: () => runWithIr('netlist'),
       render_execute: () =>
         runWithIr('render_execute', {
@@ -672,6 +673,7 @@ export function createWorkbench({ React, commands }) {
             'div',
             { className: 'ses-row' },
             actionButton('validate', 'validate', 'ses-btn--primary'),
+            actionButton('report', 'report'),
             actionButton('netlist', 'netlist'),
             actionButton('render', 'render', 'ses-btn--primary'),
             actionButton('render_execute', 'renderExecute'),

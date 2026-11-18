@@ -23,6 +23,7 @@ export const ACTIONS = Object.freeze([
   'settings',
   'save_settings',
   'validate',
+  'report',
   'preset',
   'power',
   'catalog',

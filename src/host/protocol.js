@@ -11,6 +11,7 @@ export const ACTIONS = Object.freeze([
   'deactivate',
   'examples',
   'validate',
+  'report',
   'preset',
   'power',
   'catalog',

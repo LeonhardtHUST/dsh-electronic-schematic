@@ -222,6 +222,36 @@ export function createOperations(runtime) {
       return result;
     },
 
+    async report(request) {
+      const ir = requireIr(request);
+      const validation = analyzeIR(ir);
+      const lifecycle = (() => {
+        try {
+          return { valid: true, fingerprint: topologyFingerprint(ir) };
+        } catch (error) {
+          return { valid: false, code: error.code ?? 'IR_INVALID', message: error.message };
+        }
+      })();
+      const components = ir.components.map((component) => ({
+        id: component.id,
+        type: component.type,
+        value: component.value ?? component.spice_value ?? null,
+        terminals: { ...component.terminals },
+        power_terminals: { ...component.power_terminals },
+        symbol_origin: component.symbol_origin ?? null,
+      }));
+      return {
+        report_version: 'dsh-schematic-report/1.0',
+        validation,
+        lifecycle,
+        read_status: ir.read_status,
+        components,
+        nets: ir.nets,
+        observations: { crossings: validation.crossings, uncertain: ir.uncertainties ?? [] },
+        outputs: { source_execution: 'not-executed', standard_verification: 'not-verified' },
+      };
+    },
+
     async preset(request) {
       const options = actionOptions(request, [
         'preset',
