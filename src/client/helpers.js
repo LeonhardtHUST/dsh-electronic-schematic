@@ -317,13 +317,6 @@ export function resultDownload(action, data) {
     const extension = format === 'spice' || format === 'cir' ? 'cir' : format;
     return { filename: `schematic.${extension}`, mimeType: 'text/plain', text: data.source };
   }
-  if (action === 'report' && data !== null) {
-    return {
-      filename: 'validation-report.json',
-      mimeType: 'application/json',
-      text: JSON.stringify(data, null, 2),
-    };
-  }
   if (action === 'netlist' && typeof data.netlist === 'string') {
     return { filename: 'schematic.cir', mimeType: 'text/plain', text: data.netlist };
   }
