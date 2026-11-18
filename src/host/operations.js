@@ -57,6 +57,8 @@ function errorCode(error) {
     return new ProtocolError(error.code, error.message, error.details);
   if (error?.code === 'RENDER_UNAVAILABLE')
     return new ProtocolError('RENDER_UNAVAILABLE', error.message);
+  if (error?.name === 'SimulationConfigError' && typeof error.code === 'string')
+    return new ProtocolError(error.code, error.message);
   if (typeof error?.code === 'string' && error.code.startsWith('RENDER_')) {
     return new ProtocolError(error.code, error.message);
   }

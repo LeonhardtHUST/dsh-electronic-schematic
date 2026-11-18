@@ -262,6 +262,20 @@ test('netlist accepts verified RC and fails closed for unresolved crossings', as
   assert.equal(simulation.ok, true);
   assert.equal(simulation.data.source_execution, 'not-executed');
   assert.equal(simulation.data.status, 'ready-for-authorized-runner');
+  const unsupported = await operations.operate({
+    action: 'simulate',
+    ir: clone(RC),
+    options: { analysis: 'dc' },
+  });
+  assert.equal(unsupported.ok, false);
+  assert.equal(unsupported.error.code, 'SIMULATION_UNSUPPORTED');
+  const invalid = await operations.operate({
+    action: 'simulate',
+    ir: clone(RC),
+    options: { analysis: 'tran', step: 0, stop: 1 },
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.error.code, 'SIMULATION_CONFIG_INVALID');
 });
 
 test('catalog exposes only projected fields and modalities', async () => {

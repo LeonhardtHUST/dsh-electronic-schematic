@@ -7,24 +7,38 @@ function sha256(text) {
 
 const ANALYSES = new Set(['op', 'tran', 'ac']);
 
+export class SimulationConfigError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = 'SimulationConfigError';
+    this.code = code;
+  }
+}
+
+function invalid(message) {
+  throw new SimulationConfigError('SIMULATION_CONFIG_INVALID', message);
+}
+
 export function validateSimulationConfig(config = {}) {
   if (!config || typeof config !== 'object' || Array.isArray(config))
-    throw new Error('simulation config must be an object');
+    invalid('simulation config must be an object');
   const analysis = config.analysis ?? 'op';
-  if (!ANALYSES.has(analysis)) throw new Error(`unsupported analysis: ${String(analysis)}`);
+  if (!ANALYSES.has(analysis))
+    throw new SimulationConfigError(
+      'SIMULATION_UNSUPPORTED',
+      `unsupported analysis: ${String(analysis)}`,
+    );
   if (analysis === 'tran') {
     for (const key of ['step', 'stop'])
       if (!Number.isFinite(config[key]) || config[key] <= 0)
-        throw new Error(`tran ${key} must be positive`);
+        invalid(`tran ${key} must be positive`);
   }
   if (analysis === 'ac') {
-    if (!['dec', 'oct', 'lin'].includes(config.sweep))
-      throw new Error('ac sweep must be dec, oct or lin');
+    if (!['dec', 'oct', 'lin'].includes(config.sweep)) invalid('ac sweep must be dec, oct or lin');
     if (!Number.isFinite(config.points) || config.points <= 0)
-      throw new Error('ac points must be positive');
+      invalid('ac points must be positive');
     for (const key of ['start', 'stop'])
-      if (!Number.isFinite(config[key]) || config[key] <= 0)
-        throw new Error(`ac ${key} must be positive`);
+      if (!Number.isFinite(config[key]) || config[key] <= 0) invalid(`ac ${key} must be positive`);
   }
   return { ...config, analysis };
 }
