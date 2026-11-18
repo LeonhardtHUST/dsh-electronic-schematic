@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Preserve the delivery archive's exact source bytes for MANIFEST verification.
+spec/delivery-v1.0/** -text

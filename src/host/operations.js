@@ -7,6 +7,7 @@
  */
 import { readSpec, validateRoutingConfig } from '../core/data.js';
 import { analyzeIR } from '../core/topology.js';
+import { validateIRLifecycle, topologyFingerprint } from '../core/ir-lifecycle.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { resolveReader, resolveRole, asAgentOptions } from '../core/routing.js';
 import { exportSpice } from '../core/spice.js';
@@ -42,6 +43,10 @@ function errorCode(error) {
   if (error instanceof ProtocolError) return error;
   if (error?.name === 'AbortError') return new ProtocolError('ABORTED', 'operation was cancelled');
   if (error?.name === 'ModelRouteError') return new ProtocolError('ROUTE_ERROR', error.message);
+  if (error?.name === 'IRLifecycleError')
+    return new ProtocolError(error.code, error.message, error.details);
+  if (error?.code === 'SYMBOL_UNVERIFIED')
+    return new ProtocolError(error.code, error.message, error.details);
   if (error?.code === 'RENDER_UNAVAILABLE')
     return new ProtocolError('RENDER_UNAVAILABLE', error.message);
   if (typeof error?.code === 'string' && error.code.startsWith('RENDER_')) {
@@ -192,6 +197,14 @@ export function createOperations(runtime) {
         'overrides',
       ]);
       const result = analyzeIR(ir);
+      try {
+        validateIRLifecycle(ir);
+        result.topology_fingerprint = topologyFingerprint(ir);
+      } catch (error) {
+        result.valid = false;
+        result.errors = [...new Set([...result.errors, error.message])];
+        result.lifecycle_error = error.code ?? 'IR_INVALID';
+      }
       if (options.includePreset === true) {
         result.preset = resolvePreset(options.preset ?? 'default', { element: options.element });
       }
@@ -279,6 +292,7 @@ export function createOperations(runtime) {
 
     async netlist(request) {
       const ir = requireIr(request);
+      validateIRLifecycle(ir);
       return { netlist: exportSpice(ir) };
     },
 

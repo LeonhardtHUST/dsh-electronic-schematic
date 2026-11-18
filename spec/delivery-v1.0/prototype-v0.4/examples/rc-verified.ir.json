@@ -1,0 +1,16 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "rc-lowpass-verified",
+  "read_status": "born-digital",
+  "source": {"kind": "generated"},
+  "interpretation": {"detected_families": ["GB/T"], "crossing_convention": "dot_plain", "convention_verified": true},
+  "components": [
+    {"id": "V1", "type": "energy.dc_voltage_source", "terminals": {"1": "VIN", "2": "GND"}, "spice_value": "DC 5"},
+    {"id": "R1", "type": "passive.resistor", "terminals": {"1": "VIN", "2": "VOUT"}, "value": "1 kΩ", "spice_value": "1k"},
+    {"id": "C1", "type": "passive.capacitor", "terminals": {"1": "VOUT", "2": "GND"}, "value": "1 µF", "spice_value": "1u"}
+  ],
+  "nets": {"VIN": {}, "VOUT": {}, "GND": {"spice_ground": true}},
+  "observations": {"wires": [], "crossings": []},
+  "uncertainties": [],
+  "render_request": {"preset": "default", "backend": "circuitikz", "crossing_compatibility": "standard"}
+}

@@ -362,6 +362,59 @@ test('reader stays provisional, omits same-route agentOptions and passes image b
   assert.ok(result.data.warnings.some((warning) => /provisional/.test(warning)));
 });
 
+test('reader rejects invalid model IR instead of accepting a failed validation report', async () => {
+  const conflict = clone(RC);
+  conflict.components[0].terminals['1'] = 'UNKNOWN_NET';
+  const missingUncertainty = clone(AMBIGUOUS);
+  missingUncertainty.uncertainties = [];
+  for (const ir of [{ foo: 1 }, conflict, missingUncertainty]) {
+    const { ctx } = makeContext({
+      spawnResult: {
+        stopReason: 'completed',
+        output: [{ type: 'text', text: JSON.stringify(ir) }],
+      },
+    });
+    const operations = apply(ctx, {});
+    const result = await operations.operate(
+      { action: 'reader' },
+      { agent: makeAgent(), attachments: [IMAGE] },
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'READER_INVALID_IR');
+    assert.equal(result.data, undefined);
+  }
+});
+
+test('strict rendering returns a localized stable error and component locations', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  for (const preset of ['gbt-strict', 'iec-standard']) {
+    const response = await operations.operate({
+      action: 'render',
+      ir: clone(RC),
+      options: { preset, backend: 'svg' },
+    });
+    assert.equal(response.ok, false);
+    assert.equal(response.error.code, 'SYMBOL_UNVERIFIED');
+    assert.equal(response.error.details.components[0].id, 'V1');
+  }
+});
+
+test('validate and netlist share the lifecycle uncertainty boundary', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const ir = clone(AMBIGUOUS);
+  ir.uncertainties = [];
+  const validation = await operations.operate({ action: 'validate', ir });
+  assert.equal(validation.data.valid, false);
+  assert.equal(validation.data.lifecycle_error, 'IR_UNCERTAINTY_MISSING');
+  const netlist = await operations.operate({ action: 'netlist', ir });
+  assert.equal(netlist.ok, false);
+  assert.equal(netlist.error.code, 'IR_UNCERTAINTY_MISSING');
+  const valid = await operations.operate({ action: 'validate', ir: clone(RC) });
+  assert.match(valid.data.topology_fingerprint, /^[a-f0-9]{64}$/);
+});
+
 test('reader rejects a route outside the parent route without an allowlist', async () => {
   const { ctx, startCalls } = makeContext();
   const operations = apply(ctx, {});

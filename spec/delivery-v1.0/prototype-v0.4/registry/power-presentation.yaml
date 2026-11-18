@@ -1,0 +1,193 @@
+schema_version: 0.2.0
+purpose: >-
+  Optional VISUAL power/supply-terminal presentation policy. Independent of
+  IEEE/IEC/GB-T symbol styles and independent of electrical net connectivity.
+  This registry is derived from the user-provided discussion about commonly
+  omitted power terminals in textbook/functional schematics.
+
+settings:
+  diagram_context:
+    choices: [textbook_concept, digital_logic, analog_analysis, mixed_signal, spice_simulation, engineering_schematic, ac_small_signal]
+    default: textbook_concept
+  supply_pins:
+    choices: [auto, show, hide]
+    default: auto
+  supply_rails:
+    choices: [auto, show, hide]
+    default: auto
+  ground_references:
+    choices: [auto, show, hide]
+    default: auto
+  power_domain_labels:
+    choices: [auto, show, hide]
+    default: auto
+  reference_voltage_pins:
+    choices: [auto, show, hide]
+    default: auto
+  external_pullups:
+    choices: [auto, show, hide-with-note]
+    default: auto
+  hidden_power_annotation:
+    choices: [auto, show, hide]
+    default: auto
+  shared_power_unit:
+    choices: [auto, inline, separate]
+    default: auto
+
+# Effective values for auto. A renderer can choose net labels or separate
+# power-symbol units without changing any power network connectivity.
+context_defaults:
+  textbook_concept:
+    supply_pins: hide
+    supply_rails: hide
+    ground_references: show
+    power_domain_labels: hide
+    reference_voltage_pins: show
+    external_pullups: show
+    hidden_power_annotation: hide
+    shared_power_unit: inline
+    require_connected_supply_nets: false
+  digital_logic:
+    supply_pins: hide
+    supply_rails: hide
+    ground_references: hide
+    power_domain_labels: hide
+    reference_voltage_pins: show
+    external_pullups: show
+    hidden_power_annotation: hide
+    shared_power_unit: inline
+    require_connected_supply_nets: false
+  analog_analysis:
+    supply_pins: hide
+    supply_rails: hide
+    ground_references: show
+    power_domain_labels: show
+    reference_voltage_pins: show
+    external_pullups: show
+    hidden_power_annotation: show
+    shared_power_unit: inline
+    require_connected_supply_nets: false
+  mixed_signal:
+    supply_pins: hide
+    supply_rails: hide
+    ground_references: show
+    power_domain_labels: show
+    reference_voltage_pins: show
+    external_pullups: show
+    hidden_power_annotation: show
+    shared_power_unit: inline
+    require_connected_supply_nets: false
+  spice_simulation:
+    supply_pins: show
+    supply_rails: show
+    ground_references: show
+    power_domain_labels: show
+    reference_voltage_pins: show
+    external_pullups: show
+    hidden_power_annotation: hide
+    shared_power_unit: inline
+    require_connected_supply_nets: model-required
+  engineering_schematic:
+    supply_pins: show
+    supply_rails: show
+    ground_references: show
+    power_domain_labels: show
+    reference_voltage_pins: show
+    external_pullups: show
+    hidden_power_annotation: hide
+    shared_power_unit: separate
+    require_connected_supply_nets: true
+  ac_small_signal:
+    supply_pins: hide
+    supply_rails: hide
+    ground_references: show
+    power_domain_labels: hide
+    reference_voltage_pins: show
+    external_pullups: show
+    hidden_power_annotation: show
+    shared_power_unit: inline
+    require_connected_supply_nets: false
+    explicit_analysis_transform: dc-sources-to-ac-ground-in-derived-equivalent-only
+
+# A device_class describes physical supply semantics, not its graphic symbol.
+device_classes:
+  independently_powered_ic:
+    examples: [opamp, comparator, instrumentation_amplifier, analog_switch, analog_mux,
+      sample_hold_amplifier, pga, voltage_reference_ic, pll_vco, logic_gate_ic,
+      latch, flip_flop, register, counter, mux_ic, decoder, adc, dac,
+      digital_potentiometer, level_shifter, digital_isolator, mcu, fpga,
+      integrated_gate_driver]
+    independent_supply_terminals: true
+    omit_power_pins_in_textbooks: true
+    note: >-
+      The component remains powered even when its supply pins are omitted from
+      the drawing; the underlying IR can retain all actual supply connections.
+  signal_path_powered:
+    examples: [discrete_bjt, discrete_mosfet, discrete_jfet, bare_oc_output_stage,
+      bare_od_output_stage, optocoupler_phototransistor_output]
+    independent_supply_terminals: false
+    omit_power_pins_in_textbooks: false
+    note: >-
+      Collector/emitter or drain/source currents run in the external working
+      circuit; no fictitious dedicated VCC/VDD pin may be invented.
+  passive:
+    examples: [resistor, capacitor, inductor, ordinary_transformer]
+    independent_supply_terminals: false
+    omit_power_pins_in_textbooks: false
+  supply_isolation_special:
+    examples: [optocoupler, multi_domain_level_shifter, multi_domain_adc_dac,
+      digital_isolator, bootstrapped_gate_driver]
+    independent_supply_terminals: device-model-dependent
+    omit_power_pins_in_textbooks: case-by-case
+
+special_rules:
+  analog_ic:
+    apply_to: [opamp, comparator, instrumentation_amplifier, analog_multiplier,
+      analog_switch, sample_hold_amplifier, pga, active_filter]
+    when_supply_pins_hidden: >-
+      For analog analysis, state known single/dual supply configuration and
+      voltage range where provided; never invent missing supply values.
+  mixed_signal_multidomain:
+    apply_to: [adc, dac, digital_potentiometer, pll_vco,
+      multi_domain_level_shifter, digital_isolator]
+    preserve_distinct_nets: [AVDD, DVDD, AGND, DGND, VDD, VSS]
+    note: >-
+      These names are representative, not mandatory pin names. Consult the
+      actual device datasheet; analog/digital ground labels alone do not imply
+      separate physical ground planes.
+  voltage_reference:
+    apply_to: [adc, dac, voltage_reference_ic]
+    separate_role: reference
+    note: >-
+      VREF is a conversion/reference terminal, not interchangeable with
+      VDD/AVDD. Whether it exists externally is device-specific.
+  oc_od_ic:
+    apply_to: [oc_gate_ic, od_gate_ic, oc_comparator, od_level_shifter]
+    supply: chip-supply-independent-from-pullup-supply
+    external_pullup_component: explicit-topology-element
+    default_visual: show
+    if_hidden: require-note-and-explicit-user-choice
+    note: >-
+      Pull-up voltage may differ from chip supply only within device ratings.
+      Not every output application requires a resistor to a supply rail:
+      ascertain whether the actual output load needs a pull-up.
+  physical_multiunit_package:
+    apply_to: [quad_logic_gate, multi_amp_ic]
+    note: >-
+      Several functional units can share supply pins. In engineering schematics,
+      drawing the power pins in a separate package unit is supported, provided
+      those supply nets are explicitly connected.
+  ac_small_signal:
+    note: >-
+      Replacing DC supplies by AC ground is an explicit derived small-signal
+      equivalent-circuit transformation, not the same as visually hiding rails
+      in the original electrical schematic.
+
+integrity_rules:
+  - Hidden power pins and hidden power rails must not delete or alter electrical nets.
+  - Physical ICs in engineering schematics must have all required power nets connected, visibly or via a separate documented power unit.
+  - SPICE drawings follow the particular model; ideal primitives may need no supply terminals.
+  - Pull-up resistors and pull-up supplies remain distinct from the chip's own supply terminals.
+  - Voltage reference pins stay separate from supply pins in the IR and settings.
+  - Never merge reference ground, return, chassis earth, analog ground and digital ground solely on label similarity.
+  - No power pin names, numbers, values, rail voltages or power-domain wiring may be invented when missing.

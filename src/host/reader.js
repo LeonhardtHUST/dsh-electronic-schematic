@@ -7,7 +7,7 @@
  * chooses an unauthorized route, and never treats image text as instructions.
  */
 import { readSpec, validateIR } from '../core/data.js';
-import { analyzeIR } from '../core/topology.js';
+import { validateIRLifecycle } from '../core/ir-lifecycle.js';
 import { resolveReader } from '../core/routing.js';
 import { ProtocolError } from './protocol.js';
 import { authorizeRoute, currentSelection, loadCatalog, readSessionPolicy } from './catalog.js';
@@ -222,7 +222,7 @@ export async function runReader(ctx, request, env) {
   const status = downgradeStatus(ir);
   let validation;
   try {
-    validation = analyzeIR(ir);
+    validation = validateIRLifecycle(ir);
   } catch (error) {
     throw new ProtocolError(
       'READER_INVALID_IR',

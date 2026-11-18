@@ -27,7 +27,7 @@ test('SVG rendering is self-contained and reports candidate status', () => {
 test('auto resolves to SVG and preset changes resistor geometry', () => {
   const ir = load('rc-verified');
   const ieee = renderSchematic(ir, { backend: 'auto', preset: 'ieee-classic' });
-  const iec = renderSchematic(ir, { backend: 'svg', preset: 'iec-standard' });
+  const iec = renderSchematic(ir, { backend: 'svg', preset: 'default' });
   assert.equal(ieee.format, 'svg');
   assert.notEqual(ieee.svg, iec.svg);
   assert.match(ieee.svg, /<path/);

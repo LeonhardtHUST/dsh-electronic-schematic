@@ -1,0 +1,425 @@
+schema_version: 0.1.0
+disclaimer: Catalog is a semantic index for drawing profiles; concrete glyph geometry and compliance require per-symbol
+  review against licensed/authoritative standards. No normative glyph artwork is bundled.
+systems:
+  IEEE:
+    label: IEEE/ANSI legacy classic
+    basis: widely-used legacy
+    references:
+    - id: IEEE/ANSI 315-1975
+      status: inactive-reserved
+      selection: widely-used legacy
+    - id: IEEE/ANSI 315A-1986
+      status: inactive-reserved
+      selection: legacy supplement
+    - id: IEEE/ANSI 91/91a-1991
+      status: inactive-reserved (combined publication)
+      selection: widely-used distinctive-shape logic
+    - id: IEEE 991-1986
+      status: inactive-reserved
+      selection: logic diagram presentation guide
+    categories:
+      conductor:
+        label: 导体与连接
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id001
+        - wire
+        - junction
+        - crossing
+        - terminal
+        - connector
+        - ground
+        - chassis_ground
+        - shield
+        glyph_audit: pending-per-symbol
+      qualifier:
+        label: 限定符号
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id002
+        - polarity
+        - adjustable
+        - alternating_current
+        - direct_current
+        - signal_flow
+        glyph_audit: pending-per-symbol
+      passive:
+        label: 基本无源器件
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id003
+        - resistor
+        - variable_resistor
+        - potentiometer
+        - capacitor
+        - polarized_capacitor
+        - inductor
+        - variable_inductor
+        glyph_audit: pending-per-symbol
+      semiconductor:
+        label: 半导体器件
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id004
+        - diode
+        - zener_diode
+        - led
+        - photodiode
+        - bjt_npn
+        - bjt_pnp
+        - mosfet_n
+        - mosfet_p
+        - jfet
+        - thyristor
+        glyph_audit: pending-per-symbol
+      energy:
+        label: 电源与能量转换
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id005
+        - battery
+        - dc_voltage_source
+        - ac_voltage_source
+        - controlled_source
+        - transformer
+        - dc_motor
+        - ac_motor
+        - generator
+        glyph_audit: pending-per-symbol
+      switch_control:
+        label: 开关、控制与保护
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id006
+        - spst
+        - spdt
+        - pushbutton
+        - relay
+        - fuse
+        - circuit_breaker
+        - contact
+        glyph_audit: pending-per-symbol
+      measurement:
+        label: 测量与信号
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id007
+        - ammeter
+        - voltmeter
+        - oscilloscope
+        - indicator_lamp
+        - buzzer
+        glyph_audit: pending-per-symbol
+      analog:
+        label: 模拟功能器件
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id008
+        - opamp
+        - comparator
+        - amplifier
+        - multiplier
+        - integrator
+        - analog_switch
+        - filter_block
+        glyph_audit: pending-per-symbol
+      logic_basic:
+        label: 基础逻辑门
+        standards:
+        - IEEE/ANSI 91/91a-1991
+        components: &id009
+        - and
+        - or
+        - not
+        - buf
+        - nand
+        - nor
+        - xor
+        - xnor
+        - schmitt_trigger
+        glyph_audit: pending-per-symbol
+      logic_sequential:
+        label: 时序逻辑
+        standards:
+        - IEEE/ANSI 91/91a-1991
+        components: &id010
+        - sr_latch
+        - d_flip_flop
+        - jk_flip_flop
+        - t_flip_flop
+        - register
+        - shift_register
+        - counter
+        glyph_audit: pending-per-symbol
+      logic_function:
+        label: 组合逻辑功能块
+        standards:
+        - IEEE/ANSI 91/91a-1991
+        components: &id011
+        - mux
+        - demux
+        - encoder
+        - decoder
+        - adder
+        - magnitude_comparator
+        glyph_audit: pending-per-symbol
+      telecom_switch:
+        label: 电信交换及外围
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id012
+        - switching_unit
+        - telecom_interface
+        - telephone_terminal
+        glyph_audit: pending-per-symbol
+      telecom_tx:
+        label: 电信传输
+        standards:
+        - IEEE/ANSI 315-1975
+        - IEEE/ANSI 315A-1986
+        components: &id013
+        - antenna
+        - modulator
+        - demodulator
+        - transmission_line
+        - communication_amplifier
+        glyph_audit: pending-per-symbol
+      building:
+        label: 建筑安装平面图
+        standards:
+        - IEEE/ANSI 315-1975
+        components: &id014
+        - socket_outlet
+        - luminaire
+        - switch_location
+        - electrical_panel
+        glyph_audit: pending-per-symbol
+  IEC:
+    label: IEC current database
+    basis: current
+    references:
+    - id: IEC 60617:2026 DB
+      status: published 2026
+      selection: current symbol database
+    - id: IEC 61082-1:2014
+      status: reference
+      selection: document presentation rules
+    - id: IEC TR 61734:2006
+      status: reference
+      selection: logic and analog application guidance
+    categories:
+      conductor:
+        label: 导体与连接
+        standards:
+        - IEC 60617:2026 DB
+        components: *id001
+        glyph_audit: pending-per-symbol
+      qualifier:
+        label: 限定符号
+        standards:
+        - IEC 60617:2026 DB
+        components: *id002
+        glyph_audit: pending-per-symbol
+      passive:
+        label: 基本无源器件
+        standards:
+        - IEC 60617:2026 DB
+        components: *id003
+        glyph_audit: pending-per-symbol
+      semiconductor:
+        label: 半导体器件
+        standards:
+        - IEC 60617:2026 DB
+        components: *id004
+        glyph_audit: pending-per-symbol
+      energy:
+        label: 电源与能量转换
+        standards:
+        - IEC 60617:2026 DB
+        components: *id005
+        glyph_audit: pending-per-symbol
+      switch_control:
+        label: 开关、控制与保护
+        standards:
+        - IEC 60617:2026 DB
+        components: *id006
+        glyph_audit: pending-per-symbol
+      measurement:
+        label: 测量与信号
+        standards:
+        - IEC 60617:2026 DB
+        components: *id007
+        glyph_audit: pending-per-symbol
+      analog:
+        label: 模拟功能器件
+        standards:
+        - IEC 60617:2026 DB
+        components: *id008
+        glyph_audit: pending-per-symbol
+      logic_basic:
+        label: 基础逻辑门
+        standards:
+        - IEC 60617:2026 DB
+        components: *id009
+        glyph_audit: pending-per-symbol
+      logic_sequential:
+        label: 时序逻辑
+        standards:
+        - IEC 60617:2026 DB
+        components: *id010
+        glyph_audit: pending-per-symbol
+      logic_function:
+        label: 组合逻辑功能块
+        standards:
+        - IEC 60617:2026 DB
+        components: *id011
+        glyph_audit: pending-per-symbol
+      telecom_switch:
+        label: 电信交换及外围
+        standards:
+        - IEC 60617:2026 DB
+        components: *id012
+        glyph_audit: pending-per-symbol
+      telecom_tx:
+        label: 电信传输
+        standards:
+        - IEC 60617:2026 DB
+        components: *id013
+        glyph_audit: pending-per-symbol
+      building:
+        label: 建筑安装平面图
+        standards:
+        - IEC 60617:2026 DB
+        components: *id014
+        glyph_audit: pending-per-symbol
+  GB/T:
+    label: 中国现行 GB/T 标准
+    basis: current per part
+    references:
+    - id: GB/T 4728.1-2018
+      status: current
+    - id: GB/T 4728.2-2018
+      status: current
+    - id: GB/T 4728.3-2018
+      status: current
+    - id: GB/T 4728.4-2018
+      status: current
+    - id: GB/T 4728.5-2018
+      status: current
+    - id: GB/T 4728.6-2022
+      status: current
+    - id: GB/T 4728.7-2022
+      status: current
+    - id: GB/T 4728.8-2022
+      status: current
+    - id: GB/T 4728.9-2022
+      status: current
+    - id: GB/T 4728.10-2022
+      status: current
+    - id: GB/T 4728.11-2022
+      status: current
+    - id: GB/T 4728.12-2022
+      status: current
+    - id: GB/T 4728.13-2022
+      status: current
+    - id: GB/T 6988.1-2024
+      status: current
+      selection: technical documentation
+    - id: GB/Z 160-2025
+      status: current guidance
+      selection: IEC 60617 symbol design guide
+    categories:
+      conductor:
+        label: 导体与连接
+        standards:
+        - GB/T 4728.3-2018
+        components: *id001
+        glyph_audit: pending-per-symbol
+      qualifier:
+        label: 限定符号
+        standards:
+        - GB/T 4728.2-2018
+        components: *id002
+        glyph_audit: pending-per-symbol
+      passive:
+        label: 基本无源器件
+        standards:
+        - GB/T 4728.4-2018
+        components: *id003
+        glyph_audit: pending-per-symbol
+      semiconductor:
+        label: 半导体器件
+        standards:
+        - GB/T 4728.5-2018
+        components: *id004
+        glyph_audit: pending-per-symbol
+      energy:
+        label: 电源与能量转换
+        standards:
+        - GB/T 4728.6-2022
+        components: *id005
+        glyph_audit: pending-per-symbol
+      switch_control:
+        label: 开关、控制与保护
+        standards:
+        - GB/T 4728.7-2022
+        components: *id006
+        glyph_audit: pending-per-symbol
+      measurement:
+        label: 测量与信号
+        standards:
+        - GB/T 4728.8-2022
+        components: *id007
+        glyph_audit: pending-per-symbol
+      analog:
+        label: 模拟功能器件
+        standards:
+        - GB/T 4728.13-2022
+        components: *id008
+        glyph_audit: pending-per-symbol
+      logic_basic:
+        label: 基础逻辑门
+        standards:
+        - GB/T 4728.12-2022
+        components: *id009
+        glyph_audit: pending-per-symbol
+      logic_sequential:
+        label: 时序逻辑
+        standards:
+        - GB/T 4728.12-2022
+        components: *id010
+        glyph_audit: pending-per-symbol
+      logic_function:
+        label: 组合逻辑功能块
+        standards:
+        - GB/T 4728.12-2022
+        components: *id011
+        glyph_audit: pending-per-symbol
+      telecom_switch:
+        label: 电信交换及外围
+        standards:
+        - GB/T 4728.9-2022
+        components: *id012
+        glyph_audit: pending-per-symbol
+      telecom_tx:
+        label: 电信传输
+        standards:
+        - GB/T 4728.10-2022
+        components: *id013
+        glyph_audit: pending-per-symbol
+      building:
+        label: 建筑安装平面图
+        standards:
+        - GB/T 4728.11-2022
+        components: *id014
+        glyph_audit: pending-per-symbol

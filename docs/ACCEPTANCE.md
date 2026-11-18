@@ -1,0 +1,46 @@
+# T01–T18 总体验收
+
+权威契约：[acceptance.yaml](../spec/delivery-v1.0/acceptance.yaml)，详细条件见 [PRD §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md#13-验收指标与测试矩阵)。原文件保持未改；本表记录当前证据，不回填成计划PASS。
+
+日期：2026-11-18。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
+
+## 复现命令索引
+
+| 编号 | 命令（仓库根目录，均走vp）                                                   | 能证明什么                                                              |
+| ---- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| C1   | `vp run test`                                                                | 本地Node确定性核心、Host mock、Client helpers、渲染源码/有限SVG及工具链 |
+| C2   | `vp exec node --test tests/core/ir.test.js tests/core/policies.test.js`      | 交点/拓扑/供电/网表白名单                                               |
+| C3   | `vp exec node --test tests/core/routing.test.js tests/host/host.test.js`     | 模型能力/effort/路由/非法Reader输出的mock契约                           |
+| C4   | `vp exec node --test tests/core/ir-lifecycle.test.js tests/render/*.test.js` | IR identity迁移、hash/修订、strict门禁、未执行机械源码                  |
+| C5   | `vp run verify:client`                                                       | 构建classic IIFE，ModuleLoader/locale/main/sidebar注册契约              |
+| C6   | `vp exec node scripts/probe-environment.mjs`                                 | 依赖能力，不含任意源执行                                                |
+
+## 当前状态
+
+| ID                 | 状态            | 已有证据                                                                                                 | 缺少的最终证据 / 下一步                                                          |
+| ------------------ | --------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| T01 RLC串并联      | BLOCKED         | C1/C4可生成有限SVG、TeX/Python源码；RC fixture网表通过                                                   | 实际后端执行缺依赖/runner；仍需RLC串并联金标准和SVG回读连通                      |
+| T02反相/同相运放   | NOT_IMPLEMENTED | C2有独立电源显示策略                                                                                     | renderer不支持analog.opamp，未建立完整极性/反馈/电源金标准                       |
+| T03同图混合标准    | BLOCKED         | 输入允许多个candidate families，输出preset与Reader分离                                                   | 未运行真实vision混合图片，未完成logic gate renderer；strict图库无verified资产    |
+| T04 dot_plain      | PASS            | C2确定性规则：已确认约定下点连、无点X断；无确认则ambiguous                                               | 此PASS仅为观测→拓扑，不含视觉识别圆点精度                                        |
+| T05 dot_bridge     | PASS            | C2点连、弧桥断、裸X待定，冲突不合并                                                                      | 同上，真实低清输入另见T07                                                        |
+| T06 plain_bridge   | PASS            | C2必须convention_verified才接受无点相连，弧桥断；仅见bridge不推断约定                                    | 同上，不声称模型读图已验收                                                       |
+| T07模糊交叉照片    | BLOCKED         | C1/C3/C4 synthetic ambiguous保留、必须链接uncertainty，源码/网表阻断                                     | 尚无真实照片→Reader→局部高亮/人工确认E2E                                         |
+| T08 74HC00共享供电 | NOT_IMPLEMENTED | C2 policy不改语义网络                                                                                    | 逻辑门/多单元IC renderer、供电单元展示及共享封装fixture未完成                    |
+| T09 OC/OD上拉      | NOT_IMPLEMENTED | C2 policy将external_pullups独立于supply_pins                                                             | 缺LM393金标准、器件端子/上拉网络与真实渲染验证                                   |
+| T10 ADC多电源/VREF | NOT_IMPLEMENTED | C2保留VREF策略，C4指纹保留自定义terminal_roles和ground_role                                              | 没有ADC端子角色Schema扩展、冲突ERC和多域出图金标准                               |
+| T11非电路图片      | BLOCKED         | Reader支持no_diagram响应，按数据解析                                                                     | 未实际发送非电路图片；不得用mock证明视觉模型不幻觉                               |
+| T12不支持image     | BLOCKED         | C3对无image能力的catalog项fail-closed，explicit fallback需授权路由                                       | 当前Host真实catalog与受限模型场景待运行，不能只靠fixture标全流程PASS             |
+| T13输出preset切换  | PASS            | C4规范化带标签IR指纹忽略render_request，实际default/ieee-classic SVG报告附相同指纹；strict未核验统一拒绝 | PASS限IR输出风格不改语义；不含net重命名同构或渲染几何回读                        |
+| T14恶意图内文字    | BLOCKED         | C3 Prompt规定图片文字是数据；C4源码/XML转义与注入白名单通过                                              | 缺恶意图片真实模型、工具权限和沙箱E2E；不能宣称仅靠提示词拒绝所有注入            |
+| T15不完整SPICE     | PASS            | C1/C2不完整端子/未知模型/地缺失/歧义/指令注入稳定拒绝                                                    | PASS限受限netlist exporter；没有ngspice执行，分析/激励配置缺项未来runner继续门禁 |
+| T16十轮普通会话    | BLOCKED         | C3工具gate条件和轻量prompt可单测                                                                         | 未收集十轮真实请求schema/prompt token及idle/auto/always baseline                 |
+| T17中途配置切换    | BLOCKED         | startJob会克隆config；路线和snapshot逻辑有实现                                                           | 缺在await/真实job中切模型/配置的集成断言和新job采用新配置的证据                  |
+| T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用                                                                         | 无真实CircuiTikZ/Schemdraw执行、SVG回读、后端版本和最终端子网络比对              |
+
+## 待补证据
+
+- Windows/Linux CI目前仅有配置，未推送/远端执行。不能替代安装E2E。
+- 原Python测试本机缺jsonschema：52 discovered、50通过、2错误；不是68通过。见 [环境记录](ENVIRONMENT.md)。
+- 先建立至少一条受控真实后端，再扩充运放/逻辑门与图像闭环；缺依赖需明确环境授权，不另起不受DSH约束的HTTP或Agent循环。
+- 总体DoD仍未达到。此表随验证产物与命令结果更新，不能在单阶段结束时批量置PASS。

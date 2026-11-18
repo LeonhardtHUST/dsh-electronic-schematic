@@ -1,6 +1,13 @@
-import { analyzeIR, resolvePreset, resolvePower, crossingGlyph } from '../core/index.js';
+import {
+  resolvePreset,
+  resolvePower,
+  crossingGlyph,
+  validateIRLifecycle,
+  topologyFingerprint,
+} from '../core/index.js';
 import { requireRecord, has } from '../core/data.js';
 import { text, xml, tex, py } from './escape.js';
+import { assertRenderVerification } from './verification.js';
 
 const SUPPORTED = new Map([
   ['passive.resistor', 'R'],
@@ -221,12 +228,11 @@ export function renderSchematic(ir, options = {}) {
   const backend = requested === 'auto' ? 'svg' : requested;
   if (!['svg', 'circuitikz', 'schemdraw'].includes(backend))
     throw unsupported(`unsupported render backend: ${backend}`);
-  const analysis = analyzeIR(ir);
-  if (!analysis.valid) throw new Error(`IR errors: ${analysis.errors.join('; ')}`);
+  const analysis = validateIRLifecycle(ir);
   if (!ir.components.length) throw new Error('unsupported empty circuit');
   if (ir.components.length > 100 || analysis.crossings.length > 100)
     throw unsupported('unsupported render size: maximum 100 components and crossings');
-  const profile = resolvePreset(preset);
+  const profile = assertRenderVerification(ir, preset);
   const compatibility = ir.render_request?.crossing_compatibility ?? 'standard';
   // Enforce strict/legacy policy even when this particular layout has no crossing.
   if (compatibility !== 'standard')
@@ -319,6 +325,9 @@ export function renderSchematic(ir, options = {}) {
     claim_strict_compliance: false,
     requires_standards_audit: true,
     electrical_netlist_unchanged: true,
+    topology_fingerprint: topologyFingerprint(ir),
+    topology_fingerprint_scope: 'labelled-IR-not-render-roundtrip-or-net-renaming-isomorphism',
+    source_execution: 'not-executed',
     layout: 'net-labelled-component-rows',
     read_status: ir.read_status,
     unresolved_crossings: [...analysis.topology.ambiguous_crossings],

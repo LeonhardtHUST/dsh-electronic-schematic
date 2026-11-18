@@ -17,3 +17,15 @@ export {
 } from './crossings.js';
 export { resolveReader, resolveRole, asAgentOptions, ModelRouteError } from './routing.js';
 export { exportSpice } from './spice.js';
+export {
+  IR_VERSION,
+  IRLifecycleError,
+  inspectIRVersion,
+  validateIRLifecycle,
+  migrateIR,
+  canonicalIR,
+  hashIR,
+  topologyFingerprint,
+  createIRRevision,
+  applyRenderRevision,
+} from './ir-lifecycle.js';

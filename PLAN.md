@@ -1,4 +1,7 @@
-# dsh-electronic-schematic 实施计划
+# dsh-electronic-schematic 长期实施计划
+
+需求总纲：`spec/delivery-v1.0/DSH-Schematic-PRD.md`。本文件记录长期路线，不因某个阶段完成而关闭总体目标。
+
 
 ## 目标 type:goal
 
@@ -6,11 +9,12 @@
 
 ## 当前状态 type:state
 
-- 原始规范已从用户提供的 ZIP 解压，保留 Python 原型、schema、registry、prompts 和测试作为参考。
-- 已建立持久 goal、todo 和 Agent Teams 任务。实施前已保存 undo 快照。
-- task-1 至 task-6 已完成；task-8 是重复任务记录，已标记完成且无文件变更；task-7 由 lead 收尾。
-- `src/core/`、Host、Client 和有限 renderer 已落地。Host 使用 `/schematic` JSON 命令，Client 使用 main/sidebar slots，Reader 与原生 Spawn 遵守注册模型和 Session 路由策略。
-- 规范中的 Strict 预设均为待标准逐符号审计的候选，不宣称认证。不会执行未经批准的 Python/TeX/ngspice 程序。
+- v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
+- 基线已提交：`a601fcc feat: 落地原理图插件首版与验证工具链`。本轮长期增量尚未提交。
+- `src/core/`、Host、Client、有限 renderer、IR 生命周期、strict glyph gate、环境探测、CI、功能矩阵和T01–T18验收表已落地。
+- 当前本地回归：185/185 Node tests、check/build/client contract通过；delivery manifest源文件46项校验通过（12项pycache排除）；Python原型发现52项、50通过、2项因jsonschema缺失错误，不宣称68通过。
+- 环境：DSH 0.2.2-rc.3、Node 26.13.1、vp 1.6.0；Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice缺失。真实后端执行、视觉模型闭环、GUI DOM和Linux远端CI仍未验收。
+- Strict preset在无逐图元核验材料时返回SYMBOL_UNVERIFIED；不宣称标准认证。Reader/validate/render/netlist共用IR生命周期和不确定性门禁。
 
 ## 架构与边界 type:goal
 
@@ -22,12 +26,12 @@
 
 ## 任务依赖 type:progress
 
-- 规范/API 核对 → Host 与 Client 实现，已完成。
-- 工具链、核心、Host、Client、renderer 已完成并通过分离 scope 验收。
-- 最终 `vp run test`：159/159 通过；`vp check`：49 个文件无格式、lint 错误或告警；`vp run verify:client`：IIFE bundle、ModuleLoader id、locale 和两个 slot 注册通过；renderer smoke 输出 SVG。
-- Plugin Manager 已用 `https://registry.npmjs.org` 安装本地 bundle，结果 `application: applied`；`list_plugins` 显示 `include:dsh-electronic-schematic` active/enabled。Host service injection、Reader 非法 IR fail-closed 和 IR render_request 支持均在安装前修复。
-- agent-browser 曾访问现有 URL，但需要 DSH web authentication；受控可见 Chrome 在本机提前退出，未取得可用 DOM/CDP 会话。因此安装和静态/自动化验证已完成，GUI视觉验收仍待用户在已认证页面确认。
-- 下一步：用户在 DSH Web 中重载/新建会话，打开“电路原理图”侧栏并执行 `/schematic {"action":"status"}`；如需要撤销本轮插件状态，使用最近的手动快照。
+- P0-0：环境/SDK探测、delivery manifest复核、vp CI配置和基线提交已完成；真实目标Host smoke与远端CI仍待运行。
+- P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁和strict未核验拒绝已完成；用户交点确认UI、逐图元核验记录仍待补。
+- 当前 `vp run test`：185/185；`vp check`无错误/告警；`vp run verify:client`通过；构建为36.30 kB IIFE。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。
+- Plugin Manager上一轮本地安装结果为`application: applied`，但本轮源码更新尚未重新安装；真实DOM验收仍需要已认证DSH页面，不能用历史安装记录替代。
+- 下一步：提交本轮已验证增量，保持工作区干净；之后先选择一个隔离、许可明确的真实renderer capability，再接入受控执行器并更新T01/T18证据。总体goal继续保持active。
 
 ## 验收 type:goal
 

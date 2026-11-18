@@ -1,0 +1,33 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "photo-example-001",
+  "read_status": "provisional",
+  "source": {"kind": "photo", "file": "photo.jpg", "image_width": 1200, "image_height": 800},
+  "interpretation": {
+    "detected_families": ["IEEE", "IEC", "GB/T"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": ["An unmarked X crossing is unresolved. IEC and GB/T rectangular glyphs are often visually indistinguishable."]
+  },
+  "components": [
+    {"id": "R1", "type": "passive.resistor", "value": "10 kΩ", "terminals": {"1": "NET_A", "2": "NET_B"},
+     "symbol_origin": {"candidate_families": ["IEC", "GB/T"], "confidence": 0.69}},
+    {"id": "R2", "type": "passive.resistor", "value": "1 kΩ", "terminals": {"1": "NET_C", "2": "GND"},
+     "symbol_origin": {"candidate_families": ["IEC", "GB/T"], "confidence": 0.73}}
+  ],
+  "nets": {"NET_A": {}, "NET_B": {}, "NET_C": {}, "GND": {"spice_ground": true}},
+  "observations": {
+    "symbols": [],
+    "wires": [
+      {"id": "w1", "points": [[140, 250], [400, 250]], "pins": ["R1.2"], "confidence": 0.95},
+      {"id": "w2", "points": [[310, 110], [310, 450]], "pins": ["R2.1"], "confidence": 0.96}
+    ],
+    "crossings": [
+      {"id": "x1", "wire_a": "w1", "wire_b": "w2", "xy": [310, 250], "geometry": "X",
+       "dot": "absent", "bridge": "absent", "resolution": "ambiguous",
+       "reason": "image alone does not establish the document's crossing convention"}
+    ]
+  },
+  "uncertainties": [{"target": "observations.crossings.x1", "question": "Is this a connected X or a non-connecting crossover?", "alternatives": ["connected", "disconnected"]}],
+  "render_request": {"preset": "default", "backend": "auto", "crossing_compatibility": "standard"}
+}

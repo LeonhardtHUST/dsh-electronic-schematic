@@ -1,0 +1,30 @@
+schema_version: 0.1.0
+note: Implementation candidates, not normative symbol certification. A mapping must be verified on the pinned renderer
+  release and against the corresponding standard.
+mappings:
+  logic_basic.and:
+    IEEE:
+      circuitikz: node[ieeestd and port]
+      schemdraw: schemdraw.logic.And
+      status: engine-candidate
+    IEC:
+      circuitikz: node[european and port]
+      schemdraw: custom rectangle with &
+      status: manual-audit
+    GB/T:
+      circuitikz: node[european and port]
+      schemdraw: custom rectangle with &
+      status: manual-audit
+  passive.resistor:
+    IEEE:
+      circuitikz: resistor=american; R
+      schemdraw: elm.style(elm.STYLE_IEEE); elm.Resistor
+      status: engine-candidate
+    IEC:
+      circuitikz: resistor=european; R
+      schemdraw: elm.style(elm.STYLE_IEC); elm.Resistor
+      status: manual-audit
+    GB/T:
+      circuitikz: resistor=european; R
+      schemdraw: elm.style(elm.STYLE_IEC); elm.Resistor
+      status: manual-audit

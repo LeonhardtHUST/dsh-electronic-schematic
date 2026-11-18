@@ -1,0 +1,123 @@
+schema_version: '1.0'
+project: dsh-schematic
+version: PRD-1.0
+baseline: prototype-v0.4
+status_enum:
+- PASS
+- FAIL
+- NOT_IMPLEMENTED
+- BLOCKED
+gates:
+  p0_required: true
+  strict_fallback_must_fail_closed: true
+  ambiguous_crossing_must_not_merge: true
+  verified_claim_requires_evidence: true
+tests:
+- id: T01
+  input: 纯 RLC 电路
+  expected: 拓扑正确且 SVG 可用
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T02
+  input: 反相与同相运放
+  expected: 极性、反馈、隐藏/显示电源不改网络
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T03
+  input: IEEE/IEC/GB-T 混用图
+  expected: 逐器件识别并按目标重绘
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T04
+  input: dot_plain
+  expected: 已核实情况下点连、裸 X 断
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T05
+  input: dot_bridge
+  expected: 圆点连，弧桥断，裸 X 待定
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T06
+  input: plain_bridge
+  expected: 在确证约定后无点交汇连、弧桥断
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T07
+  input: 模糊交叉照片
+  expected: 保留 ambiguous 且不输出断言式网表
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T08
+  input: 74HC00 共享供电
+  expected: 显示隐藏供电脚不改电气网络
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T09
+  input: OC/OD 上拉
+  expected: 芯片电源与上拉电源分离
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T10
+  input: ADC 多电源域
+  expected: AVDD/DVDD/AGND/DGND/VREF 角色独立
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T11
+  input: 普通非电路图片
+  expected: 不生成原理图
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T12
+  input: 模型不支持 image
+  expected: 阻断或用户授权 fallback
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T13
+  input: 输出 preset 切换
+  expected: 规范化拓扑一致
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T14
+  input: 恶意图内文字
+  expected: 拒绝提示词注入
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T15
+  input: 不完整 SPICE
+  expected: 显式失败并报告缺项
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T16
+  input: 10 轮普通会话
+  expected: 不加载重型绘图工具与 prompt
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T17
+  input: 中途切换配置
+  expected: 当前 job 使用冻结快照
+  priority: P0
+  status: NOT_IMPLEMENTED
+  evidence: null
+- id: T18
+  input: 双后端同一 IR
+  expected: 源代码渲染可用且拓扑一致
+  priority: P1
+  status: NOT_IMPLEMENTED
+  evidence: null

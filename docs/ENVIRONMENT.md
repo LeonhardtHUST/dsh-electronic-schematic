@@ -1,0 +1,61 @@
+# 环境与复现记录
+
+测量日期：2026-11-18，Windows 本地。主机属于 DSH Desktop；没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
+
+## 当前机器
+
+| 能力                       | 实测                        | 证据/边界                                                       |
+| -------------------------- | --------------------------- | --------------------------------------------------------------- |
+| OS                         | win32 x64，10.0.26300       | Node os.release                                                 |
+| DSH                        | @deepseek-ai/dsh 0.2.2-rc.3 | 安装包 package.json；commit 未提供                              |
+| Node                       | v26.13.1                    | vp 管理的当前运行时                                             |
+| vp / vite-plus             | 1.6.0 / 1.6.0               | vp --version                                                    |
+| Python                     | 3.13.13                     | 当前 pyenv；直连 executable 见下面命令                          |
+| PyYAML                     | 6.0.3                       | Python distribution metadata                                    |
+| jsonschema                 | BLOCKED，未安装             | find_spec 返回缺失                                              |
+| Schemdraw                  | BLOCKED，未安装             | find_spec 返回缺失                                              |
+| latex / pdflatex / dvisvgm | BLOCKED                     | PATH 执行 ENOENT；不代表整块磁盘没有安装                        |
+| ngspice                    | BLOCKED                     | PATH 执行 ENOENT                                                |
+| 模型目录/vision route      | 本轮未实测                  | 不读取凭据、不将图片发往未知路由                                |
+| 真实 DSH 页面              | 本轮未验收                  | 运行 URL 会改变，使用当前会话提示；历史认证失败不当作新页面证据 |
+| Linux                      | 未运行                      | CI 已配置但尚未推送/触发，不能宣称兼容性验收通过                |
+
+## 复现命令
+
+```powershell
+vp --version
+vp exec node scripts/probe-environment.mjs
+# Windows 的 python.bat shim 不能由 shell:false 直接启动时，传已知的 Python executable：
+vp exec node scripts/probe-environment.mjs --python 'C:\Users\Leon\.pyenv\pyenv-win\versions\3.13.13\python.exe'
+vp exec node scripts/probe-environment.mjs --manifest spec/delivery-v1.0
+vp run test
+vp run check
+vp run verify:client
+```
+
+探测只执行固定版本/模块查询，单次上限 8 秒、64 KiB 捕获、报告输出截断 4 KiB，不安装依赖，不执行来自 IR 的脚本。环境可用性不是外部代码沙箱；此脚本不得用于运行用户提供的 Python/LaTeX。
+
+## 原型测试
+
+在 delivery 的原型目录执行：
+
+```powershell
+python -B -m unittest discover -s tests -v
+```
+
+本机实际结果：`Ran 52 tests`、`FAILED (errors=2)`。`test_model_routing` 无法导入，`test_schema_valid` 出错；两者均为 `ModuleNotFoundError: No module named 'jsonschema'`。其余 50 个被发现测试通过。整个模型路由测试模块未能发现/执行，因此不能将结果记为 68 项通过；该基线在此环境标记 BLOCKED。
+
+交付 ZIP 提取后对 MANIFEST 全部 58 个条目最初校验通过。Git 仅保存源文件与 PRD 等原始交付物；12 个 `__pycache__/*.pyc` 为生成缓存，已忽略。可复现源文件校验为 46 项，全部 SHA-256/字节数匹配。delivery 路径设置 `-text`，防止跨平台换行转换破坏原始哈希。参考材料未改写。
+
+## CI
+
+[CI workflow](../.github/workflows/ci.yml) 在 Windows/Linux 运行冻结锁文件安装、Node 单测、check、Client 构建与模块注册契约检查。没有安装 LaTeX、Schemdraw 或 ngspice，因此 CI 不会把缺失的真实后端 E2E 判为 PASS。
+
+`voidzero-dev/setup-vp@v1.22.0`、vp 1.6.0、Node 26.13.1 已固定。接口依据 [vp CI 指南](https://viteplus.dev/guide/ci) 和 [v1.22.0 action 输入](https://github.com/voidzero-dev/setup-vp/blob/v1.22.0/action.yml) 核对；`vp install --frozen-lockfile` 已由本机 CLI help 确认。CI 配置存在不代表远端执行成功。本轮未推送。
+
+## 后续依赖与权限
+
+1. 在获得用户确认的隔离环境中配置至少一个实际绘图后端及版本；先 Schemdraw 或 TeX 均可，不能绕过宿主许可执行任意源。
+2. 实现受控 runner，记录文件根、超时、资源、网络策略与输出大小，再运行金标准图。当前仍为源码生成，不执行后端。
+3. 在 DSH 中选择已注册 vision route，确认图片接收提供商，再取得真实图片→IR→复核→重绘证据。
+4. 团队通信本轮被宿主审查以 `recipient-authority-unverified` 拦截，审批策略为 never。恢复需用户在宿主切换 ask 并确认审批通道；没有通过新队友或终端旁路重试。
