@@ -310,6 +310,10 @@ export function createWorkbench({ React, commands }) {
     const handlers = {
       validate: () => runWithIr('validate', { includePreset: true, includePower: true }),
       netlist: () => runWithIr('netlist'),
+      render_execute: () =>
+        runWithIr('render_execute', {
+          backend: settings.backend === 'auto' ? 'schemdraw' : settings.backend,
+        }),
       render: () =>
         runWithIr(
           'render',
@@ -623,6 +627,7 @@ export function createWorkbench({ React, commands }) {
             actionButton('validate', 'validate', 'ses-btn--primary'),
             actionButton('netlist', 'netlist'),
             actionButton('render', 'render', 'ses-btn--primary'),
+            actionButton('render_execute', 'renderExecute'),
           ),
         ),
         h(

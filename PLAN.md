@@ -29,8 +29,7 @@
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁和strict未核验拒绝已完成；用户交点确认UI、逐图元核验记录仍待补。
 - 当前 `vp run test`：192/192；`vp check`无错误/告警；`vp run verify:client`通过；构建为36.30 kB IIFE。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；当前尚未接入Client人工复核面板或真实图片。
-- P0-2 新增受控后端执行器契约：只允许固定 backend，shell:false，唯一临时目录，超时策略、64 KiB捕获、1 MiB源码上限、固定输出名、清理和SHA-256；默认render不执行。真实依赖缺失仍按BLOCKED记录。
-- P0-2 新增受控后端执行器契约：只允许固定 backend，shell:false，唯一临时目录，8/30秒级超时策略、64 KiB捕获、1 MiB源码上限、固定输出名、清理和SHA-256；默认render不执行。真实依赖缺失仍按BLOCKED记录。
+- P0-2 新增受控后端执行器契约：只允许固定 backend，shell:false，唯一临时目录，超时策略、64 KiB捕获、1 MiB源码上限、固定输出名、清理和SHA-256；显式 `render_execute` 命令/工具/UI按钮接入该契约，默认render仍不执行。真实依赖缺失仍按BLOCKED记录。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。
 - Plugin Manager上一轮本地安装结果为`application: applied`，但本轮源码更新尚未重新安装；真实DOM验收仍需要已认证DSH页面，不能用历史安装记录替代。
 - 下一步：提交本轮已验证增量，保持工作区干净；之后先选择一个隔离、许可明确的真实renderer capability，再接入受控执行器并更新T01/T18证据。总体goal继续保持active。
