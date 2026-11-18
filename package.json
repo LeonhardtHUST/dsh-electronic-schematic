@@ -1,0 +1,64 @@
+{
+  "name": "dsh-electronic-schematic",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DeepSeek Harness bundle for electronic schematic reading, topology audit, and rendering",
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "dist/client.js",
+    "locale/*.json",
+    "icon.svg",
+    "src",
+    "spec/dsh-schematic-spec",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./dist/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "scripts": {
+    "test": "vp exec node --test tests scripts",
+    "check": "vp check",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "build": "vp build",
+    "verify:client": "vp build && vp exec node scripts/verify-client-bundle.js",
+    "commitlint": "vp exec commitlint",
+    "prepare": "vp config --no-agent"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-angular": "^21.2.4",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  }
+}

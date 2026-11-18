@@ -1,2 +1,59 @@
 # dsh-electronic-schematic
-DeepSeek Harness 电路原理图技能插件
+
+DeepSeek Harness 电路原理图插件，基于随附的 v0.4 双向 IR 规范。工作台用于编辑 IR、核对交叉点与连通性、选择输出符号及电源显示方式，并生成有限范围的网表和绘图源码。
+
+## 开发
+
+需要 Node.js 22.18+ 和 [vite-plus](https://viteplus.dev/guide/)。所有 Node 包管理和项目命令都通过 `vp`：
+
+```sh
+vp install
+vp run test
+vp run build
+vp check
+```
+
+运行时代码为 ESM JavaScript，不调用 Python。原始 Python 原型及其测试保存在 [spec](spec/dsh-schematic-spec/README.md)，用于核对行为。
+
+## 安装到 DSH
+
+先完成依赖安装与构建，再在 DSH 的“插件”页面添加本地项目目录。目录中的 [bundle patch](cordis.patch.yml) 注册 Host 插件，Client 构建产物由 DSH 模块加载器加载。
+
+接口依据 DSH `0.2.2-rc.3` 安装版核实。不要手工编辑 profile 配置，也不需要另起 Vite Web 服务器。安装和实际生效是两个状态；Plugin Manager 要求重启时，重启后再验证。
+
+## 工作方式
+
+- 工作台通过 DSH 的 main/sidebar slots 提供入口，UI 与 agent tools 调用同一 Host 操作层。
+- 命令格式为 `/schematic <JSON>`，例如 `/schematic {"action":"status"}`。操作响应以 JSON envelope 返回；失败包含原因。
+- IR 验证使用 JSON Schema 2020-12；拓扑检查独立处理导线、端子、带作用域的网络标签与交叉点。
+- 输出预设与读图识别独立。电源显示只控制呈现，不移除语义 IR 中的供电连接。
+- Reader 仅使用 DSH 已注册模型和原生子代理，作业固定模型、effort 与配置快照。图片/OCR 不可信，Reader 返回结果仍需验证。
+- 普通对话只暴露轻量激活入口，完整工具在激活后的模型步骤提供。
+
+## 导出边界
+
+SPICE 只支持具有明确 `spice_value`、有序端子 `1`/`2` 的 R/C/L/V/I。存在歧义、未确认连接、缺失端子、冲突网络、未观察到的引脚或不支持的器件时拒绝导出。网表没有自动补充模型、激励或分析指令。
+
+绘图后端只生成其明确支持的符号和连通性。无法支持的器件或策略必须报错，不自动替换成看似相近的标准符号。生成的 Python、TeX 和 SPICE 都不会自动执行。源码编译及仿真需要另行配置相应环境并人工检查。
+
+“GB/T Strict”“IEC Standard”等预设为待逐符号审计的候选。此插件不包含认证符号库，也不宣称符合任何完整标准。
+
+## 提交规范
+
+已配置 `@commitlint/config-angular`，并要求 subject 含汉字：
+
+```text
+feat(core): 增加交叉点证据校验
+fix(reader): 拒绝未授权的模型路由
+```
+
+纯英文 subject 或不符合 Angular 类型的提交应被拒绝。安装依赖后由仓库级 commit-msg hook 校验；CI 也可使用 `vp run commitlint -- --from <base> --to HEAD`。项目不会自动 commit 或 push。
+
+## 设计与进度
+
+- [实施计划](PLAN.md)
+- [实现约定与 DSH 接口](docs/ARCHITECTURE.md)
+- [项目开发约束](AGENTS.md)
+- [原始规范](spec/dsh-schematic-spec/README.md)
+
+最终验证命令、安装结果和未验证范围以交付记录为准。没有已连接浏览器时，不能用构建成功代替 GUI 视觉验收。

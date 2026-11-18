@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Electronic schematic",
+    "description": "Schematic IR workbench for evidence-based crossings and topology checks, independent output-symbol and power-visibility settings, limited netlists, and drawing source generation. The reader uses registered DSH models and native subagents, reporting ambiguity or missing capabilities. Strict presets await symbol-level standards review. Generated source is never executed automatically.",
+    "detail": "docs/DETAIL.md"
+  }
+}

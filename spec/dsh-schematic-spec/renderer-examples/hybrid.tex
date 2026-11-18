@@ -1,0 +1,14 @@
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage[europeanresistors]{circuitikz}
+\begin{document}
+\begin{circuitikz}
+  % Default profile: IEEE 91/91a-inspired logic geometry, GB/T-like passive shape.
+  % Every exact standard symbol still requires per-glyph verification.
+  \ctikzset{logic ports=ieee, resistor=european}
+  \node[ieeestd and port] (G1) at (4,0) {};
+  \draw (0,1) node[left]{$A$} -- (G1.in 1);
+  \draw (0,-1) node[left]{$B$} -- (G1.in 2);
+  \draw (G1.out) -- ++(1,0) node[right]{$Y$};
+  \draw (0,-3) to[R=$R_1$] (3,-3);
+\end{circuitikz}
+\end{document}

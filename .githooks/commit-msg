@@ -1,0 +1,6 @@
+#!/bin/sh
+# Validate the commit message: Angular convention plus a subject that
+# contains at least one Han character. Vite+ dispatcher runs this from the
+# repository root with node_modules/.bin on PATH.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+exec vp exec commitlint --edit "$1"

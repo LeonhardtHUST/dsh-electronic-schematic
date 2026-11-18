@@ -1,0 +1,134 @@
+/**
+ * Native in-process Spawn helper shared by the Reader and role jobs.
+ *
+ * It never invents provider policy: callers authorize the route against the
+ * Session policy first, then this helper enforces provider capabilities,
+ * cancellation, and result settlement.
+ */
+import { ProtocolError } from './protocol.js';
+
+export function childNeedsOptions(route, parent) {
+  if (route.provider !== parent.provider || route.model !== parent.model) return true;
+  // The same route inherits effort automatically; only an explicitly different
+  // effort needs an override. Omission preserves the parent's adapter default.
+  const requested = route.reasoning_effort ?? null;
+  const inherited = parent.reasoningEffort ?? null;
+  return requested !== null && requested !== inherited;
+}
+
+/**
+ * Start one spawn child and await its terminal result.
+ * @param {object} ctx Host context with `subagents`.
+ * @param {{
+ *   agent: object, signal?: AbortSignal, prompt: object[], route: object,
+ *   parent: object, presetId?: string|null, label: string,
+ *   unavailableCode?: string, unavailableMessage?: string,
+ * }} options
+ */
+export async function runSpawn(ctx, options) {
+  const {
+    agent,
+    signal,
+    prompt,
+    route,
+    parent,
+    presetId = null,
+    label,
+    unavailableCode = 'READER_UNAVAILABLE',
+    unavailableMessage = 'the spawn subagent provider is not mounted',
+  } = options;
+  const spawn =
+    typeof ctx.subagents?.getProvider === 'function'
+      ? ctx.subagents.getProvider('spawn')
+      : undefined;
+  if (!spawn) throw new ProtocolError(unavailableCode, unavailableMessage);
+  if (childNeedsOptions(route, parent) && !spawn.capabilities?.agentOptions) {
+    throw new ProtocolError(
+      unavailableCode,
+      'the spawn provider cannot override child model options',
+    );
+  }
+  if (presetId !== null && !spawn.capabilities?.agentPreset) {
+    throw new ProtocolError(unavailableCode, 'the spawn provider cannot select an Agent Preset');
+  }
+  const agentOptions = childNeedsOptions(route, parent)
+    ? {
+        provider: route.provider,
+        model: route.model,
+        ...(route.reasoning_effort === null || route.reasoning_effort === undefined
+          ? {}
+          : { reasoningEffort: route.reasoning_effort }),
+      }
+    : undefined;
+
+  let activation;
+  try {
+    activation = await ctx.subagents.startActivation({
+      provider: 'spawn',
+      label,
+      prompt,
+      parent: agent,
+      signal,
+      delivery: 'caller',
+      ...(agentOptions === undefined ? {} : { agentOptions }),
+      ...(presetId === null ? {} : { agentPreset: presetId }),
+    });
+  } catch (error) {
+    if (signal?.aborted) throw new ProtocolError('ABORTED', 'operation was cancelled');
+    throw new ProtocolError(
+      'READER_FAILED',
+      `subagent could not start: ${error?.message ?? 'unknown error'}`,
+    );
+  }
+
+  const onAbort = () => {
+    if (typeof activation.dispose === 'function') activation.dispose().catch(() => {});
+  };
+  if (signal?.aborted) {
+    onAbort();
+    throw new ProtocolError('ABORTED', 'operation was cancelled');
+  }
+  signal?.addEventListener?.('abort', onAbort, { once: true });
+  try {
+    return await activation.result;
+  } catch (error) {
+    if (signal?.aborted) throw new ProtocolError('ABORTED', 'operation was cancelled');
+    throw new ProtocolError(
+      'READER_FAILED',
+      `subagent failed: ${error?.message ?? 'unknown error'}`,
+    );
+  } finally {
+    signal?.removeEventListener?.('abort', onAbort);
+  }
+}
+
+export function childText(result) {
+  if (!Array.isArray(result?.output)) return '';
+  return result.output
+    .filter((block) => block?.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text)
+    .join('\n')
+    .trim();
+}
+
+export function parseModelJson(text) {
+  let value = String(text ?? '').trim();
+  if (value.startsWith('```')) {
+    value = value
+      .replace(/^```[a-zA-Z0-9_-]*\s*/, '')
+      .replace(/\s*```$/, '')
+      .trim();
+  }
+  const first = value.indexOf('{');
+  const last = value.lastIndexOf('}');
+  if (first < 0 || last < first)
+    throw new ProtocolError('READER_FAILED', 'model output contains no JSON object');
+  try {
+    const parsed = JSON.parse(value.slice(first, last + 1));
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
+      throw new Error('not an object');
+    return parsed;
+  } catch {
+    throw new ProtocolError('READER_FAILED', 'model output is not a JSON object');
+  }
+}

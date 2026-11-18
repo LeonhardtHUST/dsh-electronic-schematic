@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+.vite-cache/
+
+# Vite+ generated hook dispatcher (project-owned hooks are committed)
+.githooks/_/
+.vite-hooks/_
+
+# Logs and OS noise
+*.log
+.DS_Store
+Thumbs.db
+
+# Python caches in reference archives and local validation
+__pycache__/
+*.py[cod]
+
+# Local editor settings
+.idea/
+.vscode/

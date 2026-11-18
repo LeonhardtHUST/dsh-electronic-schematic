@@ -1,0 +1,343 @@
+import { analyzeIR, resolvePreset, resolvePower, crossingGlyph } from '../core/index.js';
+import { requireRecord, has } from '../core/data.js';
+import { text, xml, tex, py } from './escape.js';
+
+const SUPPORTED = new Map([
+  ['passive.resistor', 'R'],
+  ['passive.capacitor', 'C'],
+  ['passive.inductor', 'L'],
+  ['energy.dc_voltage_source', 'V'],
+  ['energy.dc_current_source', 'I'],
+]);
+const WARNING =
+  'Limited candidate symbols only; glyph-level standards audit required. No IEEE/IEC/GB/T certification is claimed.';
+const COLORS = { line: '#253447', muted: '#526174', accent: '#b45309' };
+function unsupported(message) {
+  const error = new Error(message);
+  error.code = 'RENDER_UNSUPPORTED';
+  return error;
+}
+function line(x1, y1, x2, y2, extra = '') {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${extra}/>`;
+}
+function label(x, y, value, extra = '') {
+  return `<text x="${x}" y="${y}" ${extra}>${xml(value)}</text>`;
+}
+function symbolSvg(kind, system, y) {
+  const x1 = 290,
+    x2 = 410;
+  const leads = line(200, y, x1, y) + line(x2, y, 500, y);
+  if (kind === 'R') {
+    const body =
+      system === 'IEEE'
+        ? `<path d="M290 ${y} l10 -12 20 24 20 -24 20 24 20 -24 20 24 10 -12"/>`
+        : `<rect x="290" y="${y - 12}" width="120" height="24" fill="white"/>`;
+    return leads + body;
+  }
+  if (kind === 'C')
+    return (
+      line(200, y, 342, y) +
+      line(358, y, 500, y) +
+      line(342, y - 24, 342, y + 24) +
+      line(358, y - 24, 358, y + 24)
+    );
+  if (kind === 'L')
+    return (
+      leads +
+      `<path d="M290 ${y} c0 -32 30 -32 30 0 c0 -32 30 -32 30 0 c0 -32 30 -32 30 0 c0 -32 30 -32 30 0"/>`
+    );
+  if (kind === 'V')
+    return (
+      line(200, y, 318, y) +
+      line(382, y, 500, y) +
+      `<circle cx="350" cy="${y}" r="32" fill="white"/>` +
+      line(332, y - 7, 332, y + 7) +
+      line(325, y, 339, y) +
+      line(362, y, 376, y)
+    );
+  if (kind === 'I')
+    return (
+      line(200, y, 318, y) +
+      line(382, y, 500, y) +
+      `<circle cx="350" cy="${y}" r="32" fill="white"/>` +
+      `<path d="M350 ${y + 14} V${y - 14} M350 ${y - 14} l-6 8 M350 ${y - 14} l6 8"/>`
+    );
+  throw new Error(`unsupported SVG symbol ${kind}`);
+}
+function crossingSvg(cross, index, y, preset, compatibility) {
+  const x = 350,
+    markY = y + index * 84;
+  const glyph =
+    cross.resolution === 'ambiguous'
+      ? null
+      : crossingGlyph(preset, cross.resolution === 'connected', {
+          geometry: cross.geometry === 'T' ? 'T' : 'X',
+          historical_override: compatibility === 'standard' ? null : compatibility,
+        });
+  let drawing = line(x - 45, markY, x + 45, markY);
+  drawing +=
+    glyph?.glyph === 'jump_bridge'
+      ? `<path d="M${x} ${markY - 30} V${markY - 10} Q${x + 20} ${markY} ${x} ${markY + 10} V${markY + 30}"/>`
+      : line(x, markY - 30, x, markY + 30);
+  if (glyph?.glyph === 'junction_dot')
+    drawing += `<circle cx="${x}" cy="${markY}" r="5" fill="${COLORS.line}"/>`;
+  if (!glyph)
+    drawing +=
+      `<circle cx="${x}" cy="${markY}" r="15" fill="white" stroke="${COLORS.accent}" stroke-dasharray="3 3"/>` +
+      label(
+        x,
+        markY + 6,
+        '?',
+        'text-anchor="middle" fill="#b45309" stroke="none" font-weight="700"',
+      );
+  return `<g aria-label="${xml(`${cross.id}: ${cross.resolution}`)}">${drawing}${label(24, markY - 4, `${cross.id}: ${cross.resolution}`, 'stroke="none"')}${label(24, markY + 17, `${cross.wire_a} / ${cross.wire_b}`, 'stroke="none" font-size="12"')}${label(420, markY + 5, glyph?.glyph ?? 'UNRESOLVED', 'stroke="none" font-size="12"')}</g>`;
+}
+function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
+  const rowStart = 166,
+    rowHeight = 118,
+    crossStart = rowStart + rows.length * rowHeight + 45;
+  const height = crossStart + crossings.length * 84 + 58;
+  const title = `${ir.document_id} — ${preset}`;
+  let content =
+    label(24, 34, title, 'font-size="19" font-weight="700"') +
+    label(
+      24,
+      61,
+      `Status: ${ir.read_status}. Same net labels denote electrical connections.`,
+      'font-size="12"',
+    ) +
+    label(
+      24,
+      82,
+      'Candidate symbols; not standards certification or an image reconstruction.',
+      'font-size="12"',
+    );
+  if (warnings.some((w) => w.includes('UNRESOLVED')))
+    content += label(
+      24,
+      108,
+      'UNRESOLVED CONNECTIVITY — provisional view; do not use as a netlist.',
+      'fill="#b45309" font-size="12" font-weight="700"',
+    );
+  for (const [index, row] of rows.entries()) {
+    const y = rowStart + index * rowHeight;
+    content += `<g data-component="${xml(row.component.id)}" data-net-1="${xml(row.terminals['1'])}" data-net-2="${xml(row.terminals['2'])}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
+    content += symbolSvg(row.kind, row.origin.system, y);
+    content += `<circle cx="200" cy="${y}" r="4" fill="white"/><circle cx="500" cy="${y}" r="4" fill="white"/>`;
+    content += label(
+      190,
+      y + 5,
+      row.terminals['1'],
+      'text-anchor="end" fill="#253447" stroke="none" font-size="13"',
+    );
+    content += label(510, y + 5, row.terminals['2'], 'fill="#253447" stroke="none" font-size="13"');
+    content += label(
+      350,
+      y - 42,
+      row.component.id,
+      'text-anchor="middle" fill="#253447" stroke="none" font-weight="700"',
+    );
+    content += label(
+      350,
+      y + 53,
+      row.value,
+      'text-anchor="middle" fill="#526174" stroke="none" font-size="12"',
+    );
+    content += '</g>';
+  }
+  if (crossings.length) {
+    content += label(
+      24,
+      crossStart - 40,
+      'Source crossing evidence (separate from the net-labelled layout)',
+      'font-size="12" font-weight="700"',
+    );
+    content += `<g fill="none" stroke="${COLORS.line}" stroke-width="2">${crossings.map((c, i) => crossingSvg(c, i, crossStart, preset, compatibility)).join('')}</g>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="${height}" viewBox="0 0 760 ${height}" role="img" aria-labelledby="schematic-title schematic-desc"><title id="schematic-title">${xml(title)}</title><desc id="schematic-desc">${xml(warnings.join(' '))}</desc><rect width="760" height="${height}" fill="white"/><g font-family="sans-serif" fill="${COLORS.line}">${content}</g></svg>`;
+}
+function texSource(rows) {
+  const lines = [
+    '% Candidate schematic only; not standards certification.',
+    '% Repeated net labels represent the same electrical net. No source execution occurs in this plugin.',
+    '\\documentclass[tikz,border=8pt]{standalone}',
+    '\\usepackage{circuitikz}',
+    '\\begin{document}',
+    '\\begin{circuitikz}',
+  ];
+  for (const [index, row] of rows.entries()) {
+    const y = -index * 2.4,
+      style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
+    const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
+    const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+    lines.push(
+      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}},*-*] (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
+    );
+  }
+  lines.push('\\end{circuitikz}', '\\end{document}');
+  return `${lines.join('\n')}\n`;
+}
+function pythonSource(rows) {
+  const lines = [
+    '# Candidate schematic only; not standards certification.',
+    '# Repeated net labels represent the same electrical net.',
+    '# Generated source only. The plugin never runs Python or a renderer.',
+    'import schemdraw',
+    'import schemdraw.elements as elm',
+    '',
+    'with schemdraw.Drawing() as drawing:',
+  ];
+  for (const [index, row] of rows.entries()) {
+    const primitive = {
+      R: row.origin.system === 'IEEE' ? 'ResistorIEEE' : 'ResistorIEC',
+      C: 'Capacitor',
+      L: 'Inductor',
+      V: 'SourceV',
+      I: 'SourceI',
+    }[row.kind];
+    lines.push(
+      `    drawing += elm.Dot().at((0, ${-index * 2.4})).label(${py(row.terminals['1'])}, loc='left')`,
+    );
+    lines.push(
+      `    drawing += elm.${primitive}().at((0, ${-index * 2.4})).right().length(4).label(${py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
+    );
+    lines.push(`    drawing += elm.Dot().label(${py(row.terminals['2'])}, loc='right')`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+export function renderSchematic(ir, options = {}) {
+  requireRecord(options, 'render options');
+  const irRequest =
+    ir.render_request && typeof ir.render_request === 'object' && !Array.isArray(ir.render_request)
+      ? ir.render_request
+      : {};
+  const {
+    preset = irRequest.preset ?? 'default',
+    backend: requested = irRequest.backend ?? 'svg',
+    powerPresentation = {},
+    component_overrides = {},
+    category_overrides = {},
+  } = options;
+  const backend = requested === 'auto' ? 'svg' : requested;
+  if (!['svg', 'circuitikz', 'schemdraw'].includes(backend))
+    throw unsupported(`unsupported render backend: ${backend}`);
+  const analysis = analyzeIR(ir);
+  if (!analysis.valid) throw new Error(`IR errors: ${analysis.errors.join('; ')}`);
+  if (!ir.components.length) throw new Error('unsupported empty circuit');
+  if (ir.components.length > 100 || analysis.crossings.length > 100)
+    throw unsupported('unsupported render size: maximum 100 components and crossings');
+  const profile = resolvePreset(preset);
+  const compatibility = ir.render_request?.crossing_compatibility ?? 'standard';
+  // Enforce strict/legacy policy even when this particular layout has no crossing.
+  if (compatibility !== 'standard')
+    crossingGlyph(preset, true, { historical_override: compatibility });
+  const uncertain =
+    analysis.topology.ambiguous_crossings.length ||
+    ir.uncertainties?.length ||
+    ir.components.some((c) => c.pins_unobserved?.length);
+  if (uncertain && backend !== 'svg')
+    throw unsupported('unresolved crossings or uncertainties block render source export');
+  requireRecord(powerPresentation, 'power presentation');
+  const warnings = [
+    WARNING,
+    'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
+  ];
+  const rows = ir.components.map((component) => {
+    if (!SUPPORTED.has(component.type))
+      throw unsupported(
+        `unsupported render component/model: ${component.id} type=${component.type}`,
+      );
+    if (
+      !has(component.terminals, '1') ||
+      !has(component.terminals, '2') ||
+      Object.keys(component.terminals).length !== 2 ||
+      component.terminals['1'] === null ||
+      component.terminals['2'] === null
+    )
+      throw unsupported(`${component.id}: renderer requires exactly connected terminals 1, 2`);
+    if (
+      Object.keys(component.power_terminals ?? {}).length ||
+      Object.keys(component.power_unit_connections ?? {}).length ||
+      Object.keys(component.model ?? {}).length
+    )
+      throw unsupported(`${component.id}: unsupported renderer power terminals or model`);
+    text(component.id);
+    text(component.terminals['1']);
+    text(component.terminals['2']);
+    const origin =
+      component.type === 'energy.dc_current_source'
+        ? {
+            element: component.type,
+            system: 'GB/T',
+            standard: null,
+            style: 'generic-unregistered',
+            audit: 'not-registered',
+            compliance: profile.compliance,
+            claim_strict_compliance: false,
+            requires_standards_audit: true,
+          }
+        : resolvePreset(preset, {
+            element: component.type,
+            component_overrides,
+            category_overrides,
+          });
+    const power_presentation = resolvePower({
+      ...powerPresentation,
+      device_class:
+        component.device_class ??
+        (component.type.startsWith('passive.') ? 'passive' : 'supply_isolation_special'),
+      device_kind: component.device_kind ?? null,
+    });
+    return {
+      component,
+      terminals: { ...component.terminals },
+      kind: SUPPORTED.get(component.type),
+      origin,
+      power_presentation,
+      value: text(component.value ?? component.spice_value ?? ''),
+    };
+  });
+  for (const row of rows)
+    if (row.component.type === 'energy.dc_current_source')
+      warnings.push(
+        `${row.component.id}: generic-unregistered current-source glyph; no standards mapping or compliance claim.`,
+      );
+  if (uncertain)
+    warnings.push(
+      'UNRESOLVED connectivity or observations: this is a provisional semantic view, not a verified electrical netlist.',
+    );
+  if (!['verified', 'author-confirmed', 'born-digital'].includes(ir.read_status))
+    warnings.push(
+      `Connectivity status is ${ir.read_status}; verify source evidence before engineering use.`,
+    );
+  for (const row of rows) warnings.push(...row.power_presentation.warnings);
+  const report = {
+    limited: true,
+    preset,
+    backend,
+    compliance: profile.compliance,
+    claim_strict_compliance: false,
+    requires_standards_audit: true,
+    electrical_netlist_unchanged: true,
+    layout: 'net-labelled-component-rows',
+    read_status: ir.read_status,
+    unresolved_crossings: [...analysis.topology.ambiguous_crossings],
+    components: rows.map((row) => ({
+      id: row.component.id,
+      type: row.component.type,
+      terminals: row.terminals,
+      symbol_origin: row.origin,
+      power_presentation: row.power_presentation,
+    })),
+    crossings: analysis.crossings.map((cross) => ({ id: cross.id, resolution: cross.resolution })),
+  };
+  const svg = svgDocument(ir, rows, analysis.crossings, preset, compatibility, warnings);
+  if (backend === 'svg') return { svg, format: 'svg', report, warnings };
+  return {
+    svg,
+    source: backend === 'circuitikz' ? texSource(rows) : pythonSource(rows),
+    format: backend === 'circuitikz' ? 'tex' : 'py',
+    report,
+    warnings,
+  };
+}

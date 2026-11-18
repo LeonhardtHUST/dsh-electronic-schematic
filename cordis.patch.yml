@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-electronic-schematic
+      name: dsh-electronic-schematic
+      config: {}

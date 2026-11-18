@@ -1,0 +1,6 @@
+[
+  {"provider":"dsh", "model":"session-vision", "modalities":["text","image"], "reasoning_efforts":["off","low","high"]},
+  {"provider":"gateway", "model":"vision-pro", "modalities":["text","image"], "reasoning_efforts":["off","medium","high","max"]},
+  {"provider":"gateway", "model":"text-only", "modalities":["text"], "reasoning_efforts":["off","high"]},
+  {"provider":"gateway", "model":"no-effort-vision", "modalities":["text","image"], "reasoning_efforts":[]}
+]

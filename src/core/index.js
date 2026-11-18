@@ -1,0 +1,19 @@
+export { validateIR, validateRoutingConfig, defaultModelRouting } from './data.js';
+export { analyzeIR, extractTopology, validateTerminalNets, UnionFind } from './topology.js';
+export {
+  resolvePreset,
+  resolveProfile,
+  selectSymbol,
+  resolvePower,
+  checkPowerIntegrity,
+  CIRCUIT_CONTROLS,
+} from './policies.js';
+export {
+  inferConvention,
+  resolveCrossing,
+  resolveEvents,
+  crossingGlyph,
+  CONVENTIONS,
+} from './crossings.js';
+export { resolveReader, resolveRole, asAgentOptions, ModelRouteError } from './routing.js';
+export { exportSpice } from './spice.js';

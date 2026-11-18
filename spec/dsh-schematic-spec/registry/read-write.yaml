@@ -1,0 +1,64 @@
+schema_version: 0.3.0
+principles:
+  - Input symbol detection is independent of output preset.
+  - Mixed standards are supported down to component occurrence.
+  - Pixel geometry and interpretation are distinct from electrical connectivity.
+  - Ambiguous visual crossings may not be silently joined or assumed disconnected.
+  - Hiding physical power pins in a drawing does not fabricate power connections.
+
+read:
+  enabled: true
+  model_routing: ./model-routing.yaml  # independent from write.symbol_preset
+  reader_system_prompt: ../prompts/reader-system.md
+  reader_task_prompt: ../prompts/reader-task.md
+  detection_mode: vision_on_demand
+  supported_sources: [photo, scan, screenshot, vector, generated, text]
+  symbol_family_candidates: [IEEE, IEC, GB/T, custom, unknown]
+  prefer_per_component_detection: true
+  photo_preprocessing: [crop, perspective_correction, rotation, contrast]
+  provenance: [source_image_region, observation_id, confidence, alternative_hypotheses]
+  convention_detection:
+    mode: evidence_first
+    candidates: [dot_plain, dot_bridge, plain_bridge, mixed, unknown]
+    never_infer_plain_bridge_from_bridges_alone: true
+    require_verified_document_convention_for_bare_X_resolution: true
+    permit_per_region_mixed_conventions: true
+  unknown_crossings: preserve_ambiguous
+  full_netlist_requires: [resolved_crossings, reconciled_terminal_connections, verified_read_status]
+
+write:
+  symbol_preset: default # applies ONLY to output
+  renderer: auto
+  crossing:
+    mode: standard_profile  # resolved by target standard's drafting rules
+    standard_references:
+      IEEE: ["IEEE 315-1975 §3.1.5", "IEEE 315-1975 §3.1.6"]
+      IEC: ["IEC 61082-1:2014 §7.1.3.1", "IEC 60617 S00022"]
+      GB/T: ["GB/T 6988.1-2024 §7.1.3.1", "GB/T 4728.3-2018"]
+    historical_compatibility:
+      enabled_only_in: [custom, legacy_textbook]
+      options:
+        dot_plain: {connected: dot, disconnected: plain_cross}
+        dot_bridge: {connected: dot, disconnected: jump_bridge}
+        plain_bridge: {connected: plain_cross, disconnected: jump_bridge}
+      cannot_claim_strict_compliance_without_auditing: true
+    avoid_four_way_junction_where_possible: true
+    prefer_T_junctions: true
+    report_all_unresolved_crossings: true
+
+optional_tools:
+  - schematic_read
+  - schematic_inspect_crossings
+  - schematic_validate_ir
+  - schematic_export_netlist
+  - schematic_render
+  - schematic_spice_check
+activation:
+  mode: auto
+  stages: [lightweight_intent_or_image_route, activate_scoped_skill, analyse_or_draw, validate, dispose]
+  ordinary_turn_schematic_prompt_tokens: 0
+  supports_manual_command: /schematic
+  plugin_host_interface: design_only_not_implemented
+
+# Model hierarchy and role prompts are optional; see registry/model-routing.yaml.
+# The host integration must preserve DSH native Agent/Provider permissions.

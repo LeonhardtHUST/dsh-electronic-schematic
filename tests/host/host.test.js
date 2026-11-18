@@ -1,0 +1,538 @@
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { apply } from '../../src/host/plugin.js';
+import { clearCatalogCache } from '../../src/host/catalog.js';
+import { readSpec } from '../../src/core/data.js';
+import { stringifyEnvelope } from '../../src/host/protocol.js';
+
+const RC = JSON.parse(readSpec('examples/rc-verified.ir.json'));
+const AMBIGUOUS = JSON.parse(readSpec('examples/ambiguous-crossing.ir.json'));
+const IMAGE = {
+  type: 'image',
+  attachment: {
+    attachmentId: 'img-1',
+    mediaType: 'image/png',
+    bytes: 10,
+    width: 2,
+    height: 2,
+    name: 'photo.png',
+  },
+};
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function makeAgent({ provider = 'p', model = 'vision', effort = 'high', events = [] } = {}) {
+  return {
+    id: 'session-1',
+    model: { current: () => ({ provider, model, ...(effort ? { reasoningEffort: effort } : {}) }) },
+    session: { snapshotEvents: () => events },
+  };
+}
+
+function makeContext({ catalog, spawnResult, spawn = true } = {}) {
+  const registrations = { commands: [], tools: [], sections: [], events: [] };
+  const startCalls = [];
+  const disposed = [];
+  const services = {};
+  const catalogValue = catalog ?? {
+    default: { provider: 'p', model: 'vision', reasoningEffort: 'high' },
+    groups: [
+      {
+        id: 'p',
+        name: 'P',
+        models: [
+          { id: 'vision', name: 'Vision', reasoning: { efforts: [{ id: 'high' }, { id: 'low' }] } },
+          { id: 'm', name: 'Text', reasoning: { efforts: [] } },
+        ],
+      },
+    ],
+    failures: [],
+  };
+  const ctx = {
+    logger: { warn() {} },
+    fiber: { entry: { id: 'schematic', options: { config: {} } } },
+    effect(fn) {
+      return fn();
+    },
+    on(name, handler) {
+      registrations.events.push({ name, handler });
+      return () => {};
+    },
+    get(name) {
+      return services[name] ?? ctx[name];
+    },
+    commands: {
+      register(definition) {
+        registrations.commands.push(definition);
+        return () => {};
+      },
+    },
+    tools: {
+      register(definition, options) {
+        registrations.tools.push({ definition, options });
+        return () => {};
+      },
+    },
+    systemPrompt: {
+      section(section) {
+        registrations.sections.push(section);
+        return () => {};
+      },
+    },
+  };
+  services.sessionController = {
+    async modelCatalog() {
+      return clone(catalogValue);
+    },
+  };
+  services.llm = {
+    listProviders: () => [{ id: 'p', name: 'P' }],
+    async listModels() {
+      return [
+        { id: 'vision', name: 'Vision' },
+        { id: 'm', name: 'Text' },
+      ];
+    },
+    async resolveModelInfo(provider, model) {
+      return {
+        provider,
+        id: model,
+        name: model,
+        inputModalities: model === 'vision' ? ['text', 'image'] : ['text'],
+      };
+    },
+  };
+  if (spawn) {
+    services.subagents = {
+      getProvider(name) {
+        if (name !== 'spawn') return undefined;
+        return {
+          name: 'spawn',
+          capabilities: {
+            agentOptions: true,
+            agentPreset: true,
+            outputSchema: true,
+            depthLimit: true,
+          },
+        };
+      },
+      async startActivation(spec) {
+        startCalls.push(spec);
+        const result = spawnResult ?? {
+          stopReason: 'completed',
+          output: [{ type: 'text', text: JSON.stringify(RC) }],
+        };
+        return {
+          childId: 'child-1',
+          name: 'reader',
+          result: Promise.resolve(typeof result === 'function' ? result(spec) : result),
+          dispose: async () => {
+            disposed.push(spec);
+          },
+        };
+      },
+    };
+  }
+  ctx.sessionController = services.sessionController;
+  ctx.llm = services.llm;
+  if (services.subagents) ctx.subagents = services.subagents;
+  ctx.attachments = {
+    imageLimits: { maxImagesPerMessage: 4 },
+    async admitPromptContent(parts) {
+      return parts.map((part) =>
+        part.type === 'image'
+          ? {
+              type: 'image',
+              attachment: {
+                attachmentId: 'encoded-1',
+                mediaType: part.mediaType,
+                bytes: 1,
+                width: 1,
+                height: 1,
+              },
+            }
+          : part,
+      );
+    },
+  };
+  return { ctx, registrations, startCalls, disposed, services };
+}
+
+function command(registrations) {
+  const found = registrations.commands.find((entry) => entry.name === 'schematic');
+  assert.ok(found, 'schematic command registered');
+  return found;
+}
+
+function invokeCommand(command, request, { agent = makeAgent(), attachments, signal } = {}) {
+  return command.handler({
+    commandId: 'c1',
+    agent,
+    rawInput: typeof request === 'string' ? request : JSON.stringify(request),
+    attachments: attachments ?? [],
+    signal,
+  });
+}
+
+function tool(registrations, name) {
+  const found = registrations.tools.find((entry) => entry.definition.name === name);
+  assert.ok(found, `${name} tool registered`);
+  return found;
+}
+
+beforeEach(() => clearCatalogCache());
+
+test('status reports capabilities, actions and job-local settings', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate({ action: 'status' }, { agent: makeAgent() });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.persistence, 'job-local');
+  assert.equal(result.data.config.valid, true);
+  assert.ok(result.data.actions.includes('validate'));
+  assert.ok(result.data.actions.includes('settings'));
+  assert.equal(result.data.capabilities.spawn, true);
+});
+
+test('validate returns schema, crossings and topology', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const valid = await operations.operate({ action: 'validate', ir: clone(RC) });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.data.valid, true);
+  assert.deepEqual(valid.data.errors, []);
+  assert.ok(valid.data.topology);
+
+  const ambiguous = await operations.operate({ action: 'validate', ir: clone(AMBIGUOUS) });
+  assert.equal(ambiguous.ok, true);
+  assert.equal(ambiguous.data.valid, true);
+  assert.deepEqual(ambiguous.data.topology.ambiguous_crossings, ['x1']);
+  assert.equal(ambiguous.data.topology.safe_for_full_netlist, false);
+});
+
+test('preset and power adapters return core structures', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const profile = await operations.operate({ action: 'preset', options: { preset: 'default' } });
+  assert.equal(profile.ok, true);
+  assert.equal(profile.data.system_default, 'GB/T');
+
+  const symbol = await operations.operate({
+    action: 'preset',
+    options: { preset: 'default', element: 'logic_basic.and' },
+  });
+  assert.equal(symbol.ok, true);
+  assert.equal(symbol.data.system, 'IEEE');
+
+  const power = await operations.operate({
+    action: 'power',
+    options: { context: 'digital_logic', device_kind: 'logic_gate_ic' },
+  });
+  assert.equal(power.ok, true);
+  assert.equal(power.data.display.supply_pins, 'hide');
+  assert.equal(power.data.electrical_netlist_unchanged, true);
+});
+
+test('netlist accepts verified RC and fails closed for unresolved crossings', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const good = await operations.operate({ action: 'netlist', ir: clone(RC) });
+  assert.equal(good.ok, true);
+  assert.match(good.data.netlist, /R1 VIN VOUT 1k/);
+  assert.match(good.data.netlist, /\.end\n$/);
+
+  const bad = clone(AMBIGUOUS);
+  bad.read_status = 'verified';
+  const refused = await operations.operate({ action: 'netlist', ir: bad });
+  assert.equal(refused.ok, false);
+  assert.match(refused.error.message, /unresolved crossings/i);
+});
+
+test('catalog exposes only projected fields and modalities', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate({ action: 'catalog' });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.providers, [{ id: 'p', name: 'P' }]);
+  const vision = result.data.models.find((entry) => entry.model === 'vision');
+  assert.deepEqual(vision.modalities, ['text', 'image']);
+  assert.deepEqual(vision.reasoning_efforts, ['high', 'low']);
+  assert.equal(result.data.groups, undefined);
+  assert.equal(result.data.failures.length, 0);
+});
+
+test('route follows main and reports authorization', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate({ action: 'route' }, { agent: makeAgent() });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.route, {
+    provider: 'p',
+    model: 'vision',
+    reasoning_effort: 'high',
+    reasoning_source: 'main_session',
+    image_capable: true,
+    selection_source: 'main_session',
+  });
+  assert.equal(result.data.policy.allowed, true);
+  assert.equal(result.data.policy.source, 'parent_route');
+});
+
+test('unknown action answers a JSON envelope failure', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate({ action: 'not-an-action' });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'UNKNOWN_ACTION');
+});
+
+test('command parses JSON, returns parseable envelope and rejects bad input', async () => {
+  const { ctx, registrations } = makeContext();
+  apply(ctx, {});
+  const cmd = command(registrations);
+
+  const status = await invokeCommand(cmd, { action: 'status' });
+  assert.equal(status.kind, 'success');
+  const parsed = JSON.parse(status.text);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.data.plugin, 'dsh-electronic-schematic');
+
+  const malformed = await invokeCommand(cmd, '{not json');
+  assert.equal(JSON.parse(malformed.text).error.code, 'INVALID_JSON');
+
+  const attached = await invokeCommand(
+    cmd,
+    { action: 'validate', ir: clone(RC) },
+    { attachments: [IMAGE] },
+  );
+  assert.equal(JSON.parse(attached.text).error.code, 'INVALID_REQUEST');
+});
+
+test('gate tools stay visible and the heavy tool is conditional on activation', async () => {
+  const { ctx, registrations, services } = makeContext();
+  apply(ctx, {});
+  const statusTool = tool(registrations, 'schematic_status');
+  const activateTool = tool(registrations, 'schematic_activate');
+  const heavy = tool(registrations, 'schematic');
+
+  const agent = makeAgent();
+  assert.equal(heavy.options.when({ agent }), false);
+
+  const activated = await activateTool.definition.execute(
+    {},
+    { agent, signal: new AbortController().signal },
+  );
+  assert.equal(activated.ok, true);
+  assert.equal(heavy.options.when({ agent }), true);
+
+  const status = await statusTool.definition.execute(
+    {},
+    { agent, signal: new AbortController().signal },
+  );
+  assert.equal(status.ok, true);
+  assert.equal(status.data.active, true);
+  assert.ok(services.subagents);
+});
+
+test('reader stays provisional, omits same-route agentOptions and passes image blocks', async () => {
+  const readerIr = clone(RC);
+  readerIr.read_status = 'verified';
+  const { ctx, startCalls } = makeContext({
+    spawnResult: {
+      stopReason: 'completed',
+      output: [{ type: 'text', text: JSON.stringify(readerIr) }],
+    },
+  });
+  const operations = apply(ctx, {});
+  const agent = makeAgent();
+  const result = await operations.operate(
+    { action: 'reader', prompt: 'read this' },
+    { agent, attachments: [IMAGE] },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.data.provisional, true);
+  assert.equal(result.data.ir.read_status, 'provisional');
+  assert.equal(result.data.ir.provenance.reader.provisional, true);
+  assert.equal(startCalls.length, 1);
+  assert.equal(startCalls[0].agentOptions, undefined);
+  assert.equal(startCalls[0].prompt.filter((block) => block.type === 'image').length, 1);
+  assert.ok(result.data.warnings.some((warning) => /provisional/.test(warning)));
+});
+
+test('reader rejects a route outside the parent route without an allowlist', async () => {
+  const { ctx, startCalls } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate(
+    {
+      action: 'reader',
+      prompt: 'read',
+      options: {
+        config: {
+          reader_model: { mode: 'dsh_catalog', catalog_route: { provider: 'p', model: 'vision' } },
+        },
+      },
+    },
+    { agent: makeAgent({ provider: 'p', model: 'm' }), attachments: [IMAGE] },
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'POLICY_DENIED');
+  assert.equal(startCalls.length, 0);
+});
+
+test('reader allows an explicit route recorded in the Session policy', async () => {
+  const { ctx, startCalls } = makeContext();
+  const operations = apply(ctx, {});
+  const agent = makeAgent({
+    provider: 'p',
+    model: 'm',
+    events: [
+      {
+        type: 'subagent/model-selection-policy',
+        data: { allowedModels: [{ provider: 'p', model: 'vision' }] },
+      },
+    ],
+  });
+  const result = await operations.operate(
+    {
+      action: 'reader',
+      prompt: 'read',
+      options: {
+        config: {
+          reader_model: { mode: 'dsh_catalog', catalog_route: { provider: 'p', model: 'vision' } },
+        },
+      },
+    },
+    { agent, attachments: [IMAGE] },
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(startCalls[0].agentOptions, {
+    provider: 'p',
+    model: 'vision',
+    reasoningEffort: 'high',
+  });
+});
+
+test('reader requires an image and reports a missing provider', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const noImage = await operations.operate(
+    { action: 'reader', prompt: 'read' },
+    { agent: makeAgent() },
+  );
+  assert.equal(noImage.ok, false);
+  assert.equal(noImage.error.code, 'IMAGE_REQUIRED');
+
+  const { ctx: noSpawn } = makeContext({ spawn: false });
+  const noSpawnOps = apply(noSpawn, {});
+  const unavailable = await noSpawnOps.operate(
+    { action: 'reader', prompt: 'read' },
+    { agent: makeAgent(), attachments: [IMAGE] },
+  );
+  assert.equal(unavailable.ok, false);
+  assert.equal(unavailable.error.code, 'READER_UNAVAILABLE');
+});
+
+test('roles are off by default and propose without merging when enabled', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const disabled = await operations.operate(
+    { action: 'role', role: 'topology_auditor', ir: clone(RC) },
+    { agent: makeAgent() },
+  );
+  assert.equal(disabled.ok, false);
+  assert.equal(disabled.error.code, 'ROLE_DISABLED');
+
+  const { ctx: enabledCtx, startCalls } = makeContext({
+    spawnResult: { stopReason: 'completed', output: [{ type: 'text', text: '{"findings":[]}' }] },
+  });
+  enabledCtx.fiber.entry.options.config = { subagentsEnabled: true };
+  const enabledOps = apply(enabledCtx, { subagentsEnabled: true });
+  const result = await enabledOps.operate(
+    { action: 'role', role: 'topology_auditor', ir: clone(RC) },
+    { agent: makeAgent() },
+  );
+  assert.equal(result.ok, true, result.error?.message);
+  assert.equal(result.data.notMerged, true);
+  assert.equal(result.data.provisional, true);
+  assert.deepEqual(result.data.proposal, { findings: [] });
+  assert.equal(startCalls.length, 1);
+});
+
+test('save_settings fails clearly without configEditor and persists through it when present', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const unavailable = await operations.operate({
+    action: 'save_settings',
+    options: { settings: { preset: 'default' } },
+  });
+  assert.equal(unavailable.ok, false);
+  assert.equal(unavailable.error.code, 'SETTINGS_UNAVAILABLE');
+
+  const edited = [];
+  ctx.get = (name) =>
+    name === 'configEditor'
+      ? {
+          async edit(entry, change) {
+            edited.push({ entry, next: change({ existing: true }) });
+          },
+        }
+      : undefined;
+  const saved = await operations.operate({
+    action: 'save_settings',
+    options: { settings: { preset: 'default' } },
+  });
+  assert.equal(saved.ok, true);
+  assert.equal(saved.data.saved, true);
+  assert.equal(saved.data.persistence, 'profile');
+  assert.deepEqual(edited[0].next, { existing: true, preset: 'default' });
+});
+
+test('render either returns an artifact or a typed render error', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate({ action: 'render', ir: clone(RC) });
+  if (result.ok) {
+    assert.ok(result.data.format);
+  } else {
+    assert.ok(
+      ['RENDER_UNAVAILABLE', 'RENDER_FAILED', 'RENDER_UNSUPPORTED'].includes(result.error.code),
+    );
+  }
+});
+
+test('reader accepts the Client simple selection shape', async () => {
+  const { ctx, startCalls } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate(
+    {
+      action: 'reader',
+      prompt: 'read',
+      options: {
+        config: { provider: 'p', model: 'vision', reasoning_effort: 'low' },
+        maxImages: 2,
+      },
+    },
+    { agent: makeAgent(), attachments: [IMAGE] },
+  );
+  assert.equal(result.ok, true, result.error?.message);
+  assert.deepEqual(startCalls[0].agentOptions, {
+    provider: 'p',
+    model: 'vision',
+    reasoningEffort: 'low',
+  });
+  assert.equal(result.data.job.route.reasoning_effort, 'low');
+});
+
+test('command result is a stable JSON envelope', async () => {
+  const { ctx, registrations } = makeContext();
+  apply(ctx, {});
+  const cmd = command(registrations);
+  const response = await invokeCommand(cmd, { action: 'examples' });
+  const envelope = JSON.parse(response.text);
+  assert.equal(envelope.ok, true);
+  assert.equal(envelope.data.examples.length, 2);
+  assert.equal(stringifyEnvelope(envelope), response.text);
+});

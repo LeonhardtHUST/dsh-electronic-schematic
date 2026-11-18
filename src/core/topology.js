@@ -1,0 +1,158 @@
+import { assertSafeData, has, uniqueIds, validateIR } from './data.js';
+import { resolveCrossing } from './crossings.js';
+
+export class UnionFind {
+  constructor(items) {
+    this.parent = new Map(items.map((x) => [x, x]));
+  }
+  find(x) {
+    if (!this.parent.has(x)) throw new Error(`unknown wire: ${x}`);
+    let root = x;
+    while (this.parent.get(root) !== root) root = this.parent.get(root);
+    while (x !== root) {
+      const next = this.parent.get(x);
+      this.parent.set(x, root);
+      x = next;
+    }
+    return root;
+  }
+  union(a, b) {
+    const x = this.find(a);
+    const y = this.find(b);
+    if (x !== y) this.parent.set(y, x);
+  }
+}
+export function extractTopology(doc) {
+  assertSafeData(doc);
+  const { wires = [], crossings = [] } = doc.observations ?? {};
+  const names = uniqueIds(wires, 'wire trace');
+  uniqueIds(crossings, 'crossing');
+  const uf = new UnionFind([...names]);
+  const issues = [],
+    ambiguous = [],
+    labelOwner = new Map(),
+    pinOwner = new Map();
+  for (const w of wires) {
+    for (const label of w.net_labels ?? []) {
+      const key = JSON.stringify([w.label_scope ?? 'sheet', label]);
+      if (labelOwner.has(key)) uf.union(w.id, labelOwner.get(key));
+      labelOwner.set(key, w.id);
+    }
+    for (const pin of w.pins ?? []) {
+      if (pinOwner.has(pin)) uf.union(w.id, pinOwner.get(pin));
+      pinOwner.set(pin, w.id);
+    }
+  }
+  for (const cross of crossings) {
+    if (!names.has(cross.wire_a) || !names.has(cross.wire_b))
+      throw new Error(`crossing ${cross.id}: references unknown wires`);
+    if (cross.wire_a === cross.wire_b)
+      throw new Error(`crossing ${cross.id}: must reference distinct wires`);
+    if (!['connected', 'disconnected', 'ambiguous'].includes(cross.resolution))
+      throw new Error(`crossing ${cross.id}: invalid resolution`);
+    if (cross.resolution === 'connected') uf.union(cross.wire_a, cross.wire_b);
+    if (cross.resolution === 'ambiguous') ambiguous.push(cross.id);
+  }
+  const groups = new Map();
+  for (const w of wires) {
+    const root = uf.find(w.id);
+    if (!groups.has(root)) groups.set(root, { wires: [], pins: new Set(), net_labels: new Set() });
+    const group = groups.get(root);
+    group.wires.push(w.id);
+    for (const pin of w.pins ?? []) group.pins.add(pin);
+    for (const label of w.net_labels ?? []) group.net_labels.add(label);
+  }
+  const result = [...groups.values()]
+    .map((g) => {
+      const net_labels = [...g.net_labels].sort();
+      if (net_labels.length > 1)
+        issues.push(`conflicting net labels on same group: ${net_labels.join(', ')}`);
+      return { wires: g.wires.sort(), pins: [...g.pins].sort(), net_labels };
+    })
+    .sort((a, b) => a.wires[0].localeCompare(b.wires[0]));
+  return {
+    groups: result,
+    ambiguous_crossings: ambiguous.sort(),
+    issues,
+    safe_for_full_netlist: !ambiguous.length && !issues.length,
+  };
+}
+export function validateTerminalNets(doc) {
+  assertSafeData(doc);
+  const issues = [],
+    ids = new Set(),
+    pinNets = new Map(),
+    nets = doc.nets ?? {};
+  for (const c of doc.components ?? []) {
+    if (ids.has(c.id)) issues.push(`duplicate component id: ${c.id}`);
+    ids.add(c.id);
+    const merged = {};
+    for (const table of [
+      c.terminals ?? {},
+      c.power_terminals ?? {},
+      c.power_unit_connections ?? {},
+    ]) {
+      for (const [pin, net] of Object.entries(table)) {
+        if (has(merged, pin) && merged[pin] !== net)
+          issues.push(`${c.id}.${pin}: conflicting terminal assignments`);
+        merged[pin] = net;
+        if (net !== null && !has(nets, net)) issues.push(`${c.id}.${pin}: undeclared net ${net}`);
+        pinNets.set(`${c.id}.${pin}`, net);
+      }
+    }
+  }
+  let topology;
+  try {
+    topology = extractTopology(doc);
+  } catch (error) {
+    return [...issues, error.message];
+  }
+  for (const g of topology.groups) {
+    const assigned = new Set(g.net_labels);
+    for (const label of g.net_labels)
+      if (!has(nets, label)) issues.push(`undeclared observed net label: ${label}`);
+    for (const pin of g.pins) {
+      if (!pinNets.has(pin)) issues.push(`unknown observed component/pin reference: ${pin}`);
+      else if (pinNets.get(pin) !== null) assigned.add(pinNets.get(pin));
+    }
+    if (assigned.size > 1)
+      issues.push(
+        `semantic nets conflict in ${g.wires.join(', ')}: ${[...assigned].sort().join(', ')}`,
+      );
+  }
+  return [...issues, ...topology.issues];
+}
+// Semantic claims never override visible contrary evidence or unresolved bare Xs.
+export function analyzeIR(ir) {
+  const validation = validateIR(ir);
+  if (!validation.valid) return { ...validation, crossings: [], topology: null };
+  const errors = [],
+    interpretation = ir.interpretation;
+  const crossings = ir.observations.crossings.map((cross) => {
+    const observed = resolveCrossing(cross, {
+      convention: interpretation.crossing_convention,
+      convention_verified: interpretation.convention_verified ?? false,
+    });
+    const hasEvidence = ['geometry', 'dot', 'bridge', 'endpoint_touches_other_wire'].some((key) =>
+      has(cross, key),
+    );
+    if (hasEvidence && cross.resolution !== observed.resolution)
+      errors.push(
+        `crossing ${cross.id}: declared ${cross.resolution} conflicts with evidence (${observed.resolution})`,
+      );
+    return { ...cross, ...(hasEvidence ? observed : {}) };
+  });
+  const normalized = { ...ir, observations: { ...ir.observations, crossings } };
+  let topology = null;
+  try {
+    topology = extractTopology(normalized);
+    errors.push(...validateTerminalNets(normalized));
+    uniqueIds(ir.components, 'component');
+    // Circuit identifiers cannot make pin-reference parsing ambiguous.
+    for (const c of ir.components)
+      if (c.id.includes('.')) errors.push(`component id contains pin separator: ${c.id}`);
+  } catch (error) {
+    errors.push(error.message);
+  }
+  return { valid: errors.length === 0, errors: [...new Set(errors)], crossings, topology };
+}

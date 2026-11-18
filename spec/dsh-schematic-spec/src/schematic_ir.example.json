@@ -1,0 +1,69 @@
+{
+  "schema_version": "0.2.0",
+  "preset": "default",
+  "components": [
+    {
+      "id": "U1A",
+      "type": "logic_basic.and",
+      "terminals": {
+        "A": "NET_A",
+        "B": "NET_B",
+        "Y": "NET_Y"
+      },
+      "value": null,
+      "package_id": "U1",
+      "example_part": "74HC08 (illustrative AND-gate package)",
+      "device_class": "independently_powered_ic",
+      "power_terminals": {
+        "VCC": "PWR_5V",
+        "GND": "GND"
+      },
+      "required_supply_pins": [
+        "VCC",
+        "GND"
+      ]
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "terminals": {
+        "1": "NET_Y",
+        "2": "GND"
+      },
+      "value": "10 kΩ",
+      "device_class": "passive"
+    }
+  ],
+  "nets": {
+    "NET_A": {},
+    "NET_B": {},
+    "NET_Y": {},
+    "GND": {
+      "type": "reference_and_supply_return"
+    },
+    "PWR_5V": {
+      "type": "power",
+      "domain": "logic",
+      "voltage": "5 V (illustrative only)"
+    }
+  },
+  "render": {
+    "preferred": "circuitikz",
+    "layout": "left-to-right",
+    "outputs": [
+      "tex",
+      "svg"
+    ]
+  },
+  "diagram_context": "digital_logic",
+  "power_presentation": {
+    "supply_pins": "auto",
+    "supply_rails": "auto",
+    "ground_references": "auto",
+    "power_domain_labels": "auto",
+    "reference_voltage_pins": "auto",
+    "external_pullups": "auto",
+    "hidden_power_annotation": "auto",
+    "shared_power_unit": "auto"
+  }
+}

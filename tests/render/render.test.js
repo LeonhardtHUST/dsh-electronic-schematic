@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { renderSchematic } from '../../src/render/index.js';
+const load = (name) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../spec/dsh-schematic-spec/examples/${name}.ir.json`, import.meta.url),
+      'utf8',
+    ),
+  );
+
+test('SVG rendering is self-contained and reports candidate status', () => {
+  const result = renderSchematic(load('rc-verified'), {
+    backend: 'svg',
+    preset: 'default',
+    powerPresentation: { diagram_context: 'textbook_concept' },
+  });
+  assert.equal(result.format, 'svg');
+  assert.match(result.svg, /^<svg xmlns=/);
+  assert.match(result.svg, /R1/);
+  assert.match(result.svg, /VIN/);
+  assert.equal(result.report.claim_strict_compliance, false);
+  assert.ok(result.warnings.some((warning) => warning.includes('Limited candidate')));
+  assert.equal(result.report.electrical_netlist_unchanged, true);
+});
+test('auto resolves to SVG and preset changes resistor geometry', () => {
+  const ir = load('rc-verified');
+  const ieee = renderSchematic(ir, { backend: 'auto', preset: 'ieee-classic' });
+  const iec = renderSchematic(ir, { backend: 'svg', preset: 'iec-standard' });
+  assert.equal(ieee.format, 'svg');
+  assert.notEqual(ieee.svg, iec.svg);
+  assert.match(ieee.svg, /<path/);
+  assert.match(iec.svg, /<rect/);
+});
+test('TeX and Python output are source only and preserve labels safely', () => {
+  const ir = load('rc-verified');
+  const tex = renderSchematic(ir, { backend: 'circuitikz', preset: 'default' });
+  const py = renderSchematic(ir, { backend: 'schemdraw', preset: 'default' });
+  assert.equal(tex.format, 'tex');
+  assert.match(tex.source, /\\begin\{circuitikz\}/);
+  assert.match(tex.source, /VIN/);
+  assert.equal(py.format, 'py');
+  assert.match(py.source, /import schemdraw/);
+  assert.match(py.source, /R1/);
+});
+test('unresolved crossings remain visible in SVG but block source export', () => {
+  const ir = load('ambiguous-crossing');
+  const result = renderSchematic(ir, { backend: 'svg' });
+  assert.match(result.svg, /UNRESOLVED/);
+  assert.ok(result.report.unresolved_crossings.includes('x1'));
+  assert.ok(result.warnings.some((warning) => warning.includes('UNRESOLVED')));
+  assert.throws(
+    () => renderSchematic(ir, { backend: 'circuitikz' }),
+    (error) => error.code === 'RENDER_UNSUPPORTED' && /unresolved/.test(error.message),
+  );
+  assert.throws(
+    () => renderSchematic(ir, { backend: 'schemdraw' }),
+    (error) => error.code === 'RENDER_UNSUPPORTED',
+  );
+});
+test('unsupported components and backends fail closed with stable codes', () => {
+  const ir = load('rc-verified');
+  ir.components.push({ id: 'U1', type: 'analog.opamp', terminals: { 1: 'VIN', 2: 'VOUT' } });
+  assert.throws(
+    () => renderSchematic(ir),
+    (error) =>
+      error.code === 'RENDER_UNSUPPORTED' && /unsupported render component/.test(error.message),
+  );
+  assert.throws(
+    () => renderSchematic(load('rc-verified'), { backend: 'unknown' }),
+    (error) => error.code === 'RENDER_UNSUPPORTED',
+  );
+  assert.throws(
+    () => renderSchematic(load('rc-verified'), { backend: 'svg', powerPresentation: null }),
+    (error) => error.code === 'RENDER_FAILED' || /power presentation/.test(error.message),
+  );
+});
+test('SVG escapes IR labels and rejects unsafe controls', () => {
+  const ir = load('rc-verified');
+  ir.document_id = '<img onerror="bad">';
+  ir.components[0].terminals['1'] = 'A&B<net>';
+  ir.nets['A&B<net>'] = {};
+  ir.components[0].terminals['2'] = 'A&B<net>';
+  const result = renderSchematic(ir);
+  assert.doesNotMatch(result.svg, /<img onerror/);
+  assert.match(result.svg, /&lt;img/);
+  ir.document_id = 'bad\u0001';
+  assert.throws(() => renderSchematic(ir), /control character/);
+});
+test('power presentation warnings flow into report without changing nets', () => {
+  const ir = load('rc-verified');
+  const result = renderSchematic(ir, { powerPresentation: { diagram_context: 'ac_small_signal' } });
+  assert.ok(result.warnings.some((warning) => warning.includes('derived small-signal')));
+  assert.ok(
+    result.report.components.every(
+      (component) => component.power_presentation.electrical_netlist_unchanged,
+    ),
+  );
+});
+test('current source is visibly generic-unregistered and never claims a standard', () => {
+  const ir = load('rc-verified');
+  ir.components.push({
+    id: 'I1',
+    type: 'energy.dc_current_source',
+    terminals: { 1: 'VIN', 2: 'GND' },
+    spice_value: 'DC 1m',
+  });
+  const result = renderSchematic(ir);
+  assert.equal(result.report.components.at(-1).symbol_origin.system, 'GB/T');
+  assert.equal(result.report.components.at(-1).symbol_origin.claim_strict_compliance, false);
+  assert.ok(result.warnings.some((warning) => warning.includes('candidate')));
+});

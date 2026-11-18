@@ -1,0 +1,416 @@
+/**
+ * One Host operation layer.
+ *
+ * The `/schematic` command, the model tools, and (indirectly) the workbench UI
+ * all call `operate`. Client-supplied catalogs and main routes are ignored: the
+ * live DSH services are the only source of model facts.
+ */
+import { readSpec, validateRoutingConfig } from '../core/data.js';
+import { analyzeIR } from '../core/topology.js';
+import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
+import { resolveReader, resolveRole, asAgentOptions } from '../core/routing.js';
+import { exportSpice } from '../core/spice.js';
+import {
+  loadCatalog,
+  currentSelection,
+  readSessionPolicy,
+  authorizeRoute,
+  publicCatalog,
+} from './catalog.js';
+import { renderSchematic, rendererAvailable } from './render.js';
+import { runReader } from './reader.js';
+import { runRole } from './roles.js';
+import { ProtocolError, ACTIONS, ok, fail, requireRequest, actionOptions } from './protocol.js';
+import {
+  adaptReaderConfig,
+  configFromSettings,
+  publicSettings,
+  routingConfig,
+  saveSettings,
+  settingsPersistence,
+  settingsView,
+  startJob,
+  validateSettingsPatch,
+} from './config.js';
+
+function json(value) {
+  // Every canonical result crosses the command/tool boundary as JSON data.
+  return JSON.parse(JSON.stringify(value));
+}
+
+function errorCode(error) {
+  if (error instanceof ProtocolError) return error;
+  if (error?.name === 'AbortError') return new ProtocolError('ABORTED', 'operation was cancelled');
+  if (error?.name === 'ModelRouteError') return new ProtocolError('ROUTE_ERROR', error.message);
+  if (error?.code === 'RENDER_UNAVAILABLE')
+    return new ProtocolError('RENDER_UNAVAILABLE', error.message);
+  if (typeof error?.code === 'string' && error.code.startsWith('RENDER_')) {
+    return new ProtocolError(error.code, error.message);
+  }
+  if (error?.code === 'ENOENT')
+    return new ProtocolError('CORE_ERROR', 'a required specification file is missing');
+  return new ProtocolError('CORE_ERROR', error?.message ?? String(error));
+}
+
+function requireAgent(env) {
+  if (!env.agent) throw new ProtocolError('INVALID_REQUEST', 'this action requires a live Agent');
+  return env.agent;
+}
+
+function requireIr(request) {
+  if (!request.ir) throw new ProtocolError('INVALID_REQUEST', 'ir is required for this action');
+  return request.ir;
+}
+
+function safeRoute(route) {
+  return {
+    provider: route.provider,
+    model: route.model,
+    reasoning_effort: route.reasoning_effort ?? null,
+    reasoning_source: route.reasoning_source,
+    image_capable: route.image_capable,
+    selection_source: route.selection_source,
+  };
+}
+
+const POWER_CONTROLS = [
+  'supply_pins',
+  'supply_rails',
+  'ground_references',
+  'power_domain_labels',
+  'reference_voltage_pins',
+  'external_pullups',
+  'hidden_power_annotation',
+  'shared_power_unit',
+];
+
+/**
+ * The renderer consumes a power context/options object, not a resolved display
+ * object. Accept either from the UI and normalize to the renderer contract.
+ */
+function normalizePowerPresentation(value, defaultContext) {
+  const diagramContext = defaultContext ?? 'textbook_concept';
+  if (value === undefined || value === null) return { diagram_context: diagramContext };
+  if (typeof value === 'string') return { diagram_context: value };
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new ProtocolError(
+      'INVALID_REQUEST',
+      'powerPresentation must be a context string or object',
+    );
+  }
+  if (typeof value.diagram_context === 'string') return value;
+  if (value.user_settings !== undefined || value.instance_overrides !== undefined) {
+    return {
+      diagram_context: diagramContext,
+      ...(value.user_settings === undefined ? {} : { user_settings: value.user_settings }),
+      ...(value.instance_overrides === undefined
+        ? {}
+        : { instance_overrides: value.instance_overrides }),
+    };
+  }
+  const source = value.display && typeof value.display === 'object' ? value.display : value;
+  const user = {};
+  for (const key of POWER_CONTROLS) {
+    if (source[key] !== undefined) user[key] = source[key];
+  }
+  return {
+    diagram_context: diagramContext,
+    ...(Object.keys(user).length === 0 ? {} : { user_settings: user }),
+  };
+}
+
+/**
+ * Build the operation facade.
+ * @param {{ ctx: object, readConfig: () => object, active: Set<string> }} runtime
+ */
+export function createOperations(runtime) {
+  const { ctx, readConfig, active } = runtime;
+
+  const handlers = {
+    async status(request, env) {
+      const config = readConfig();
+      let configInfo = { valid: true, errors: [] };
+      try {
+        const routing = routingConfig(config, null);
+        const validation = validateRoutingConfig(routing);
+        configInfo = { valid: validation.valid, errors: validation.errors };
+      } catch (error) {
+        configInfo = { valid: false, errors: [error?.message ?? 'invalid config'] };
+      }
+      return {
+        plugin: 'dsh-electronic-schematic',
+        active: env.agent ? active.has(env.agent.id) : false,
+        activation: config.activation,
+        actions: [...ACTIONS],
+        settings: settingsView(config),
+        persistence: settingsPersistence(ctx),
+        config: configInfo,
+        capabilities: {
+          spawn: Boolean(ctx.subagents?.getProvider?.('spawn')),
+          catalog: Boolean(ctx.sessionController?.modelCatalog || ctx.llm?.listProviders),
+          renderer: await rendererAvailable(),
+        },
+      };
+    },
+
+    async activate(request, env) {
+      const agent = requireAgent(env);
+      active.add(agent.id);
+      return { active: true, tools: ['schematic'] };
+    },
+
+    async deactivate(request, env) {
+      const agent = requireAgent(env);
+      active.delete(agent.id);
+      return { active: false };
+    },
+
+    async examples(request) {
+      const options = actionOptions(request, ['name']);
+      const names = options.name === undefined ? ['rc', 'ambiguous'] : [options.name];
+      const files = {
+        rc: 'examples/rc-verified.ir.json',
+        ambiguous: 'examples/ambiguous-crossing.ir.json',
+      };
+      const examples = [];
+      for (const name of names) {
+        const file = files[name];
+        if (!file) throw new ProtocolError('INVALID_REQUEST', `unknown example: ${name}`);
+        examples.push({ name, ir: JSON.parse(readSpec(file)) });
+      }
+      return { examples };
+    },
+
+    async validate(request) {
+      const ir = requireIr(request);
+      const options = actionOptions(request, [
+        'includePreset',
+        'preset',
+        'element',
+        'includePower',
+        'context',
+        'overrides',
+      ]);
+      const result = analyzeIR(ir);
+      if (options.includePreset === true) {
+        result.preset = resolvePreset(options.preset ?? 'default', { element: options.element });
+      }
+      if (options.includePower === true) {
+        result.power = resolvePower(options.context ?? 'textbook_concept', options.overrides ?? {});
+      }
+      return result;
+    },
+
+    async preset(request) {
+      const options = actionOptions(request, [
+        'preset',
+        'element',
+        'component_overrides',
+        'category_overrides',
+      ]);
+      return resolvePreset(options.preset ?? 'default', options);
+    },
+
+    async power(request) {
+      const options = actionOptions(request, [
+        'context',
+        'overrides',
+        'device_class',
+        'device_kind',
+        'user_settings',
+        'instance_overrides',
+      ]);
+      const context = options.context ?? {
+        diagram_context: readConfig().diagramContext ?? 'textbook_concept',
+        ...(options.device_class === undefined ? {} : { device_class: options.device_class }),
+        ...(options.device_kind === undefined ? {} : { device_kind: options.device_kind }),
+      };
+      const overrides = options.overrides ?? {
+        ...(options.user_settings === undefined ? {} : { user_settings: options.user_settings }),
+        ...(options.instance_overrides === undefined
+          ? {}
+          : { instance_overrides: options.instance_overrides }),
+      };
+      const result = resolvePower(context, overrides);
+      const ir = request.ir;
+      if (ir) {
+        result.integrity = checkPowerIntegrity(ir, {
+          diagram_context: typeof context === 'string' ? context : context.diagram_context,
+        });
+      }
+      return result;
+    },
+
+    async catalog(request, env) {
+      const options = actionOptions(request, ['provider']);
+      const catalog = await loadCatalog(ctx, { signal: env.signal });
+      const data = publicCatalog(catalog);
+      if (typeof options.provider === 'string') {
+        data.models = data.models.filter((model) => model.provider === options.provider);
+      }
+      return data;
+    },
+
+    async route(request, env) {
+      const options = actionOptions(request, ['config', 'role']);
+      const agent = requireAgent(env);
+      const config = readConfig();
+      const routing = routingConfig(config, options.config);
+      const catalog = await loadCatalog(ctx, { signal: env.signal });
+      const main = currentSelection(agent, catalog);
+      if (!main)
+        throw new ProtocolError('CATALOG_UNAVAILABLE', 'no current model selection is available');
+      const role = options.role;
+      if (role !== undefined && typeof role !== 'string')
+        throw new ProtocolError('INVALID_REQUEST', 'role must be a string');
+      const route =
+        role === undefined
+          ? resolveReader(routing, { main, catalog: catalog.models })
+          : resolveRole(routing, role, { main, catalog: catalog.models });
+      const policy = readSessionPolicy(agent);
+      const authorization = authorizeRoute({ route, parent: main, policy });
+      return {
+        route: safeRoute(route),
+        agentOptions: asAgentOptions(route),
+        main,
+        policy: { allowed: authorization.allowed, source: authorization.source },
+      };
+    },
+
+    async netlist(request) {
+      const ir = requireIr(request);
+      return { netlist: exportSpice(ir) };
+    },
+
+    async render(request) {
+      const ir = requireIr(request);
+      const options = actionOptions(request, ['preset', 'backend', 'powerPresentation']);
+      const config = readConfig();
+      const data = await renderSchematic(ir, {
+        preset: options.preset ?? ir.render_request?.preset ?? config.preset ?? 'default',
+        backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
+        powerPresentation: normalizePowerPresentation(
+          options.powerPresentation,
+          config.diagramContext,
+        ),
+      });
+      return data;
+    },
+
+    async reader(request, env) {
+      const agent = requireAgent(env);
+      const options = actionOptions(request, ['config', 'goal', 'images', 'maxImages']);
+      const config = readConfig();
+      const routing = routingConfig(config, adaptReaderConfig(options.config));
+      const job = startJob(config, { action: 'reader' });
+      return runReader(ctx, request, {
+        agent,
+        signal: env.signal,
+        attachments: env.attachments,
+        routing,
+        maxImages: Number.isInteger(options.maxImages) ? options.maxImages : config.maxImages,
+        job,
+      });
+    },
+
+    async role(request, env) {
+      const agent = requireAgent(env);
+      const options = actionOptions(request, [
+        'config',
+        'role',
+        'goal',
+        'images',
+        'ir',
+        'maxImages',
+      ]);
+      const roleName = typeof request.role === 'string' ? request.role : options.role;
+      if (typeof roleName !== 'string')
+        throw new ProtocolError('INVALID_REQUEST', 'role is required');
+      const config = readConfig();
+      const routing = routingConfig(config, adaptReaderConfig(options.config));
+      const job = startJob(config, { action: 'role', role: roleName });
+      return runRole(ctx, {
+        agent,
+        signal: env.signal,
+        attachments: env.attachments,
+        routing,
+        maxImages: Number.isInteger(options.maxImages) ? options.maxImages : config.maxImages,
+        job,
+        role: roleName,
+        goal: request.prompt ?? options.goal,
+        ir: request.ir ?? options.ir,
+        images: options.images,
+      });
+    },
+
+    async settings() {
+      const config = readConfig();
+      const persistence = settingsPersistence(ctx);
+      return {
+        persistence,
+        writable: persistence === 'profile',
+        config: publicSettings(config),
+        fields: [
+          'enabled',
+          'activation',
+          'preset',
+          'backend',
+          'diagramContext',
+          'maxImages',
+          'readerMode',
+          'readerCatalogProvider',
+          'readerCatalogModel',
+          'readerCustomProvider',
+          'readerCustomModel',
+          'readerThinking',
+          'readerEffort',
+          'readerPreset',
+          'subagentsEnabled',
+        ],
+        note:
+          persistence === 'profile'
+            ? 'Saving writes the active profile patch through the installed config editor.'
+            : 'No config editor is mounted; changes remain job-local and are not saved.',
+      };
+    },
+
+    async save_settings(request) {
+      const options = actionOptions(request, ['settings', 'config']);
+      const patch = validateSettingsPatch(options.settings ?? options.config);
+      const saved = await saveSettings(ctx, patch);
+      return {
+        saved: true,
+        persistence: 'profile',
+        config: publicSettings(configFromSettings(readConfig(), saved)),
+      };
+    },
+  };
+
+  /**
+   * Execute one request. Unknown actions and invalid requests answer `ok:false`.
+   * @param {unknown} raw request object.
+   * @param {{ agent?: object, signal?: AbortSignal, attachments?: unknown[] }} env
+   */
+  async function operate(raw, env = {}) {
+    try {
+      const request = requireRequest(raw);
+      if (
+        request.action === 'role' &&
+        request.role === undefined &&
+        request.options?.role === undefined
+      ) {
+        throw new ProtocolError('INVALID_REQUEST', 'role is required');
+      }
+      if (!Object.hasOwn(handlers, request.action)) {
+        throw new ProtocolError('UNKNOWN_ACTION', `unknown action: ${request.action}`);
+      }
+      const data = await handlers[request.action](request, env);
+      return ok(json(data));
+    } catch (error) {
+      const mapped = errorCode(error);
+      return fail(mapped.code, mapped.message, mapped.details);
+    }
+  }
+
+  return { operate, handlers };
+}

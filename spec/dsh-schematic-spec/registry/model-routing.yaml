@@ -1,0 +1,57 @@
+# Prototype settings; names are plugin-owned, not DSH's native config schema.
+schema_version: 0.4.0
+reader_model:
+  mode: follow_main_session          # follow_main_session | dsh_catalog | custom
+  catalog_route: null               # {provider: ..., model: ...}
+  custom_route: null                # registered DSH provider/model IDs only
+  thinking:
+    mode: inherit                   # inherit | provider_default | explicit
+    effort_id: null                 # model-advertised string, never an invented enum
+  require_image_modality: true
+  missing_image_capability: fail    # fail | explicit_fallback
+  fallback_route: null             # optional registered vision route (requires user selection)
+  on_missing_reasoning_effort: fail # fail | provider_default, if user opts in
+  on_missing_model: fail            # do not silently pick a different model
+  snapshot_per_job: true
+  input_standard_detection: per_symbol_auto
+
+subagents:
+  enabled: false
+  mode: single                      # single | reader_verifier | adaptive_pipeline
+  implementation: host_native_spawn # DSH native subagent when capabilities exist
+  default_delivery: caller          # for programmatic workflow; parent otherwise
+  respect_host_limits: true
+  max_parallel: 2                   # never override host subagent limits
+  roles:
+    reader:
+      enabled: true
+      model: {mode: reader_model}
+      thinking: {mode: reader_model}
+      preset_id: null
+    crossing_verifier:
+      enabled: true
+      activation: when_ambiguous_crossings
+      model: {mode: reader_model}
+      thinking: {mode: provider_default}
+      preset_id: null
+    topology_auditor:
+      enabled: true
+      activation: when_nontrivial_or_export_requested
+      model: {mode: follow_main_session}
+      thinking: {mode: provider_default}
+      preset_id: null
+    render_author:
+      enabled: true
+      activation: drawing_requests
+      model: {mode: follow_main_session}
+      thinking: {mode: provider_default}
+      preset_id: null
+    render_reviewer:
+      enabled: true
+      activation: after_render
+      model: {mode: reader_model}
+      thinking: {mode: provider_default}
+      preset_id: null
+  # Example user overrides:
+  # roles.crossing_verifier.model: {mode: dsh_catalog, provider: my-provider, model: vision-model}
+  # roles.crossing_verifier.thinking: {mode: explicit, effort_id: high}

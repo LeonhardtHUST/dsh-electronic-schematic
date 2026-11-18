@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dsh-schematic model-routing settings v0.4",
+  "$defs": {
+    "route": {
+      "type": "object",
+      "required": [
+        "provider",
+        "model"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "thinking": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "inherit",
+            "provider_default",
+            "explicit"
+          ]
+        },
+        "effort_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "explicit"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "effort_id"
+            ],
+            "properties": {
+              "effort_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "role_model": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "reader_model",
+            "follow_main_session",
+            "dsh_catalog",
+            "custom"
+          ]
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "dsh_catalog",
+                  "custom"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "provider",
+              "model"
+            ]
+          }
+        }
+      ]
+    },
+    "role_thinking": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "reader_model",
+            "inherit",
+            "provider_default",
+            "explicit"
+          ]
+        },
+        "effort_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "explicit"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "effort_id"
+            ],
+            "properties": {
+              "effort_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "role": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "model",
+        "thinking"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "activation": {
+          "type": "string"
+        },
+        "model": {
+          "$ref": "#/$defs/role_model"
+        },
+        "thinking": {
+          "$ref": "#/$defs/role_thinking"
+        },
+        "preset_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "schema_version",
+    "reader_model",
+    "subagents"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.4.0"
+    },
+    "reader_model": {
+      "type": "object",
+      "required": [
+        "mode",
+        "thinking",
+        "require_image_modality",
+        "missing_image_capability",
+        "snapshot_per_job"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "follow_main_session",
+            "dsh_catalog",
+            "custom"
+          ]
+        },
+        "catalog_route": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/route"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "custom_route": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/route"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "thinking": {
+          "$ref": "#/$defs/thinking"
+        },
+        "require_image_modality": {
+          "type": "boolean"
+        },
+        "missing_image_capability": {
+          "enum": [
+            "fail",
+            "explicit_fallback"
+          ]
+        },
+        "fallback_route": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/route"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "on_missing_reasoning_effort": {
+          "enum": [
+            "fail",
+            "provider_default"
+          ]
+        },
+        "on_missing_model": {
+          "const": "fail"
+        },
+        "snapshot_per_job": {
+          "type": "boolean"
+        },
+        "input_standard_detection": {
+          "const": "per_symbol_auto"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "dsh_catalog"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "catalog_route": {
+                "$ref": "#/$defs/route"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "custom"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "custom_route": {
+                "$ref": "#/$defs/route"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "subagents": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "mode",
+        "implementation",
+        "respect_host_limits",
+        "max_parallel",
+        "roles"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "single",
+            "reader_verifier",
+            "adaptive_pipeline"
+          ]
+        },
+        "implementation": {
+          "const": "host_native_spawn"
+        },
+        "default_delivery": {
+          "enum": [
+            "caller",
+            "parent"
+          ]
+        },
+        "respect_host_limits": {
+          "const": true
+        },
+        "max_parallel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/role"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

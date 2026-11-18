@@ -1,0 +1,74 @@
+schema_version: 0.3.0
+lookup_precedence:
+- components
+- categories
+- preset-parent
+- system-default
+when_missing:
+  strict: error
+  hybrid: warn-and-use-explicit-fallback
+  never_silent_substitute: true
+presets:
+  gbt-strict:
+    label: GB/T Strict
+    description: 所有图元按现行 GB/T 标准选取；未知图元报错，禁止替换为未经验证的图元
+    compliance: candidate-strict-requires-audit
+    system_default: GB/T
+    fallback: error
+    categories: {}
+    components: {}
+  iec-standard:
+    label: IEC Standard
+    description: IEC 60617:2026 DB 与 IEC 61082-1:2014 技术文件规则
+    compliance: candidate-strict-requires-audit
+    system_default: IEC
+    fallback: error
+    categories: {}
+    components: {}
+  ieee-classic:
+    label: IEEE Classic
+    description: IEEE 315/315A 一般图元 + IEEE 91/91a 逻辑图元
+    compliance: legacy-ieee
+    system_default: IEEE
+    fallback: error
+    categories: {}
+    components: {}
+  default:
+    label: Default (IEEE 91/91a logic + GB/T other symbols)
+    description: GB/T 底座，基础逻辑门和时序逻辑优先 IEEE 91/91a；其余 GB/T
+    extends: gbt-strict
+    compliance: hybrid-not-strict-gbt
+    fallback: explicit-gbt
+    categories:
+      logic_basic:
+        system: IEEE
+        standard: IEEE/ANSI 91/91a-1991
+        style: distinctive-shape
+      logic_sequential:
+        system: IEEE
+        standard: IEEE/ANSI 91/91a-1991
+        fallback_system: GB/T
+    components: {}
+  custom:
+    label: Custom
+    description: 用户从 Default 继承并在设置页覆盖类别或图元
+    extends: default
+    compliance: hybrid-custom
+    categories: {}
+    components: {}
+  legacy-textbook:
+    label: Legacy Textbook (historical crossover options)
+    description: 继承Default符号标准，允许非国标合规承诺的历史跳线弧和无点连接画法
+    extends: default
+    compliance: hybrid-legacy-graphics-not-strict
+    categories: {}
+    components: {}
+custom_example:
+  preset: custom
+  components:
+    passive.resistor:
+      system: IEEE
+      standard: IEEE/ANSI 315-1975
+    logic_basic.xor:
+      system: IEC
+      standard: IEC 60617:2026 DB
