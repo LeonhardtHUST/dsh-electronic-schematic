@@ -27,7 +27,7 @@
 | §6 IR唯一中枢/版本/证据         | 部分                   | 延用原v1 schema，新增兼容扩展API；输出请求修订不改电气/观测/read_status；用户交点确认UI尚缺                                           |
 | §7Reader模型/effort/隐私        | 部分                   | Host只用DSH catalog，不接受endpoint/credential；本轮未发送图片或调用真实视觉模型                                                      |
 | §8双后端机械执行                | 部分                   | executor提供固定后端、shell:false、临时目录、超时/输出上限、清理和sha256；默认render仍不执行，report明确source_execution=not-executed |
-| §9配置三层/卸载/token           | 部分                   | 全局configEditor和任务覆写存在；会话级、导入导出/恢复默认、token量测不全                                                              |
+| §9配置三层/卸载/token           | 部分                   | 全局configEditor和任务覆写存在；render/netlist/reader/role/execute作业返回configHash receipt；会话级、导入导出/恢复默认、真实token量测不全 |
 | §10可选原生角色                 | 部分                   | 关闭默认、role提案；真实Host和预算测试未通过验收                                                                                      |
 | §12/§13/§15总体交付             | 未完成                 | P0所有退出条件、真实图片和文本两条E2E、Windows/Linux安装与T01–T18证据尚不齐全                                                         |
 

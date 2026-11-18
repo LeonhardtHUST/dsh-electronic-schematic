@@ -330,14 +330,19 @@ export function createOperations(runtime) {
 
     async netlist(request) {
       const ir = requireIr(request);
+      const job = startJob(readConfig(), { action: 'netlist' });
       validateIRLifecycle(ir);
-      return { netlist: exportSpice(ir) };
+      return {
+        netlist: exportSpice(ir),
+        job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
+      };
     },
 
     async render(request) {
       const ir = requireIr(request);
       const options = actionOptions(request, ['preset', 'backend', 'powerPresentation']);
-      const config = readConfig();
+      const job = startJob(readConfig(), { action: 'render' });
+      const config = job.config;
       const data = await renderSchematic(ir, {
         preset: options.preset ?? ir.render_request?.preset ?? config.preset ?? 'default',
         backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
@@ -346,7 +351,7 @@ export function createOperations(runtime) {
           config.diagramContext,
         ),
       });
-      return data;
+      return { ...data, job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash } };
     },
 
     async confirm_crossing(request) {
@@ -362,6 +367,7 @@ export function createOperations(runtime) {
       const agent = requireAgent(env);
       const ir = requireIr(request);
       const options = actionOptions(request, ['backend', 'timeoutMs']);
+      const job = startJob(readConfig(), { action: 'render_execute' });
       if (options.backend !== 'circuitikz' && options.backend !== 'schemdraw')
         throw new ProtocolError(
           'INVALID_REQUEST',
@@ -370,7 +376,7 @@ export function createOperations(runtime) {
       validateIRLifecycle(ir);
       const generated = await renderSchematic(ir, {
         backend: options.backend,
-        preset: ir.render_request?.preset ?? readConfig().preset ?? 'default',
+        preset: ir.render_request?.preset ?? job.config.preset ?? 'default',
       });
       if (typeof generated.source !== 'string')
         throw new ProtocolError(
@@ -382,7 +388,12 @@ export function createOperations(runtime) {
         source: generated.source,
         timeoutMs: options.timeoutMs,
       });
-      return { ...result, source_sha256: result.sha256, request_agent: agent.id };
+      return {
+        ...result,
+        source_sha256: result.sha256,
+        request_agent: agent.id,
+        job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
+      };
     },
 
     async reader(request, env) {
