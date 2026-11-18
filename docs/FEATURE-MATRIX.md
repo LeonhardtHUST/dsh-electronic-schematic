@@ -18,18 +18,18 @@
 
 ## 不可削减产品决策
 
-| PRD主题                         | 状态                   | 当前边界                                                                                                                              |
-| ------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| §0/§3 Default输出与输入识图解耦 | 部分                   | 确定性resolver保持IEEE91/91a逻辑+GB/T其它，Reader不读取输出preset；真实混合图片仍待验证                                               |
-| §2.3逐图元标准核验              | 部分                   | 严格执行未核验阻断；没有将category索引或模型confidence当verified；没有已审核几何库                                                    |
-| §4三种交叉约定                  | 已实现核心             | dot_plain/dot_bridge/plain_bridge及unknown/mixed；裸X不猜测。真实图片观测精度与UI另验收                                               |
-| §5八项供电显示策略              | 已实现策略、未完整呈现 | 供电/VREF/OC/OD默认分离；当前renderer拒绝IC/power_terminals，不能宣称74HC00或ADC出图通过                                              |
-| §6 IR唯一中枢/版本/证据         | 部分                   | 延用原v1 schema，新增兼容扩展API；输出请求修订不改电气/观测/read_status；用户交点确认UI尚缺                                           |
-| §7Reader模型/effort/隐私        | 部分                   | Host只用DSH catalog，不接受endpoint/credential；本轮未发送图片或调用真实视觉模型                                                      |
-| §8双后端机械执行                | 部分                   | executor提供固定后端、shell:false、临时目录、超时/输出上限、清理和sha256；默认render仍不执行，report明确source_execution=not-executed |
+| PRD主题                         | 状态                   | 当前边界                                                                                                                                   |
+| ------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| §0/§3 Default输出与输入识图解耦 | 部分                   | 确定性resolver保持IEEE91/91a逻辑+GB/T其它，Reader不读取输出preset；真实混合图片仍待验证                                                    |
+| §2.3逐图元标准核验              | 部分                   | 严格执行未核验阻断；没有将category索引或模型confidence当verified；没有已审核几何库                                                         |
+| §4三种交叉约定                  | 已实现核心             | dot_plain/dot_bridge/plain_bridge及unknown/mixed；裸X不猜测。真实图片观测精度与UI另验收                                                    |
+| §5八项供电显示策略              | 已实现策略、未完整呈现 | 供电/VREF/OC/OD默认分离；当前renderer拒绝IC/power_terminals，不能宣称74HC00或ADC出图通过                                                   |
+| §6 IR唯一中枢/版本/证据         | 部分                   | 延用原v1 schema，新增兼容扩展API；输出请求修订不改电气/观测/read_status；用户交点确认UI尚缺                                                |
+| §7Reader模型/effort/隐私        | 部分                   | Host只用DSH catalog，不接受endpoint/credential；本轮未发送图片或调用真实视觉模型                                                           |
+| §8双后端机械执行                | 部分                   | executor提供固定后端、shell:false、临时目录、超时/输出上限、清理和sha256；默认render仍不执行，report明确source_execution=not-executed      |
 | §9配置三层/卸载/token           | 部分                   | 全局configEditor和任务覆写存在；render/netlist/reader/role/execute作业返回configHash receipt；会话级、导入导出/恢复默认、真实token量测不全 |
-| §10可选原生角色                 | 部分                   | 关闭默认、role提案；真实Host和预算测试未通过验收                                                                                      |
-| §12/§13/§15总体交付             | 未完成                 | P0所有退出条件、真实图片和文本两条E2E、Windows/Linux安装与T01–T18证据尚不齐全                                                         |
+| §10可选原生角色                 | 部分                   | 关闭默认、role提案；真实Host和预算测试未通过验收                                                                                           |
+| §12/§13/§15总体交付             | 未完成                 | P0所有退出条件、真实图片和文本两条E2E、Windows/Linux安装与T01–T18证据尚不齐全                                                              |
 
 ## 证据层级
 
