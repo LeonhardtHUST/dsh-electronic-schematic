@@ -1,8 +1,5 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { createOperations } from '../../src/host/operations.js';
-
 import { apply } from '../../src/host/plugin.js';
 import { clearCatalogCache } from '../../src/host/catalog.js';
 import { readSpec } from '../../src/core/data.js';
