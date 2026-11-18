@@ -47,6 +47,7 @@ export const IR_ACTIONS = Object.freeze([
   'netlist',
   'render',
   'render_execute',
+  'simulate',
 ]);
 
 /** Image media types accepted by the command attachment contract. */

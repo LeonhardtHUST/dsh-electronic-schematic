@@ -171,6 +171,11 @@ test('resultDownload 为各动作选择产物', () => {
   assert.equal(resultDownload('render', { svg: '<svg/>' }).filename, 'schematic.svg');
   assert.equal(resultDownload('render', { source: 'x', format: 'tex' }).filename, 'schematic.tex');
   assert.equal(resultDownload('reader', { ir: { a: 1 } }).filename, 'schematic.ir.json');
+  assert.equal(
+    resultDownload('report', { report_version: 'x' }).filename,
+    'validation-report.json',
+  );
+  assert.equal(resultDownload('simulate', { netlist: '* rc' }).filename, 'simulation-request.json');
   assert.equal(resultDownload('validate', { valid: true }).filename, 'validate.json');
   assert.equal(resultDownload('status', undefined), undefined);
 });
