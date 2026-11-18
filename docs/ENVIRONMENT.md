@@ -17,6 +17,7 @@
 | latex / pdflatex / dvisvgm | BLOCKED                     | PATH 执行 ENOENT；不代表整块磁盘没有安装                        |
 | ngspice                    | BLOCKED                     | PATH 执行 ENOENT                                                |
 | 模型目录/vision route      | 本轮未实测                  | 不读取凭据、不将图片发往未知路由                                |
+| 受信绘图 runner            | 未注入/未实测               | 执行器不启动进程；默认 `render_execute` 拒绝为 `SANDBOX_DENIED` |
 | 真实 DSH 页面              | 本轮未验收                  | 运行 URL 会改变，使用当前会话提示；历史认证失败不当作新页面证据 |
 | Linux                      | 未运行                      | CI 已配置但尚未推送/触发，不能宣称兼容性验收通过                |
 
