@@ -211,6 +211,11 @@ test('validate returns schema, crossings and topology', async () => {
   assert.equal(ambiguous.data.valid, true);
   assert.deepEqual(ambiguous.data.topology.ambiguous_crossings, ['x1']);
   assert.equal(ambiguous.data.topology.safe_for_full_netlist, false);
+  const report = await operations.operate({ action: 'report', ir: clone(RC) });
+  assert.equal(report.ok, true);
+  assert.equal(report.data.report_version, 'dsh-schematic-report/1.0');
+  assert.equal(report.data.outputs.source_execution, 'not-executed');
+  assert.equal(report.data.components.length, 3);
 });
 
 test('preset and power adapters return core structures', async () => {
