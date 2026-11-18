@@ -9,9 +9,9 @@
 ## 当前状态 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
-- 基线已提交：`a601fcc feat: 落地原理图插件首版与验证工具链`。本轮长期增量尚未提交。
-- `src/core/`、Host、Client、有限 renderer、IR 生命周期、strict glyph gate、环境探测、CI、功能矩阵和T01–T18验收表已落地。
-- 当前本地回归：185/185 Node tests、check/build/client contract通过；delivery manifest源文件46项校验通过（12项pycache排除）；Python原型发现52项、50通过、2项因jsonschema缺失错误，不宣称68通过。
+- 基线已提交：`a601fcc feat: 落地原理图插件首版与验证工具链`；当前分支已累计至 `f5e3b99 docs: 记录仿真错误码与哈希证据`，未推送。
+- `src/core/`、Host、Client、有限 renderer、IR 生命周期、strict glyph gate、环境探测、CI、ERC、受控仿真请求、功能矩阵和T01–T18验收表已落地。
+- 当前本地回归：200/200 Node tests、check/build/client contract通过；delivery manifest源文件46项校验通过（12项pycache排除）；Python原型发现52项、50通过、2项因jsonschema缺失错误，不宣称68通过。
 - 环境：DSH 0.2.2-rc.3、Node 26.13.1、vp 1.6.0；Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice缺失。真实后端执行、视觉模型闭环、GUI DOM和Linux远端CI仍未验收。
 - Strict preset在无逐图元核验材料时返回SYMBOL_UNVERIFIED；不宣称标准认证。Reader/validate/render/netlist共用IR生命周期和不确定性门禁。
 
@@ -26,11 +26,11 @@
 ## 任务依赖 type:progress
 
 - P0-0：环境/SDK探测、delivery manifest复核、vp CI配置和基线提交已完成；真实目标Host smoke与远端CI仍待运行。
-- P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁和strict未核验拒绝已完成；用户交点确认UI、逐图元核验记录仍待补。
-- 当前 `vp run test`：192/192；`vp check`无错误/告警；`vp run verify:client`通过；构建为36.30 kB IIFE。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
-- P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；当前尚未接入Client人工复核面板或真实图片。
+- P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
+- 当前 `vp run test`：200/200；`vp check`无错误/告警；`vp run verify:client`通过；构建约39.8 kB IIFE。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；Client已提供人工复核字段和确认按钮，但真实图片仍未接入。
 - P0-2 新增受控后端执行器契约：只允许固定 backend，shell:false，唯一临时目录，超时策略、64 KiB捕获、1 MiB源码上限、固定输出名、清理和SHA-256；显式 `render_execute` 命令/工具/UI按钮接入该契约，默认render仍不执行。真实依赖缺失仍按BLOCKED记录。
-- P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。
+- P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行。
 - Plugin Manager上一轮本地安装结果为`application: applied`，但本轮源码更新尚未重新安装；真实DOM验收仍需要已认证DSH页面，不能用历史安装记录替代。
 - 下一步：提交本轮已验证增量，保持工作区干净；之后先选择一个隔离、许可明确的真实renderer capability，再接入受控执行器并更新T01/T18证据。总体goal继续保持active。
 
