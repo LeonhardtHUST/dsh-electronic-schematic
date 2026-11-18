@@ -1,26 +1,12 @@
-# 受控后端执行器
+# 绘图后端执行边界
 
-PRD §8.3 要求源码编译/渲染受沙箱、时间、文件根和输出大小约束。插件此前只生成源码；本增量增加执行器契约，但默认渲染流程仍不执行外部代码。
+[PRD §8.3](../spec/delivery-v1.0/DSH-Schematic-PRD.md#83-外部代码安全)要求实际编译受沙箱、文件根、依赖路径、网络与资源限制。插件不再直接启动 Python 或 LaTeX。临时目录和 `shell:false` 不构成沙箱。
 
-## API
+- 普通 `render` 仍生成预览 SVG 和所选后端的源码；报告明确标注 `source_execution: not-executed`。
+- 当前安装入口没有接入受信 runner。显式 `render_execute` 对合法请求返回 `SANDBOX_DENIED`，不探测或启动后端，不提供伪造的执行产物。请求不能传入 runner、源码、命令、工作目录或环境覆盖。
+- [执行器](../src/render/executor.js)只接收内部调用方单独提供的 runner 与取消信号，校验后端、UTF-8 源码（最多 1,000,000 字节）以及返回的格式、版本和非空产物（最多 8 MiB）。源码与产物各有独立 SHA-256，产物以 Base64 返回。通过这些校验不等于产物结构或电气拓扑已经过回读验证。
+- runner 必须由宿主单独授权，并负责强制执行超时、CPU/内存、文件与网络限制和清理。执行器只转交超时和取消信号、自身不提供隔离。只读版本探测也需要单独注入，不可当作真实后端已可执行的证明。
 
-`src/render/executor.js` 提供：
+## 复现与剩余验收
 
-- `validateExecutionOptions({backend, timeoutMs})`：只接受 `circuitikz` 或 `schemdraw`，不接受 command/cwd/env；时间限制 100–120000 ms。
-- `detectExecutor(backend)`：固定探测 `pdflatex` 或 `python` 的版本，不使用 shell。
-- `executeGeneratedSource({backend, source, timeoutMs})`：生成唯一临时目录，写入插件生成的固定文件名，使用 `spawn(..., {shell:false})`，限制 1 MiB 源、64 KiB输出捕获和超时，读取固定输出名后立即清理。
-- `executionPolicy()`：返回可记录的策略摘要。
-
-当前执行器是显式调用接口，未接入普通 `/schematic render`，避免用户误以为生成源码会自动执行。执行前应由 Host 明确提供用户同意、Sandbox/子进程能力和后端许可；当前没有对任意用户命令开放入口。
-
-## 失败门禁
-
-- 缺 `pdflatex`、Schemdraw Python 环境或固定输出 → `RENDER_DEPENDENCY_MISSING` / `RENDER_OUTPUT_MISSING`。
-- 子进程非零退出或超时 → `RENDER_EXECUTION_FAILED`。
-- 所有失败都不返回成功产物。
-- 成功结果必须包含 `source_execution: executed`、固定后端、字节数和 SHA-256；外部版本信息由调用方记录。
-- 网络隔离依赖宿主 Sandbox/OS 策略；执行器不传入网络能力、密钥或用户环境覆盖。进程本身未被伪装成安全沙箱，调用者不能把该接口当作独立安全边界。
-
-## 当前环境
-
-2026-11-18 Windows：`pdflatex`、`latex`、`dvisvgm`、`ngspice` 不在 PATH；Python 3.13.13 缺少 Schemdraw。因此真实后端执行当前为 BLOCKED。测试只验证策略、缺依赖、大小上限，不执行用户提供源码。
+`vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。T01/T18 仍缺经授权的真实后端执行、产物与端子连通性回读证据。

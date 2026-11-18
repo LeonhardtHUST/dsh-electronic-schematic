@@ -60,7 +60,10 @@ function errorCode(error) {
     return new ProtocolError('RENDER_UNAVAILABLE', error.message);
   if (error?.name === 'SimulationConfigError' && typeof error.code === 'string')
     return new ProtocolError(error.code, error.message);
-  if (typeof error?.code === 'string' && error.code.startsWith('RENDER_')) {
+  if (
+    error?.code === 'SANDBOX_DENIED' ||
+    (typeof error?.code === 'string' && error.code.startsWith('RENDER_'))
+  ) {
     return new ProtocolError(error.code, error.message);
   }
   if (error?.code === 'ENOENT')
@@ -137,10 +140,11 @@ function normalizePowerPresentation(value, defaultContext) {
 
 /**
  * Build the operation facade.
- * @param {{ ctx: object, readConfig: () => object, active: Set<string> }} runtime
+ * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function }} runtime
  */
 export function createOperations(runtime) {
-  const { ctx, readConfig, active } = runtime;
+  // Only trusted internal wiring may supply a runner; never read it from config or a request.
+  const { ctx, readConfig, active, renderRunner } = runtime;
 
   const handlers = {
     async status(request, env) {
@@ -412,14 +416,24 @@ export function createOperations(runtime) {
           'RENDER_EXECUTION_INVALID',
           'selected backend did not produce source',
         );
-      const result = await executeGeneratedSource({
-        backend: options.backend,
-        source: generated.source,
-        timeoutMs: options.timeoutMs,
-      });
+      const result = await executeGeneratedSource(
+        {
+          backend: options.backend,
+          source: generated.source,
+          timeoutMs: options.timeoutMs,
+        },
+        { runner: renderRunner, signal: env.signal },
+      );
       return {
         ...result,
-        source_sha256: result.sha256,
+        source: generated.source,
+        source_format: generated.format,
+        report: {
+          ...generated.report,
+          source_execution: result.source_execution,
+          backend_version: result.version,
+          artifact_format: result.format,
+        },
         request_agent: agent.id,
         job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
       };

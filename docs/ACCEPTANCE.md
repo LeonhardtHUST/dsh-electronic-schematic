@@ -36,7 +36,7 @@
 | T15不完整SPICE     | PASS            | C1/C2不完整端子/未知模型/地缺失/歧义/指令注入稳定拒绝；`simulate` 仅接受显式 op/tran/ac 配置，输出未执行 receipt、netlist SHA-256 和 `SIMULATION_*` 错误码                                                   | PASS限受限netlist exporter与请求准备；没有ngspice执行，模型/激励配置和波形比较仍待runner                         |
 | T16十轮普通会话    | BLOCKED         | C3工具gate条件和轻量prompt可单测                                                                                                                                                                             | 未收集十轮真实请求schema/prompt token及idle/auto/always baseline                                                 |
 | T17中途配置切换    | PASS            | startJob会克隆config；render/netlist/reader/role/execute返回job id/start/configHash receipt；Host 回归覆盖已派发旧作业保持 route/configHash、新作业读取新设置，以及 catalog/admission await 中途变更拒绝派发 | 证据为本地 Host 模拟 catalog/attachment/spawn（tests/host/host.test.js:688-830），尚未替代真实 DSH 模型/网络 E2E |
-| T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；executor执行契约和缺依赖失败路径通过                                                                                                                                       | 无真实CircuiTikZ/Schemdraw执行、SVG回读、后端版本和最终端子网络比对                                              |
+| T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；注入 runner 的模拟回执（源码/产物摘要、版本、大小）与无 runner `SANDBOX_DENIED` 拒绝路径通过                                                                               | 无真实 CircuiTikZ/Schemdraw 执行、SVG 回读、后端版本和最终端子网络比对                                           |
 
 ## P1-2 元件表补充证据
 

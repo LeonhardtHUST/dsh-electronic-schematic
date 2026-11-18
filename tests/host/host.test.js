@@ -1,5 +1,7 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createOperations } from '../../src/host/operations.js';
 
 import { apply } from '../../src/host/plugin.js';
 import { clearCatalogCache } from '../../src/host/catalog.js';
@@ -488,15 +490,36 @@ test('validate and netlist share the lifecycle uncertainty boundary', async () =
   assert.match(valid.data.topology_fingerprint, /^[a-f0-9]{64}$/);
 });
 
-test('render_execute uses generated source only and returns dependency block', async () => {
-  const { ctx } = makeContext();
+test('render_execute fails closed without a trusted runner and leaves source generation intact', async () => {
+  const { ctx, registrations } = makeContext();
   const operations = apply(ctx, {});
-  const result = await operations.operate(
-    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
-    { agent: makeAgent() },
+  const agent = makeAgent();
+  await operations.operate({ action: 'activate' }, { agent });
+  const request = { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } };
+  const denied = await operations.operate(request, { agent });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error.code, 'SANDBOX_DENIED');
+  assert.equal(denied.data, undefined);
+  assert.deepEqual(
+    JSON.parse((await invokeCommand(command(registrations), request, { agent })).text),
+    denied,
   );
-  assert.equal(result.ok, false);
-  assert.ok(['RENDER_DEPENDENCY_MISSING', 'RENDER_EXECUTION_FAILED'].includes(result.error.code));
+  assert.deepEqual(
+    await tool(registrations, 'schematic').definition.execute(request, { agent }),
+    denied,
+  );
+
+  for (const key of ['runner', 'source', 'command', 'cwd', 'env']) {
+    const invalid = await operations.operate(
+      { ...request, options: { ...request.options, [key]: 'not allowed' } },
+      { agent },
+    );
+    assert.equal(invalid.error.code, 'INVALID_REQUEST');
+  }
+  const preview = await operations.operate({ ...request, action: 'render' }, { agent });
+  assert.equal(preview.ok, true, preview.error?.message);
+  assert.equal(preview.data.format, 'py');
+  assert.equal(preview.data.report.source_execution, 'not-executed');
 });
 
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
