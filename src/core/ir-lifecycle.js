@@ -143,6 +143,75 @@ const PRESETS = [
   'custom',
   'legacy-textbook',
 ];
+export function applyCrossingConfirmation(state, request) {
+  requireRecord(state, 'IR revision state');
+  requireRecord(request, 'crossing confirmation');
+  if (
+    !Number.isSafeInteger(state.revision) ||
+    state.revision < 0 ||
+    !Array.isArray(state.history) ||
+    state.history.length !== state.revision
+  )
+    fail('IR_REVISION_INVALID', 'Invalid revision state');
+  if (hashIR(state.ir) !== state.hash)
+    fail('IR_HASH_MISMATCH', 'IR differs from its revision hash');
+  if (request.expectedRevision !== state.revision || request.expectedHash !== state.hash)
+    fail('IR_REVISION_CONFLICT', 'Revision or hash changed; reload before editing');
+  if (typeof request.crossingId !== 'string' || !request.crossingId.trim())
+    fail('IR_PATCH_INVALID', 'crossingId must be a non-empty string');
+  if (!['connected', 'disconnected'].includes(request.resolution))
+    fail('IR_PATCH_INVALID', 'resolution must be connected or disconnected');
+  if (
+    !request.evidence ||
+    request.evidence.kind !== 'user-confirmation' ||
+    typeof request.evidence.note !== 'string' ||
+    !request.evidence.note.trim()
+  )
+    fail('IR_EVIDENCE_REQUIRED', 'A user-confirmation evidence object with a note is required');
+  if (typeof request.note !== 'string' || !request.note.trim() || request.note.length > 1000)
+    fail('IR_REVISION_INVALID', 'A nonempty audit note of at most 1000 characters is required');
+  const ir = structuredClone(state.ir);
+  const crossing = ir.observations.crossings.find((item) => item.id === request.crossingId);
+  if (!crossing) fail('IR_PATCH_INVALID', `Unknown crossing: ${request.crossingId}`);
+  crossing.resolution = request.resolution;
+  crossing.user_confirmation = {
+    kind: 'user-confirmation',
+    note: request.evidence.note.trim(),
+    ...(typeof request.evidence.actor === 'string' ? { actor: request.evidence.actor } : {}),
+    ...(typeof request.evidence.confirmed_at === 'string'
+      ? { confirmed_at: request.evidence.confirmed_at }
+      : {}),
+  };
+  for (const uncertainty of ir.uncertainties ?? []) {
+    if (
+      uncertainty.target === crossing.id ||
+      uncertainty.target === `crossings.${crossing.id}` ||
+      uncertainty.target === `observations.crossings.${crossing.id}`
+    )
+      uncertainty.resolution_status = request.resolution;
+  }
+  validateIRLifecycle(ir);
+  const hash = hashIR(ir);
+  return freeze({
+    ir,
+    revision: state.revision + 1,
+    hash,
+    history: [
+      ...structuredClone(state.history),
+      {
+        revision: state.revision + 1,
+        action: 'crossing-confirmation',
+        previousHash: state.hash,
+        hash,
+        crossingId: request.crossingId,
+        resolution: request.resolution,
+        evidence: structuredClone(request.evidence),
+        note: request.note.trim(),
+      },
+    ],
+  });
+}
+
 export function applyRenderRevision(state, request) {
   requireRecord(state, 'IR revision state');
   requireRecord(request, 'render revision');

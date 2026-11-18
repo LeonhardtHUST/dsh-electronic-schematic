@@ -27,5 +27,6 @@ export {
   hashIR,
   topologyFingerprint,
   createIRRevision,
+  applyCrossingConfirmation,
   applyRenderRevision,
 } from './ir-lifecycle.js';

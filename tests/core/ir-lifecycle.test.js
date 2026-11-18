@@ -10,6 +10,7 @@ import {
   hashIR,
   topologyFingerprint,
   createIRRevision,
+  applyCrossingConfirmation,
   applyRenderRevision,
 } from '../../src/core/index.js';
 const load = (name = 'rc-verified') => JSON.parse(readSpec(`examples/${name}.ir.json`));
@@ -102,6 +103,58 @@ test('topology fingerprint retains net identities, physical power and VREF roles
   scoped.observations.wires[0].label_scope = 'another-sheet';
   assert.notEqual(topologyFingerprint(image), topologyFingerprint(scoped));
 });
+test('user crossing confirmation preserves original evidence and records an auditable resolution', () => {
+  const input = load('ambiguous-crossing');
+  // This fixture is intentionally conflict-heavy. For a positive user-confirmation
+  // path, align the second observed pin to the first wire's semantic net first.
+  input.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const state = createIRRevision(input);
+  const next = applyCrossingConfirmation(state, {
+    expectedRevision: 0,
+    expectedHash: state.hash,
+    crossingId: 'x1',
+    resolution: 'connected',
+    evidence: { kind: 'user-confirmation', note: '用户查看原图后确认圆点连接', actor: 'user' },
+    note: '确认交叉点连接',
+  });
+  assert.equal(next.revision, 1);
+  assert.equal(next.ir.observations.crossings[0].dot, 'absent');
+  assert.equal(next.ir.observations.crossings[0].resolution, 'connected');
+  assert.equal(next.ir.observations.crossings[0].user_confirmation.kind, 'user-confirmation');
+  assert.equal(next.ir.uncertainties[0].resolution_status, 'connected');
+  assert.equal(next.history[0].action, 'crossing-confirmation');
+});
+
+test('crossing confirmation requires fresh revision and user evidence', () => {
+  const state = createIRRevision(load('ambiguous-crossing'));
+  const base = {
+    expectedRevision: 0,
+    expectedHash: state.hash,
+    crossingId: 'x1',
+    resolution: 'connected',
+    note: '确认',
+  };
+  assert.throws(() => applyCrossingConfirmation(state, base), code('IR_EVIDENCE_REQUIRED'));
+  assert.throws(
+    () =>
+      applyCrossingConfirmation(state, {
+        ...base,
+        evidence: { kind: 'user-confirmation', note: '确认' },
+        crossingId: 'x9',
+      }),
+    code('IR_PATCH_INVALID'),
+  );
+  assert.throws(
+    () =>
+      applyCrossingConfirmation(state, {
+        ...base,
+        evidence: { kind: 'user-confirmation', note: '确认' },
+        expectedRevision: 2,
+      }),
+    code('IR_REVISION_CONFLICT'),
+  );
+});
+
 test('render revisions preserve topology, observations and verification status', () => {
   const input = load(),
     state = createIRRevision(input);

@@ -321,6 +321,7 @@ export function createOperations(runtime) {
           'INVALID_REQUEST',
           'render_execute requires circuitikz or schemdraw backend',
         );
+      validateIRLifecycle(ir);
       const generated = await renderSchematic(ir, {
         backend: options.backend,
         preset: ir.render_request?.preset ?? readConfig().preset ?? 'default',

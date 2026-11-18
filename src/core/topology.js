@@ -136,11 +136,12 @@ export function analyzeIR(ir) {
     const hasEvidence = ['geometry', 'dot', 'bridge', 'endpoint_touches_other_wire'].some((key) =>
       has(cross, key),
     );
-    if (hasEvidence && cross.resolution !== observed.resolution)
+    const userConfirmed = cross.user_confirmation?.kind === 'user-confirmation';
+    if (!userConfirmed && hasEvidence && cross.resolution !== observed.resolution)
       errors.push(
         `crossing ${cross.id}: declared ${cross.resolution} conflicts with evidence (${observed.resolution})`,
       );
-    return { ...cross, ...(hasEvidence ? observed : {}) };
+    return userConfirmed ? { ...cross } : { ...cross, ...(hasEvidence ? observed : {}) };
   });
   const normalized = { ...ir, observations: { ...ir.observations, crossings } };
   let topology = null;
