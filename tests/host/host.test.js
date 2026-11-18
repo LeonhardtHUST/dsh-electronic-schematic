@@ -426,6 +426,39 @@ test('render_execute uses generated source only and returns dependency block', a
   assert.ok(['RENDER_DEPENDENCY_MISSING', 'RENDER_EXECUTION_FAILED'].includes(result.error.code));
 });
 
+test('confirm_crossing returns a revision state and preserves observed marks', async () => {
+  const ir = clone(AMBIGUOUS);
+  // Align the semantic claim for this positive confirmation path. The original
+  // fixture intentionally has NET_B/NET_C conflict and must remain fail-closed.
+  ir.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const valid = await operations.operate({ action: 'validate', ir }, { agent: makeAgent() });
+  assert.equal(valid.ok, true);
+  const state = valid.data.revision_state;
+  const confirmed = await operations.operate(
+    {
+      action: 'confirm_crossing',
+      ir: { ...ir, revision_state: state },
+      options: {
+        crossingConfirmation: {
+          expectedRevision: state.revision,
+          expectedHash: state.hash,
+          crossingId: 'x1',
+          resolution: 'connected',
+          evidence: { kind: 'user-confirmation', note: '用户复核原图圆点' },
+          note: '确认连接',
+        },
+      },
+    },
+    { agent: makeAgent() },
+  );
+  assert.equal(confirmed.ok, true, confirmed.error?.message);
+  assert.equal(confirmed.data.revision_state.revision, 1);
+  assert.equal(confirmed.data.ir.observations.crossings[0].dot, 'absent');
+  assert.equal(confirmed.data.ir.observations.crossings[0].resolution, 'connected');
+});
+
 test('reader rejects a route outside the parent route without an allowlist', async () => {
   const { ctx, startCalls } = makeContext();
   const operations = apply(ctx, {});
