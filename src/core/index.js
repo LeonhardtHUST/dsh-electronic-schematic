@@ -18,6 +18,7 @@ export {
 export { resolveReader, resolveRole, asAgentOptions, ModelRouteError } from './routing.js';
 export { exportSpice } from './spice.js';
 export { runERC } from './erc.js';
+export { prepareSimulation, validateSimulationConfig } from './simulation.js';
 export {
   IR_VERSION,
   IRLifecycleError,

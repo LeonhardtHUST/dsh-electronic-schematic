@@ -1,0 +1,43 @@
+import { exportSpice } from './spice.js';
+
+const ANALYSES = new Set(['op', 'tran', 'ac']);
+
+export function validateSimulationConfig(config = {}) {
+  if (!config || typeof config !== 'object' || Array.isArray(config))
+    throw new Error('simulation config must be an object');
+  const analysis = config.analysis ?? 'op';
+  if (!ANALYSES.has(analysis)) throw new Error(`unsupported analysis: ${String(analysis)}`);
+  if (analysis === 'tran') {
+    for (const key of ['step', 'stop'])
+      if (!Number.isFinite(config[key]) || config[key] <= 0)
+        throw new Error(`tran ${key} must be positive`);
+  }
+  if (analysis === 'ac') {
+    if (!['dec', 'oct', 'lin'].includes(config.sweep))
+      throw new Error('ac sweep must be dec, oct or lin');
+    if (!Number.isFinite(config.points) || config.points <= 0)
+      throw new Error('ac points must be positive');
+    for (const key of ['start', 'stop'])
+      if (!Number.isFinite(config[key]) || config[key] <= 0)
+        throw new Error(`ac ${key} must be positive`);
+  }
+  return { ...config, analysis };
+}
+
+/**
+ * Build a fail-closed simulation request. Execution is intentionally not part of
+ * this module; callers must provide an explicitly authorized ngspice runner.
+ */
+export function prepareSimulation(ir, config = {}) {
+  const normalized = validateSimulationConfig(config);
+  const netlist = exportSpice(ir);
+  return {
+    simulation_version: 'dsh-schematic-simulation/1.0',
+    analysis: normalized,
+    source_execution: 'not-executed',
+    reproducibility: { netlist_sha256: undefined, runner: null },
+    netlist,
+    status: 'ready-for-authorized-runner',
+    note: 'ngspice execution requires an explicit controlled runner and is never automatic.',
+  };
+}

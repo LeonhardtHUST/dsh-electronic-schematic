@@ -25,6 +25,7 @@ export const ACTIONS = Object.freeze([
   'validate',
   'report',
   'erc',
+  'simulate',
   'preset',
   'power',
   'catalog',
@@ -316,6 +317,13 @@ export function resultDownload(action, data) {
     const format = typeof data.format === 'string' ? data.format : 'txt';
     const extension = format === 'spice' || format === 'cir' ? 'cir' : format;
     return { filename: `schematic.${extension}`, mimeType: 'text/plain', text: data.source };
+  }
+  if (action === 'simulate' && typeof data.netlist === 'string') {
+    return {
+      filename: 'simulation-request.json',
+      mimeType: 'application/json',
+      text: JSON.stringify(data, null, 2),
+    };
   }
   if (action === 'netlist' && typeof data.netlist === 'string') {
     return { filename: 'schematic.cir', mimeType: 'text/plain', text: data.netlist };

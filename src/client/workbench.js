@@ -360,6 +360,7 @@ export function createWorkbench({ React, commands }) {
       validate: () => runWithIr('validate', { includePreset: true, includePower: true }),
       report: () => runWithIr('report'),
       erc: () => runWithIr('erc', { context: 'engineering_schematic' }),
+      simulate: () => runWithIr('simulate', { analysis: 'op' }),
       netlist: () => runWithIr('netlist'),
       render_execute: () =>
         runWithIr('render_execute', {
@@ -679,6 +680,7 @@ export function createWorkbench({ React, commands }) {
             actionButton('validate', 'validate', 'ses-btn--primary'),
             actionButton('report', 'report'),
             actionButton('erc', 'erc'),
+            actionButton('simulate', 'simulate'),
             actionButton('netlist', 'netlist'),
             actionButton('render', 'render', 'ses-btn--primary'),
             actionButton('render_execute', 'renderExecute'),
