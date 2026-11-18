@@ -10,7 +10,13 @@ import { readSpec, validateIR } from '../core/data.js';
 import { validateIRLifecycle } from '../core/ir-lifecycle.js';
 import { resolveReader } from '../core/routing.js';
 import { ProtocolError } from './protocol.js';
-import { authorizeRoute, currentSelection, loadCatalog, readSessionPolicy } from './catalog.js';
+import {
+  assertSelectionUnchanged,
+  authorizeRoute,
+  currentSelection,
+  loadCatalog,
+  readSessionPolicy,
+} from './catalog.js';
 import { childText, parseModelJson, runSpawn } from './spawn.js';
 
 const FALLBACK_SYSTEM = [
@@ -158,12 +164,13 @@ export async function runReader(ctx, request, env) {
     throw new ProtocolError('READER_UNAVAILABLE', 'Reader role is disabled');
   if (!agent) throw new ProtocolError('READER_UNAVAILABLE', 'Reader requires a live Agent');
 
+  const initialSelection = currentSelection(agent);
   const catalog = await loadCatalog(ctx, { signal });
-  const main = currentSelection(agent, catalog);
+  assertSelectionUnchanged(agent, initialSelection, 'READER_ROUTE_CHANGED');
+  const main = initialSelection ?? catalog.main;
   if (!main)
     throw new ProtocolError('CATALOG_UNAVAILABLE', 'no current model selection is available');
   const route = resolveReader(routing, { main, catalog: catalog.models });
-  const authorization = authorizeChildRoute(agent, route, main);
 
   const goal = String(request.prompt ?? request.options?.goal ?? 'read the schematic').trim();
   const images = await collectImages(ctx, env.attachments, request.options, env.maxImages, signal);
@@ -188,6 +195,10 @@ export async function runReader(ctx, request, env) {
   ];
   const presetId =
     typeof role?.preset_id === 'string' && role.preset_id.length > 0 ? role.preset_id : null;
+  signal?.throwIfAborted?.();
+  assertSelectionUnchanged(agent, initialSelection, 'READER_ROUTE_CHANGED');
+  // Policy may also have changed while the attachment service was pending.
+  const authorization = authorizeChildRoute(agent, route, main);
   const result = await runSpawn(ctx, {
     agent,
     signal,

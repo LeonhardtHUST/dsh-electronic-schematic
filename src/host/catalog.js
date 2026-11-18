@@ -179,7 +179,19 @@ export function clearCatalogCache() {
 export function currentSelection(agent, catalog) {
   const selected =
     typeof agent?.model?.current === 'function' ? selectionOf(agent.model.current()) : null;
-  return selected ?? catalog.main;
+  return selected ?? catalog?.main ?? null;
+}
+
+/** A changed parent cannot safely be used as the source of inherited model options. */
+export function assertSelectionUnchanged(agent, initial, code) {
+  const current = currentSelection(agent);
+  if (
+    current?.provider !== initial?.provider ||
+    current?.model !== initial?.model ||
+    current?.reasoningEffort !== initial?.reasoningEffort
+  ) {
+    throw new ProtocolError(code, 'The Session model or effort changed; start a new job.');
+  }
 }
 
 /**

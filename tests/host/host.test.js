@@ -24,6 +24,26 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function deferred() {
+  const { promise, resolve, reject } = Promise.withResolvers();
+  return { promise, resolve, reject };
+}
+
+const READER_CATALOG = {
+  default: { provider: 'p', model: 'vision', reasoningEffort: 'high' },
+  groups: [
+    {
+      id: 'p',
+      name: 'P',
+      models: [
+        { id: 'vision', name: 'Vision', reasoning: { efforts: [{ id: 'high' }, { id: 'low' }] } },
+        { id: 'm', name: 'Text', reasoning: { efforts: [] } },
+      ],
+    },
+  ],
+  failures: [],
+};
+
 function makeAgent({ provider = 'p', model = 'vision', effort = 'high', events = [] } = {}) {
   return {
     id: 'session-1',
@@ -32,25 +52,29 @@ function makeAgent({ provider = 'p', model = 'vision', effort = 'high', events =
   };
 }
 
+/** An Agent whose reported main route can be changed while a job is suspended. */
+function makeMutableAgent({ provider = 'p', model = 'vision', effort = 'high', events = [] } = {}) {
+  const state = { provider, model, effort };
+  const agent = {
+    id: 'session-1',
+    model: {
+      current: () => ({
+        provider: state.provider,
+        model: state.model,
+        ...(state.effort ? { reasoningEffort: state.effort } : {}),
+      }),
+    },
+    session: { snapshotEvents: () => events },
+  };
+  return { agent, state };
+}
+
 function makeContext({ catalog, spawnResult, spawn = true } = {}) {
   const registrations = { commands: [], tools: [], sections: [], events: [] };
   const startCalls = [];
   const disposed = [];
   const services = {};
-  const catalogValue = catalog ?? {
-    default: { provider: 'p', model: 'vision', reasoningEffort: 'high' },
-    groups: [
-      {
-        id: 'p',
-        name: 'P',
-        models: [
-          { id: 'vision', name: 'Vision', reasoning: { efforts: [{ id: 'high' }, { id: 'low' }] } },
-          { id: 'm', name: 'Text', reasoning: { efforts: [] } },
-        ],
-      },
-    ],
-    failures: [],
-  };
+  const catalogValue = catalog ?? READER_CATALOG;
   const ctx = {
     logger: { warn() {} },
     fiber: { entry: { id: 'schematic', options: { config: {} } } },
@@ -660,3 +684,148 @@ test('command result is a stable JSON envelope', async () => {
   assert.equal(envelope.data.examples.length, 2);
   assert.equal(stringifyEnvelope(envelope), response.text);
 });
+
+test(
+  'reader keeps the dispatched job route and config snapshot when settings change mid-job',
+  { timeout: 5000 },
+  async () => {
+    const dispatches = [deferred(), deferred()];
+    const gates = [];
+    let spawnIndex = 0;
+    const { ctx, startCalls } = makeContext({
+      spawnResult: () => {
+        const gate = deferred();
+        gates.push(gate);
+        dispatches[spawnIndex]?.resolve();
+        spawnIndex += 1;
+        return gate.promise;
+      },
+    });
+    const { agent, state } = makeMutableAgent();
+    const operations = apply(ctx, {});
+    const completion = () => ({
+      stopReason: 'completed',
+      output: [{ type: 'text', text: JSON.stringify(RC) }],
+    });
+
+    // First job is dispatched and stays suspended at the child result.
+    const first = operations.operate(
+      { action: 'reader', prompt: 'first read' },
+      { agent, attachments: [IMAGE] },
+    );
+    await dispatches[0].promise;
+    assert.equal(startCalls.length, 1);
+
+    // While the first job is in flight, save changed plugin settings and change
+    // the main Session effort. The dispatched job must keep its own snapshot.
+    ctx.fiber.entry.options.config = {
+      readerMode: 'dsh_catalog',
+      readerCatalogProvider: 'p',
+      readerCatalogModel: 'vision',
+      readerThinking: 'explicit',
+      readerEffort: 'low',
+    };
+    state.effort = 'low';
+    gates[0].resolve(completion());
+    const firstResult = await first;
+    assert.equal(firstResult.ok, true, firstResult.error?.message);
+    assert.deepEqual(
+      {
+        provider: firstResult.data.job.route.provider,
+        model: firstResult.data.job.route.model,
+        effort: firstResult.data.job.route.reasoning_effort,
+      },
+      { provider: 'p', model: 'vision', effort: 'high' },
+    );
+    assert.equal(firstResult.data.ir.provenance.reader.selection_source, 'main_session');
+    const firstHash = firstResult.data.job.configHash;
+
+    // A new job reads the changed config and Session effort.
+    const second = operations.operate(
+      { action: 'reader', prompt: 'second read' },
+      { agent, attachments: [IMAGE] },
+    );
+    await dispatches[1].promise;
+    gates[1].resolve(completion());
+    const secondResult = await second;
+    assert.equal(secondResult.ok, true, secondResult.error?.message);
+    assert.equal(secondResult.data.job.route.reasoning_effort, 'low');
+    assert.equal(secondResult.data.ir.provenance.reader.selection_source, 'dsh_catalog');
+    assert.notEqual(secondResult.data.job.configHash, firstHash);
+    assert.equal(startCalls.length, 2);
+  },
+);
+
+test(
+  'reader refuses to spawn when the main route changes while the catalog is loading',
+  { timeout: 5000 },
+  async () => {
+    const catalogGate = deferred();
+    const catalogRequested = deferred();
+    const { ctx, startCalls } = makeContext();
+    ctx.sessionController.modelCatalog = () => {
+      catalogRequested.resolve();
+      return catalogGate.promise;
+    };
+    const { agent, state } = makeMutableAgent();
+    const operations = apply(ctx, {});
+
+    const pending = operations.operate(
+      { action: 'reader', prompt: 'read' },
+      { agent, attachments: [IMAGE] },
+    );
+    await catalogRequested.promise;
+    // The route was snapshotted before the catalog await; changing the main
+    // effort now must prevent dispatch instead of silently using a new route.
+    state.effort = 'low';
+    catalogGate.resolve(clone(READER_CATALOG));
+
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'READER_ROUTE_CHANGED');
+    assert.equal(startCalls.length, 0);
+  },
+);
+
+test(
+  'reader refuses to spawn when the main route changes during image admission',
+  { timeout: 5000 },
+  async () => {
+    const admissionGate = deferred();
+    const admissionRequested = deferred();
+    const { ctx, startCalls } = makeContext();
+    ctx.attachments.admitPromptContent = async (parts) => {
+      admissionRequested.resolve(parts);
+      await admissionGate.promise;
+      return parts.map((part) => ({
+        type: 'image',
+        attachment: {
+          attachmentId: 'encoded-1',
+          mediaType: part.mediaType,
+          bytes: 1,
+          width: 1,
+          height: 1,
+        },
+      }));
+    };
+    const { agent, state } = makeMutableAgent();
+    const operations = apply(ctx, {});
+
+    const pending = operations.operate(
+      {
+        action: 'reader',
+        prompt: 'read',
+        options: { images: [{ type: 'image', mediaType: 'image/png', data: 'AAAA' }] },
+      },
+      { agent },
+    );
+    await admissionRequested.promise;
+    state.effort = 'low';
+    admissionGate.resolve();
+
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'READER_ROUTE_CHANGED');
+    assert.equal(startCalls.length, 0);
+  },
+);
