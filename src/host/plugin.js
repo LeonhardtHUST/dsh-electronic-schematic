@@ -9,7 +9,7 @@ import { registerTools } from './tools.js';
 
 const PROMPT_SECTION = [
   'A schematic workbench is active for this Session.',
-  'Call the `schematic` tool with a JSON action (validate, preset, power, catalog, route, netlist, render, render_execute, examples, reader, role, settings).',
+  'Call the `schematic` tool with a JSON action (validate, report, erc, simulate, preset, power, catalog, route, netlist, render, render_execute, confirm_crossing, examples, reader, role, settings).',
   'Never claim a Reader result is verified; image-derived IR stays provisional until the user explicitly confirms it.',
   'Use `/schematic` with the same JSON request for direct UI actions.',
 ].join('\n');
