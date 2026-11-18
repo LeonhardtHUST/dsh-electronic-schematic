@@ -245,6 +245,9 @@ export function createWorkbench({ React, commands }) {
         if (action === 'examples') {
           setExamples(Array.isArray(response.data.examples) ? response.data.examples : []);
         }
+        if (action === 'report' && response.data !== undefined) {
+          setResult({ action, ok: true, data: response.data });
+        }
         if (action === 'reader' && response.data.ir !== undefined) {
           setIrText(JSON.stringify(response.data.ir, null, 2));
         }

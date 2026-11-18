@@ -299,6 +299,13 @@ export function unwrapRemoteResult(remote) {
  */
 export function resultDownload(action, data) {
   if (data === null || typeof data !== 'object') return undefined;
+  if (action === 'report' && data !== null) {
+    return {
+      filename: 'validation-report.json',
+      mimeType: 'application/json',
+      text: JSON.stringify(data, null, 2),
+    };
+  }
   if (action === 'render' && typeof data.svg === 'string' && data.svg !== '') {
     return { filename: 'schematic.svg', mimeType: 'image/svg+xml', text: data.svg };
   }
@@ -306,6 +313,13 @@ export function resultDownload(action, data) {
     const format = typeof data.format === 'string' ? data.format : 'txt';
     const extension = format === 'spice' || format === 'cir' ? 'cir' : format;
     return { filename: `schematic.${extension}`, mimeType: 'text/plain', text: data.source };
+  }
+  if (action === 'report' && data !== null) {
+    return {
+      filename: 'validation-report.json',
+      mimeType: 'application/json',
+      text: JSON.stringify(data, null, 2),
+    };
   }
   if (action === 'netlist' && typeof data.netlist === 'string') {
     return { filename: 'schematic.cir', mimeType: 'text/plain', text: data.netlist };
