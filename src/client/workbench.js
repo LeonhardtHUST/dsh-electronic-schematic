@@ -359,6 +359,7 @@ export function createWorkbench({ React, commands }) {
     const handlers = {
       validate: () => runWithIr('validate', { includePreset: true, includePower: true }),
       report: () => runWithIr('report'),
+      components_csv: () => runWithIr('components_csv'),
       erc: () => runWithIr('erc', { context: 'engineering_schematic' }),
       simulate: () => runWithIr('simulate', { analysis: 'op' }),
       netlist: () => runWithIr('netlist'),
@@ -679,6 +680,7 @@ export function createWorkbench({ React, commands }) {
             { className: 'ses-row' },
             actionButton('validate', 'validate', 'ses-btn--primary'),
             actionButton('report', 'report'),
+            actionButton('components_csv', 'componentsCsv'),
             actionButton('erc', 'erc'),
             actionButton('simulate', 'simulate'),
             actionButton('netlist', 'netlist'),

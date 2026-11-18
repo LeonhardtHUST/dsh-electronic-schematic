@@ -12,6 +12,7 @@ export const ACTIONS = Object.freeze([
   'examples',
   'validate',
   'report',
+  'components_csv',
   'erc',
   'simulate',
   'preset',

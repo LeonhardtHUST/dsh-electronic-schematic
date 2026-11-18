@@ -176,6 +176,15 @@ test('resultDownload 为各动作选择产物', () => {
     'validation-report.json',
   );
   assert.equal(resultDownload('erc', { erc_version: 'x' }).filename, 'erc-report.json');
+  assert.deepEqual(
+    resultDownload('components_csv', { csv: 'id,type\r\nR1,passive.resistor\r\n' }),
+    {
+      filename: 'components.csv',
+      mimeType: 'text/csv;charset=utf-8',
+      text: 'id,type\r\nR1,passive.resistor\r\n',
+    },
+  );
+  assert.equal(resultDownload('components_csv', {}), undefined);
   assert.equal(resultDownload('simulate', { netlist: '* rc' }).filename, 'simulation-request.json');
   assert.equal(resultDownload('validate', { valid: true }).filename, 'validate.json');
   assert.equal(resultDownload('status', undefined), undefined);

@@ -38,6 +38,10 @@
 | T17中途配置切换    | PASS            | startJob会克隆config；render/netlist/reader/role/execute返回job id/start/configHash receipt；Host 回归覆盖已派发旧作业保持 route/configHash、新作业读取新设置，以及 catalog/admission await 中途变更拒绝派发 | 证据为本地 Host 模拟 catalog/attachment/spawn（tests/host/host.test.js:688-830），尚未替代真实 DSH 模型/网络 E2E |
 | T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；executor执行契约和缺依赖失败路径通过                                                                                                                                       | 无真实CircuiTikZ/Schemdraw执行、SVG回读、后端版本和最终端子网络比对                                              |
 
+## P1-2 元件表补充证据
+
+`vp exec node --test tests/core/components-csv.test.js tests/host/host.test.js tests/client/helpers.test.js`：验证 RC 金标准元件值及端子映射、电源映射、CSV 转义与公式前缀防护，以及 `/schematic` 命令和模型工具返回一致的结果与错误、Client 选择 `components.csv` 下载。CSV 只列出 IR 已有映射，不确认歧义、不生成全网表，也不证明真实 DSH 页面下载或 ngspice 执行通过。打开不可信来源的 CSV 时，建议将各列按文本导入。
+
 ## 待补证据
 
 - Windows/Linux CI目前仅有配置，未推送/远端执行。不能替代安装E2E。

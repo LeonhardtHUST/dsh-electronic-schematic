@@ -24,6 +24,7 @@ export const ACTIONS = Object.freeze([
   'save_settings',
   'validate',
   'report',
+  'components_csv',
   'erc',
   'simulate',
   'preset',
@@ -42,6 +43,7 @@ export const ACTIONS = Object.freeze([
 export const IR_ACTIONS = Object.freeze([
   'validate',
   'report',
+  'components_csv',
   'erc',
   'analyze',
   'netlist',
@@ -304,6 +306,11 @@ export function unwrapRemoteResult(remote) {
  */
 export function resultDownload(action, data) {
   if (data === null || typeof data !== 'object') return undefined;
+  if (action === 'components_csv') {
+    return typeof data.csv === 'string' && data.csv.length > 0
+      ? { filename: 'components.csv', mimeType: 'text/csv;charset=utf-8', text: data.csv }
+      : undefined;
+  }
   if (action === 'report' && data !== null) {
     return {
       filename: 'validation-report.json',

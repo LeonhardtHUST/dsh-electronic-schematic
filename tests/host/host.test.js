@@ -362,6 +362,28 @@ test('command parses JSON, returns parseable envelope and rejects bad input', as
   assert.equal(JSON.parse(attached.text).error.code, 'INVALID_REQUEST');
 });
 
+test('component CSV uses the same result and errors through command and tool', async () => {
+  const { ctx, registrations } = makeContext();
+  apply(ctx, {});
+  const agent = makeAgent();
+  const exec = { agent, signal: new AbortController().signal };
+  await tool(registrations, 'schematic_activate').definition.execute({}, exec);
+  const heavy = tool(registrations, 'schematic');
+  assert.equal(heavy.options.when({ agent }), true);
+  assert.ok(heavy.definition.parameters.properties.action.enum.includes('components_csv'));
+
+  const request = { action: 'components_csv', ir: clone(RC) };
+  const fromCommand = JSON.parse((await invokeCommand(command(registrations), request, exec)).text);
+  assert.equal(fromCommand.ok, true);
+  assert.match(fromCommand.data.csv, /^id,type,value,spice_value,terminals,/);
+  assert.match(fromCommand.data.csv, /R1,passive\.resistor,/);
+  assert.deepEqual(await heavy.definition.execute(request, exec), fromCommand);
+  const missingIr = { action: 'components_csv' };
+  const error = JSON.parse((await invokeCommand(command(registrations), missingIr, exec)).text);
+  assert.equal(error.error.code, 'INVALID_REQUEST');
+  assert.deepEqual(await heavy.definition.execute(missingIr, exec), error);
+});
+
 test('gate tools stay visible and the heavy tool is conditional on activation', async () => {
   const { ctx, registrations, services } = makeContext();
   apply(ctx, {});

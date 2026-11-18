@@ -14,6 +14,7 @@ import {
   applyCrossingConfirmation,
 } from '../core/ir-lifecycle.js';
 import { runERC } from '../core/erc.js';
+import { exportComponentsCsv } from '../core/components-csv.js';
 import { prepareSimulation } from '../core/simulation.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { resolveReader, resolveRole, asAgentOptions } from '../core/routing.js';
@@ -254,6 +255,11 @@ export function createOperations(runtime) {
         observations: { crossings: validation.crossings, uncertain: ir.uncertainties ?? [] },
         outputs: { source_execution: 'not-executed', standard_verification: 'not-verified' },
       };
+    },
+
+    async components_csv(request) {
+      actionOptions(request, []);
+      return { csv: exportComponentsCsv(requireIr(request)) };
     },
 
     async erc(request) {
