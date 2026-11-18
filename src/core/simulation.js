@@ -1,4 +1,9 @@
+import { createHash } from 'node:crypto';
 import { exportSpice } from './spice.js';
+
+function sha256(text) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
 
 const ANALYSES = new Set(['op', 'tran', 'ac']);
 
@@ -35,7 +40,10 @@ export function prepareSimulation(ir, config = {}) {
     simulation_version: 'dsh-schematic-simulation/1.0',
     analysis: normalized,
     source_execution: 'not-executed',
-    reproducibility: { netlist_sha256: undefined, runner: null },
+    reproducibility: {
+      netlist_sha256: sha256(netlist),
+      runner: { kind: 'ngspice', authorization: 'explicit-controlled-runner-required' },
+    },
     netlist,
     status: 'ready-for-authorized-runner',
     note: 'ngspice execution requires an explicit controlled runner and is never automatic.',

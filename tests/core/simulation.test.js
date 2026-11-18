@@ -26,5 +26,10 @@ test('simulation preparation exports a reproducible but unexecuted request', () 
   assert.equal(result.simulation_version, 'dsh-schematic-simulation/1.0');
   assert.equal(result.source_execution, 'not-executed');
   assert.equal(result.status, 'ready-for-authorized-runner');
+  assert.match(result.reproducibility.netlist_sha256, /^[a-f0-9]{64}$/);
+  assert.deepEqual(result.reproducibility.runner, {
+    kind: 'ngspice',
+    authorization: 'explicit-controlled-runner-required',
+  });
   assert.match(result.netlist, /\.end\n$/);
 });
