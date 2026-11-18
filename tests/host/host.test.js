@@ -385,7 +385,7 @@ test('component CSV uses the same result and errors through command and tool', a
 
 test('gate tools stay visible and the heavy tool is conditional on activation', async () => {
   const { ctx, registrations, services } = makeContext();
-  apply(ctx, {});
+  const operations = apply(ctx, {});
   const statusTool = tool(registrations, 'schematic_status');
   const activateTool = tool(registrations, 'schematic_activate');
   const heavy = tool(registrations, 'schematic');
@@ -407,6 +407,12 @@ test('gate tools stay visible and the heavy tool is conditional on activation', 
   assert.equal(status.ok, true);
   assert.equal(status.data.active, true);
   assert.ok(services.subagents);
+
+  // Deactivation is exposed through the registered gate; use the same
+  // operation layer as UI and tools to verify the cleanup transition.
+  const direct = await operations.operate({ action: 'deactivate' }, { agent });
+  assert.equal(direct.ok, true);
+  assert.equal(heavy.options.when({ agent }), false);
 });
 
 test('reader stays provisional, omits same-route agentOptions and passes image blocks', async () => {
