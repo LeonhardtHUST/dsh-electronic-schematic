@@ -18,6 +18,7 @@ export const ACTIONS = Object.freeze([
   'netlist',
   'render',
   'render_execute',
+  'confirm_crossing',
   'reader',
   'role',
   'settings',

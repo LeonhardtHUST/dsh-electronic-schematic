@@ -7,7 +7,12 @@
  */
 import { readSpec, validateRoutingConfig } from '../core/data.js';
 import { analyzeIR } from '../core/topology.js';
-import { validateIRLifecycle, topologyFingerprint } from '../core/ir-lifecycle.js';
+import {
+  validateIRLifecycle,
+  topologyFingerprint,
+  createIRRevision,
+  applyCrossingConfirmation,
+} from '../core/ir-lifecycle.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { resolveReader, resolveRole, asAgentOptions } from '../core/routing.js';
 import { exportSpice } from '../core/spice.js';
@@ -201,6 +206,8 @@ export function createOperations(runtime) {
       try {
         validateIRLifecycle(ir);
         result.topology_fingerprint = topologyFingerprint(ir);
+        result.ir = json(ir);
+        result.revision_state = createIRRevision(ir);
       } catch (error) {
         result.valid = false;
         result.errors = [...new Set([...result.errors, error.message])];
@@ -310,6 +317,15 @@ export function createOperations(runtime) {
         ),
       });
       return data;
+    },
+
+    async confirm_crossing(request) {
+      const ir = requireIr(request);
+      const options = actionOptions(request, ['crossingConfirmation']);
+      const confirmation = options.crossingConfirmation;
+      const state = ir.revision_state ?? createIRRevision(ir);
+      const next = applyCrossingConfirmation(state, confirmation);
+      return { ...next, revision_state: next };
     },
 
     async render_execute(request, env) {

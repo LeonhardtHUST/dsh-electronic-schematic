@@ -125,7 +125,7 @@ export function registerTools(ctx, runtime) {
 
   const heavyTool = definition(
     'schematic',
-    'Run one schematic workbench action over an IR: validate, preset, power, catalog, route, netlist, render, render_execute, examples, reader, role, settings. Returns a JSON envelope.',
+    'Run one schematic workbench action over an IR: validate, preset, power, catalog, route, netlist, render, render_execute, confirm_crossing, examples, reader, role, settings. Returns a JSON envelope.',
     HEAVY_PARAMETERS,
     async (args, exec) => {
       try {

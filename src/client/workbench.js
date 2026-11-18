@@ -193,6 +193,11 @@ export function createWorkbench({ React, commands }) {
       note: '',
     });
     const [saveNote, setSaveNote] = React.useState('');
+    const [crossingDraft, setCrossingDraft] = React.useState({
+      crossingId: '',
+      resolution: 'connected',
+      note: '',
+    });
 
     React.useEffect(() => {
       if (rows.length === 0) {
@@ -243,6 +248,12 @@ export function createWorkbench({ React, commands }) {
         if (action === 'reader' && response.data.ir !== undefined) {
           setIrText(JSON.stringify(response.data.ir, null, 2));
         }
+        if (action === 'confirm_crossing' && response.data.revision_state !== undefined) {
+          setIrText(JSON.stringify(response.data.revision_state.ir, null, 2));
+        }
+        if (action === 'validate' && response.data.revision_state !== undefined) {
+          setIrText(JSON.stringify(response.data.ir ?? response.data.revision_state.ir, null, 2));
+        }
         if (action === 'settings') {
           setProfile({
             persistence: String(response.data.persistence ?? ''),
@@ -275,6 +286,37 @@ export function createWorkbench({ React, commands }) {
       }
       const request = buildSchematicRequest({ action, ir: parsed.ir, options });
       void run(action, request);
+    };
+
+    const confirmCrossing = () => {
+      const parsed = parseIrText(irText);
+      if (!parsed.ok) {
+        setResult({ action: 'validate', ok: false, error: parsed.error });
+        return;
+      }
+      const state = parsed.ir.revision_state;
+      if (
+        state === undefined ||
+        !Number.isSafeInteger(state.revision) ||
+        typeof state.hash !== 'string'
+      ) {
+        failLocal('validate', 'IR_REVISION_REQUIRED', t('crossingRevisionRequired'));
+        return;
+      }
+      void run(
+        'confirm_crossing',
+        buildSchematicRequest({
+          action: 'confirm_crossing',
+          ir: parsed.ir,
+          options: {
+            crossingConfirmation: {
+              ...crossingDraft,
+              expectedRevision: state.revision,
+              expectedHash: state.hash,
+            },
+          },
+        }),
+      );
     };
 
     const powerPresentation = () =>
@@ -347,6 +389,7 @@ export function createWorkbench({ React, commands }) {
       activate: () => void run('activate', { action: 'activate' }),
       deactivate: () => void run('deactivate', { action: 'deactivate' }),
       examples: () => void run('examples', { action: 'examples' }),
+      confirm_crossing: confirmCrossing,
       role: handleRole,
       reader: () => {
         const prompt = settings.readerPrompt.trim();
@@ -628,6 +671,35 @@ export function createWorkbench({ React, commands }) {
             actionButton('netlist', 'netlist'),
             actionButton('render', 'render', 'ses-btn--primary'),
             actionButton('render_execute', 'renderExecute'),
+            h('input', {
+              className: 'ses-input',
+              placeholder: 'crossing id',
+              value: crossingDraft.crossingId,
+              onChange: (event) =>
+                setCrossingDraft((current) => ({ ...current, crossingId: event.target.value })),
+              'aria-label': t('crossingId'),
+            }),
+            h(
+              'select',
+              {
+                className: 'ses-select',
+                value: crossingDraft.resolution,
+                onChange: (event) =>
+                  setCrossingDraft((current) => ({ ...current, resolution: event.target.value })),
+                'aria-label': t('crossingResolution'),
+              },
+              h('option', { value: 'connected' }, t('crossingConnected')),
+              h('option', { value: 'disconnected' }, t('crossingDisconnected')),
+            ),
+            h('input', {
+              className: 'ses-input',
+              placeholder: 'confirmation note',
+              value: crossingDraft.note,
+              onChange: (event) =>
+                setCrossingDraft((current) => ({ ...current, note: event.target.value })),
+              'aria-label': t('crossingNote'),
+            }),
+            actionButton('confirm_crossing', 'crossingConfirm'),
           ),
         ),
         h(

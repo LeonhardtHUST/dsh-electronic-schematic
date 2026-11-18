@@ -30,12 +30,19 @@ export const ACTIONS = Object.freeze([
   'netlist',
   'render',
   'render_execute',
+  'confirm_crossing',
   'role',
   'reader',
 ]);
 
 /** Actions whose request must carry an IR document. */
-export const IR_ACTIONS = Object.freeze(['validate', 'analyze', 'netlist', 'render']);
+export const IR_ACTIONS = Object.freeze([
+  'validate',
+  'analyze',
+  'netlist',
+  'render',
+  'render_execute',
+]);
 
 /** Image media types accepted by the command attachment contract. */
 export const IMAGE_MEDIA_TYPES = Object.freeze([
