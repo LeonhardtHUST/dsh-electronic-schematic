@@ -24,6 +24,7 @@ export const ACTIONS = Object.freeze([
   'save_settings',
   'validate',
   'report',
+  'erc',
   'preset',
   'power',
   'catalog',
@@ -39,6 +40,8 @@ export const ACTIONS = Object.freeze([
 /** Actions whose request must carry an IR document. */
 export const IR_ACTIONS = Object.freeze([
   'validate',
+  'report',
+  'erc',
   'analyze',
   'netlist',
   'render',

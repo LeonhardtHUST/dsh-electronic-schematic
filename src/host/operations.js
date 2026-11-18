@@ -13,6 +13,7 @@ import {
   createIRRevision,
   applyCrossingConfirmation,
 } from '../core/ir-lifecycle.js';
+import { runERC } from '../core/erc.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { resolveReader, resolveRole, asAgentOptions } from '../core/routing.js';
 import { exportSpice } from '../core/spice.js';
@@ -250,6 +251,12 @@ export function createOperations(runtime) {
         observations: { crossings: validation.crossings, uncertain: ir.uncertainties ?? [] },
         outputs: { source_execution: 'not-executed', standard_verification: 'not-verified' },
       };
+    },
+
+    async erc(request) {
+      const ir = requireIr(request);
+      const options = actionOptions(request, ['context']);
+      return runERC(ir, { diagram_context: options.context ?? 'engineering_schematic' });
     },
 
     async preset(request) {

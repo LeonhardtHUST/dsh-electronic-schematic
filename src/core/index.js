@@ -17,6 +17,7 @@ export {
 } from './crossings.js';
 export { resolveReader, resolveRole, asAgentOptions, ModelRouteError } from './routing.js';
 export { exportSpice } from './spice.js';
+export { runERC } from './erc.js';
 export {
   IR_VERSION,
   IRLifecycleError,
