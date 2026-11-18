@@ -2,7 +2,6 @@
 
 需求总纲：`spec/delivery-v1.0/DSH-Schematic-PRD.md`。本文件记录长期路线，不因某个阶段完成而关闭总体目标。
 
-
 ## 目标 type:goal
 
 将 `spec/dsh-schematic-spec` v0.4 原型实现为可安装的 DeepSeek Harness bundle。运行时使用 ESM JavaScript，避免依赖用户机器上的 Python。Node 包安装、构建与测试统一通过 vite-plus (`vp`)。提交遵循 Angular convention，subject 必须包含汉字。
@@ -28,7 +27,9 @@
 
 - P0-0：环境/SDK探测、delivery manifest复核、vp CI配置和基线提交已完成；真实目标Host smoke与远端CI仍待运行。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁和strict未核验拒绝已完成；用户交点确认UI、逐图元核验记录仍待补。
-- 当前 `vp run test`：185/185；`vp check`无错误/告警；`vp run verify:client`通过；构建为36.30 kB IIFE。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：189/189；`vp check`无错误/告警；`vp run verify:client`通过；构建为36.30 kB IIFE。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- P0-2 新增受控后端执行器契约：只允许固定 backend，shell:false，唯一临时目录，超时策略、64 KiB捕获、1 MiB源码上限、固定输出名、清理和SHA-256；默认render不执行。真实依赖缺失仍按BLOCKED记录。
+- P0-2 新增受控后端执行器契约：只允许固定 backend，shell:false，唯一临时目录，8/30秒级超时策略、64 KiB捕获、1 MiB源码上限、固定输出名、清理和SHA-256；默认render不执行。真实依赖缺失仍按BLOCKED记录。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。
 - Plugin Manager上一轮本地安装结果为`application: applied`，但本轮源码更新尚未重新安装；真实DOM验收仍需要已认证DSH页面，不能用历史安装记录替代。
 - 下一步：提交本轮已验证增量，保持工作区干净；之后先选择一个隔离、许可明确的真实renderer capability，再接入受控执行器并更新T01/T18证据。总体goal继续保持active。
