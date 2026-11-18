@@ -43,9 +43,15 @@ const READER_CATALOG = {
   failures: [],
 };
 
-function makeAgent({ provider = 'p', model = 'vision', effort = 'high', events = [] } = {}) {
+function makeAgent({
+  id = 'session-1',
+  provider = 'p',
+  model = 'vision',
+  effort = 'high',
+  events = [],
+} = {}) {
   return {
-    id: 'session-1',
+    id,
     model: { current: () => ({ provider, model, ...(effort ? { reasoningEffort: effort } : {}) }) },
     session: { snapshotEvents: () => events },
   };
@@ -68,7 +74,7 @@ function makeMutableAgent({ provider = 'p', model = 'vision', effort = 'high', e
   return { agent, state };
 }
 
-function makeContext({ catalog, spawnResult, spawn = true } = {}) {
+function makeContext({ catalog, spawnResult, spawn = true, config } = {}) {
   const registrations = { commands: [], tools: [], sections: [], events: [] };
   const startCalls = [];
   const disposed = [];
@@ -76,7 +82,7 @@ function makeContext({ catalog, spawnResult, spawn = true } = {}) {
   const catalogValue = catalog ?? READER_CATALOG;
   const ctx = {
     logger: { warn() {} },
-    fiber: { entry: { id: 'schematic', options: { config: {} } } },
+    fiber: { entry: { id: 'schematic', options: { config: config ?? {} } } },
     effect(fn) {
       return fn();
     },
@@ -204,6 +210,31 @@ function tool(registrations, name) {
   const found = registrations.tools.find((entry) => entry.definition.name === name);
   assert.ok(found, `${name} tool registered`);
   return found;
+}
+
+/** Step-time visibility: a tool is visible only when its `when` condition accepts the Agent. */
+function toolVisible(registrations, name, agent = makeAgent()) {
+  const entry = registrations.tools.find((candidate) => candidate.definition.name === name);
+  if (!entry) return false;
+  return entry.options?.when ? Boolean(entry.options.when({ agent })) : true;
+}
+
+function executeTool(registrations, name, args = {}, { agent = makeAgent() } = {}) {
+  return tool(registrations, name).definition.execute(args, {
+    agent,
+    signal: new AbortController().signal,
+  });
+}
+
+/** The scoped system-prompt section text for one Agent. */
+function promptText(registrations, agent = makeAgent()) {
+  const section = registrations.sections.find((entry) => entry.name === 'schematic:gate');
+  assert.ok(section, 'schematic gate prompt section registered');
+  return typeof section.text === 'function' ? section.text({ agent }) : section.text;
+}
+
+function envelope(response) {
+  return JSON.parse(response.text);
 }
 
 beforeEach(() => clearCatalogCache());
@@ -875,5 +906,224 @@ test(
     assert.equal(result.ok, false);
     assert.equal(result.error.code, 'READER_ROUTE_CHANGED');
     assert.equal(startCalls.length, 0);
+  },
+);
+
+test(
+  'auto activation starts from gates, activates one Session and releases it',
+  { timeout: 5000 },
+  async () => {
+    const config = { activation: 'auto' };
+    const { ctx, registrations } = makeContext({ config });
+    apply(ctx, config);
+    const agent = makeAgent();
+    const other = makeAgent({ id: 'session-2' });
+    const cmd = command(registrations);
+
+    // Initially only the lightweight gates are offered to the model.
+    assert.equal(toolVisible(registrations, 'schematic_status', agent), true);
+    assert.equal(toolVisible(registrations, 'schematic_activate', agent), true);
+    assert.equal(toolVisible(registrations, 'schematic_deactivate', agent), false);
+    assert.equal(toolVisible(registrations, 'schematic', agent), false);
+    assert.equal(promptText(registrations, agent), '');
+
+    // A tool set resolved before activation is stale; the call must be refused
+    // even though the tool was visible when the step was assembled.
+    const stale = await executeTool(registrations, 'schematic', { action: 'examples' }, { agent });
+    assert.equal(stale.ok, false);
+    assert.equal(stale.error.code, 'SCHEMATIC_INACTIVE');
+
+    const activated = await executeTool(registrations, 'schematic_activate', {}, { agent });
+    assert.equal(activated.ok, true);
+    assert.equal(toolVisible(registrations, 'schematic', agent), true);
+    assert.equal(toolVisible(registrations, 'schematic_deactivate', agent), true);
+    assert.match(promptText(registrations, agent), /schematic/i);
+
+    const status = await executeTool(registrations, 'schematic_status', {}, { agent });
+    assert.equal(status.ok, true);
+    assert.equal(status.data.active, true);
+
+    // Another Session keeps its own activation state.
+    assert.equal(toolVisible(registrations, 'schematic', other), false);
+    const otherStatus = await executeTool(registrations, 'schematic_status', {}, { agent: other });
+    assert.equal(otherStatus.data.active, false);
+    const otherCall = await executeTool(
+      registrations,
+      'schematic',
+      { action: 'examples' },
+      { agent: other },
+    );
+    assert.equal(otherCall.error.code, 'SCHEMATIC_INACTIVE');
+
+    // Deactivation releases the gate through the shared operation layer.
+    const closed = envelope(await invokeCommand(cmd, { action: 'deactivate' }, { agent }));
+    assert.equal(closed.ok, true);
+    assert.equal(closed.data.active, false);
+    assert.equal(toolVisible(registrations, 'schematic', agent), false);
+    const closedStatus = await executeTool(registrations, 'schematic_status', {}, { agent });
+    assert.equal(closedStatus.data.active, false);
+
+    // Agent disposal releases activation without an explicit deactivate.
+    await executeTool(registrations, 'schematic_activate', {}, { agent });
+    const disposal = registrations.events.find((entry) => entry.name === 'agent/disposed');
+    assert.ok(disposal, 'agent/disposed cleanup registered');
+    disposal.handler({ agent });
+    assert.equal(toolVisible(registrations, 'schematic', agent), false);
+  },
+);
+
+test(
+  'explicit mode hides the model activation gate and enables through the command',
+  { timeout: 5000 },
+  async () => {
+    const config = { activation: 'explicit' };
+    const { ctx, registrations } = makeContext({ config });
+    apply(ctx, config);
+    const agent = makeAgent();
+
+    assert.equal(toolVisible(registrations, 'schematic_status', agent), true);
+    assert.equal(toolVisible(registrations, 'schematic_activate', agent), false);
+    assert.equal(toolVisible(registrations, 'schematic', agent), false);
+    assert.equal(promptText(registrations, agent), '');
+
+    // Model-initiated activation is unavailable; the hidden gate cannot be
+    // called by a stale tool set either.
+    const direct = await executeTool(registrations, 'schematic_activate', {}, { agent });
+    assert.equal(direct.ok, false);
+    assert.equal(direct.error.code, 'SCHEMATIC_ACTIVATION_UNAVAILABLE');
+
+    const activated = envelope(
+      await invokeCommand(command(registrations), { action: 'activate' }, { agent }),
+    );
+    assert.equal(activated.ok, true);
+    assert.equal(toolVisible(registrations, 'schematic', agent), true);
+    assert.match(promptText(registrations, agent), /schematic/i);
+    const status = await executeTool(registrations, 'schematic_status', {}, { agent });
+    assert.equal(status.data.active, true);
+  },
+);
+
+test(
+  'always mode exposes the workbench without activation and keeps it active',
+  { timeout: 5000 },
+  async () => {
+    const config = { activation: 'always' };
+    const { ctx, registrations } = makeContext({ config });
+    const operations = apply(ctx, config);
+    const agent = makeAgent();
+
+    assert.equal(toolVisible(registrations, 'schematic', agent), true);
+    assert.match(promptText(registrations, agent), /schematic/i);
+    assert.equal(toolVisible(registrations, 'schematic_activate', agent), false);
+
+    const work = await executeTool(registrations, 'schematic', { action: 'examples' }, { agent });
+    assert.equal(work.ok, true);
+
+    const direct = await executeTool(registrations, 'schematic_activate', {}, { agent });
+    assert.equal(direct.ok, false);
+    assert.equal(direct.error.code, 'SCHEMATIC_ACTIVATION_UNAVAILABLE');
+
+    // Deactivation must not pretend the always-on workbench is closed.
+    const deactivated = await operations.operate({ action: 'deactivate' }, { agent });
+    assert.equal(deactivated.ok, true);
+    assert.equal(deactivated.data.active, true);
+    assert.equal(toolVisible(registrations, 'schematic', agent), true);
+    assert.match(promptText(registrations, agent), /schematic/i);
+    const status = await executeTool(registrations, 'schematic_status', {}, { agent });
+    assert.equal(status.data.active, true);
+  },
+);
+
+test(
+  'off and disabled configuration hide model tools and refuse work commands',
+  { timeout: 5000 },
+  async () => {
+    for (const config of [{ activation: 'off' }, { enabled: false }]) {
+      const label = JSON.stringify(config);
+      const { ctx, registrations } = makeContext({ config });
+      apply(ctx, config);
+      const agent = makeAgent();
+      const cmd = command(registrations);
+
+      for (const name of [
+        'schematic_status',
+        'schematic_activate',
+        'schematic_deactivate',
+        'schematic',
+      ]) {
+        assert.equal(toolVisible(registrations, name, agent), false, `${name} hidden for ${label}`);
+      }
+      assert.equal(promptText(registrations, agent), '', label);
+
+      const refused = envelope(
+        await invokeCommand(cmd, { action: 'validate', ir: clone(RC) }, { agent }),
+      );
+      assert.equal(refused.ok, false, label);
+      assert.equal(refused.error.code, 'SCHEMATIC_DISABLED', label);
+
+      const reader = envelope(
+        await invokeCommand(cmd, { action: 'reader', prompt: 'read' }, { agent }),
+      );
+      assert.equal(reader.ok, false, label);
+      assert.equal(reader.error.code, 'SCHEMATIC_DISABLED', label);
+
+      const stale = await executeTool(
+        registrations,
+        'schematic',
+        { action: 'validate', ir: clone(RC) },
+        { agent },
+      );
+      assert.equal(stale.ok, false, label);
+      assert.equal(stale.error.code, 'SCHEMATIC_DISABLED', label);
+
+      // Management entries stay reachable while the workbench is disabled.
+      const status = envelope(await invokeCommand(cmd, { action: 'status' }, { agent }));
+      assert.equal(status.ok, true, label);
+      const settings = envelope(await invokeCommand(cmd, { action: 'settings' }, { agent }));
+      assert.equal(settings.ok, true, label);
+      const saved = envelope(
+        await invokeCommand(
+          cmd,
+          { action: 'save_settings', options: { settings: { preset: 'default' } } },
+          { agent },
+        ),
+      );
+      assert.equal(saved.error?.code, 'SETTINGS_UNAVAILABLE', label);
+      const deactivated = envelope(await invokeCommand(cmd, { action: 'deactivate' }, { agent }));
+      assert.equal(deactivated.ok, true, label);
+      assert.equal(deactivated.data.active, false, label);
+    }
+  },
+);
+
+test(
+  'switching the same instance to off refuses a captured heavy tool',
+  { timeout: 5000 },
+  async () => {
+    const config = { activation: 'auto' };
+    const { ctx, registrations } = makeContext({ config });
+    apply(ctx, config);
+    const agent = makeAgent();
+    await executeTool(registrations, 'schematic_activate', {}, { agent });
+
+    // Capture the heavy tool entry while it is visible, as a model step would.
+    const heavy = tool(registrations, 'schematic');
+    assert.equal(toolVisible(registrations, 'schematic', agent), true);
+
+    ctx.fiber.entry.options.config = { activation: 'off' };
+
+    assert.equal(toolVisible(registrations, 'schematic', agent), false);
+    assert.equal(toolVisible(registrations, 'schematic_status', agent), false);
+    const stale = await heavy.definition.execute(
+      { action: 'examples' },
+      { agent, signal: new AbortController().signal },
+    );
+    assert.equal(stale.ok, false);
+    assert.equal(stale.error.code, 'SCHEMATIC_DISABLED');
+    const refused = envelope(
+      await invokeCommand(command(registrations), { action: 'validate', ir: clone(RC) }, { agent }),
+    );
+    assert.equal(refused.ok, false);
+    assert.equal(refused.error.code, 'SCHEMATIC_DISABLED');
   },
 );

@@ -130,6 +130,9 @@ export const zh = {
   'error.IMAGE_NOT_BASE64': '图片数据不是合法 base64',
   'error.INVALID_REQUEST': '请求格式无效',
   'error.UNKNOWN_ACTION': '未知操作',
+  'error.SCHEMATIC_DISABLED': '原理图工作台已停用，可在设置中重新启用',
+  'error.SCHEMATIC_INACTIVE': '请先启用原理图工作台',
+  'error.SCHEMATIC_ACTIVATION_UNAVAILABLE': '当前状态不支持此激活操作',
   'error.CORE_ERROR': '核心计算失败',
   'error.CATALOG_UNAVAILABLE': '模型目录不可用',
   'error.ROUTE_ERROR': '模型路由失败',
@@ -290,6 +293,11 @@ export const en = {
   'error.IMAGE_NOT_BASE64': 'The image data is not valid base64',
   'error.INVALID_REQUEST': 'The request is invalid',
   'error.UNKNOWN_ACTION': 'Unknown action',
+  'error.SCHEMATIC_DISABLED':
+    'The schematic workbench is disabled. You can re-enable it in Settings.',
+  'error.SCHEMATIC_INACTIVE': 'Enable the schematic workbench first',
+  'error.SCHEMATIC_ACTIVATION_UNAVAILABLE':
+    'This activation control is unavailable in the current state',
   'error.CORE_ERROR': 'Core computation failed',
   'error.CATALOG_UNAVAILABLE': 'The model catalog is unavailable',
   'error.ROUTE_ERROR': 'Model routing failed',

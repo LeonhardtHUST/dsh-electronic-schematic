@@ -5,7 +5,8 @@
  * with a step-time `when` condition, so activation only takes effect on the
  * next model step (DSH resolves the condition once per proposed step).
  */
-import { ACTIONS, ProtocolError } from './protocol.js';
+import { ACTIONS, ProtocolError, fail } from './protocol.js';
+import { activationState } from './activation.js';
 
 const OUTPUT_SCHEMA = {
   type: 'object',
@@ -84,41 +85,58 @@ function assertHeavyArgs(args) {
  */
 export function registerTools(ctx, runtime) {
   const { operate, active, readConfig } = runtime;
-  const enabled = () => readConfig().enabled !== false;
-  const activationMode = () => readConfig().activation ?? 'auto';
+  const state = (agent) => activationState(readConfig(), active, agent);
+  const disabled = () => fail('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
+  const unavailable = () =>
+    fail(
+      'SCHEMATIC_ACTIVATION_UNAVAILABLE',
+      'this activation control is unavailable in the current state',
+    );
 
   const statusTool = definition(
     'schematic_status',
     'Report the schematic workbench state, available actions, renderer and Reader capabilities.',
     EMPTY_PARAMETERS,
-    async (_args, exec) =>
-      operate({ action: 'status' }, { agent: exec.agent, signal: exec.signal }),
+    async (_args, { agent, signal }) =>
+      state(agent).enabled ? operate({ action: 'status' }, { agent, signal }) : disabled(),
   );
-  ctx.effect(() => ctx.tools.register(statusTool), 'schematic: status tool');
+  ctx.effect(
+    () => ctx.tools.register(statusTool, { when: ({ agent }) => state(agent).enabled }),
+    'schematic: status tool',
+  );
 
   const activateTool = definition(
     'schematic_activate',
-    'Enable the schematic workbench for this Session. HTML/IR/render/netlist tools appear on the next model step.',
+    'Enable the schematic workbench. Its tools appear on the next model step.',
     EMPTY_PARAMETERS,
-    async (_args, exec) =>
-      operate({ action: 'activate' }, { agent: exec.agent, signal: exec.signal }),
+    async (_args, { agent, signal }) => {
+      const current = state(agent);
+      if (!current.enabled) return disabled();
+      if (!current.canActivateFromModel) return unavailable();
+      return operate({ action: 'activate' }, { agent, signal });
+    },
   );
   ctx.effect(
-    () => ctx.tools.register(activateTool, { when: () => enabled() }),
+    () =>
+      ctx.tools.register(activateTool, { when: ({ agent }) => state(agent).canActivateFromModel }),
     'schematic: activate tool',
   );
 
   const deactivateTool = definition(
     'schematic_deactivate',
-    'Disable the schematic workbench for this Session and remove its heavy tools.',
+    'Release the temporarily enabled schematic workbench after the schematic task is done.',
     EMPTY_PARAMETERS,
-    async (_args, exec) =>
-      operate({ action: 'deactivate' }, { agent: exec.agent, signal: exec.signal }),
+    async (_args, { agent, signal }) => {
+      const current = state(agent);
+      if (!current.enabled) return disabled();
+      if (!current.canDeactivateFromModel) return unavailable();
+      return operate({ action: 'deactivate' }, { agent, signal });
+    },
   );
   ctx.effect(
     () =>
       ctx.tools.register(deactivateTool, {
-        when: ({ agent }) => enabled() && Boolean(agent) && active.has(agent.id),
+        when: ({ agent }) => state(agent).canDeactivateFromModel,
       }),
     'schematic: deactivate tool',
   );
@@ -128,6 +146,10 @@ export function registerTools(ctx, runtime) {
     'Run one schematic workbench action over an IR: validate, report, components_csv, erc, simulate, preset, power, catalog, route, netlist, render, render_execute, confirm_crossing, examples, reader, role, settings. Returns a JSON envelope.',
     HEAVY_PARAMETERS,
     async (args, exec) => {
+      const current = state(exec.agent);
+      if (!current.enabled) return disabled();
+      if (!current.active)
+        return fail('SCHEMATIC_INACTIVE', 'activate the schematic workbench first');
       try {
         assertHeavyArgs(args);
       } catch (error) {
@@ -151,8 +173,7 @@ export function registerTools(ctx, runtime) {
   ctx.effect(
     () =>
       ctx.tools.register(heavyTool, {
-        when: ({ agent }) =>
-          enabled() && Boolean(agent) && (activationMode() === 'always' || active.has(agent.id)),
+        when: ({ agent }) => state(agent).active,
       }),
     'schematic: heavy tool',
   );

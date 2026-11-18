@@ -6,12 +6,14 @@ import { DEFAULT_CONFIG, normalizePluginConfig } from './config.js';
 import { createOperations } from './operations.js';
 import { parseCommandLine, fail, stringifyEnvelope } from './protocol.js';
 import { registerTools } from './tools.js';
+import { activationState } from './activation.js';
 
 const PROMPT_SECTION = [
   'A schematic workbench is active for this Session.',
   'Call the `schematic` tool with a JSON action (validate, report, components_csv, erc, simulate, preset, power, catalog, route, netlist, render, render_execute, confirm_crossing, examples, reader, role, settings).',
   'Never claim a Reader result is verified; image-derived IR stays provisional until the user explicitly confirms it.',
   'Use `/schematic` with the same JSON request for direct UI actions.',
+  'If `schematic_deactivate` is available, call it when the schematic task is finished.',
 ].join('\n');
 
 function readEntryConfig(ctx, fallback) {
@@ -115,10 +117,8 @@ export function apply(ctx, rawConfig) {
         systemPrompt.section({
           name: 'schematic:gate',
           order: 500,
-          text: (context) => {
-            const id = context?.agent?.id;
-            return id && active.has(id) ? PROMPT_SECTION : '';
-          },
+          text: (context) =>
+            activationState(readConfig(), active, context?.agent).active ? PROMPT_SECTION : '',
         }),
       'schematic: prompt section',
     );

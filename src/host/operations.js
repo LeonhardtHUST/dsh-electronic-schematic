@@ -31,6 +31,7 @@ import { executeGeneratedSource } from '../render/executor.js';
 import { runReader } from './reader.js';
 import { runRole } from './roles.js';
 import { ProtocolError, ACTIONS, ok, fail, requireRequest, actionOptions } from './protocol.js';
+import { activationState } from './activation.js';
 import {
   adaptReaderConfig,
   configFromSettings,
@@ -42,6 +43,8 @@ import {
   startJob,
   validateSettingsPatch,
 } from './config.js';
+
+const OFF_ACTIONS = new Set(['status', 'settings', 'save_settings', 'deactivate']);
 
 function json(value) {
   // Every canonical result crosses the command/tool boundary as JSON data.
@@ -149,6 +152,7 @@ export function createOperations(runtime) {
   const handlers = {
     async status(request, env) {
       const config = readConfig();
+      const activation = activationState(config, active, env.agent);
       let configInfo = { valid: true, errors: [] };
       try {
         const routing = routingConfig(config, null);
@@ -159,8 +163,8 @@ export function createOperations(runtime) {
       }
       return {
         plugin: 'dsh-electronic-schematic',
-        active: env.agent ? active.has(env.agent.id) : false,
-        activation: config.activation,
+        active: activation.active,
+        activation: activation.mode,
         actions: [...ACTIONS],
         settings: settingsView(config),
         persistence: settingsPersistence(ctx),
@@ -175,14 +179,16 @@ export function createOperations(runtime) {
 
     async activate(request, env) {
       const agent = requireAgent(env);
-      active.add(agent.id);
-      return { active: true, tools: ['schematic'] };
+      const activation = activationState(readConfig(), active, agent);
+      if (activation.mode !== 'always') active.add(agent.id);
+      return { active: true, mode: activation.mode, tools: ['schematic'] };
     },
 
     async deactivate(request, env) {
       const agent = requireAgent(env);
+      const activation = activationState(readConfig(), active, agent);
       active.delete(agent.id);
-      return { active: false };
+      return { active: activation.mode === 'always', mode: activation.mode };
     },
 
     async examples(request) {
@@ -543,6 +549,11 @@ export function createOperations(runtime) {
       ) {
         throw new ProtocolError('INVALID_REQUEST', 'role is required');
       }
+      if (
+        !OFF_ACTIONS.has(request.action) &&
+        !activationState(readConfig(), active, env.agent).enabled
+      )
+        throw new ProtocolError('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
       if (!Object.hasOwn(handlers, request.action)) {
         throw new ProtocolError('UNKNOWN_ACTION', `unknown action: ${request.action}`);
       }

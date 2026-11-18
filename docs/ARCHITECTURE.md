@@ -17,7 +17,7 @@ IR 分为 observations、semantics 和 render_request。读图证据不受输出
 - Host tool 与命令调用相同 operation，避免两套验证或导出逻辑。
 - Client 使用 `main` keyed slot 与 `sidebar.panellist`，不替换 DSH 根节点、不嵌入 iframe、不自建 HTTP 服务。
 - Client 模块使用 `window.__ModuleLoader__.load` lazy factory，React 来自 Host 模块表。
-- 轻量 gate 常驻；其余工具按当前 Agent 的激活状态条件暴露，避免普通对话携带全部 schema。
+- 工具可见性、提示词和状态回执共用有效激活判断。临时激活按 Agent ID 隔离，由 `deactivate` 或 `agent/disposed` 清理。工具执行前重查当前状态，避免旧模型步骤中残留的工具继续执行。`off` 仍保留命令层的状态与设置恢复入口。
 
 ## 模型路由
 
