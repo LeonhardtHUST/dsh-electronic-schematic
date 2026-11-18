@@ -252,7 +252,11 @@ export function createWorkbench({ React, commands }) {
           setIrText(JSON.stringify(response.data.revision_state.ir, null, 2));
         }
         if (action === 'validate' && response.data.revision_state !== undefined) {
-          setIrText(JSON.stringify(response.data.ir ?? response.data.revision_state.ir, null, 2));
+          const nextIr = {
+            ...(response.data.ir ?? response.data.revision_state.ir),
+            revision_state: response.data.revision_state,
+          };
+          setIrText(JSON.stringify(nextIr, null, 2));
         }
         if (action === 'settings') {
           setProfile({
