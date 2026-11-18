@@ -17,6 +17,7 @@ export const ACTIONS = Object.freeze([
   'route',
   'netlist',
   'render',
+  'render_execute',
   'reader',
   'role',
   'settings',

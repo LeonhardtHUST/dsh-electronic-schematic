@@ -415,6 +415,17 @@ test('validate and netlist share the lifecycle uncertainty boundary', async () =
   assert.match(valid.data.topology_fingerprint, /^[a-f0-9]{64}$/);
 });
 
+test('render_execute uses generated source only and returns dependency block', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const result = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
+    { agent: makeAgent() },
+  );
+  assert.equal(result.ok, false);
+  assert.ok(['RENDER_DEPENDENCY_MISSING', 'RENDER_EXECUTION_FAILED'].includes(result.error.code));
+});
+
 test('reader rejects a route outside the parent route without an allowlist', async () => {
   const { ctx, startCalls } = makeContext();
   const operations = apply(ctx, {});

@@ -19,6 +19,7 @@ import {
   publicCatalog,
 } from './catalog.js';
 import { renderSchematic, rendererAvailable } from './render.js';
+import { executeGeneratedSource } from '../render/executor.js';
 import { runReader } from './reader.js';
 import { runRole } from './roles.js';
 import { ProtocolError, ACTIONS, ok, fail, requireRequest, actionOptions } from './protocol.js';
@@ -309,6 +310,32 @@ export function createOperations(runtime) {
         ),
       });
       return data;
+    },
+
+    async render_execute(request, env) {
+      const agent = requireAgent(env);
+      const ir = requireIr(request);
+      const options = actionOptions(request, ['backend', 'timeoutMs']);
+      if (options.backend !== 'circuitikz' && options.backend !== 'schemdraw')
+        throw new ProtocolError(
+          'INVALID_REQUEST',
+          'render_execute requires circuitikz or schemdraw backend',
+        );
+      const generated = await renderSchematic(ir, {
+        backend: options.backend,
+        preset: ir.render_request?.preset ?? readConfig().preset ?? 'default',
+      });
+      if (typeof generated.source !== 'string')
+        throw new ProtocolError(
+          'RENDER_EXECUTION_INVALID',
+          'selected backend did not produce source',
+        );
+      const result = await executeGeneratedSource({
+        backend: options.backend,
+        source: generated.source,
+        timeoutMs: options.timeoutMs,
+      });
+      return { ...result, source_sha256: result.sha256, request_agent: agent.id };
     },
 
     async reader(request, env) {
