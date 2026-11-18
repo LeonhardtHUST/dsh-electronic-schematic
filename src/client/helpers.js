@@ -311,6 +311,13 @@ export function resultDownload(action, data) {
       text: JSON.stringify(data, null, 2),
     };
   }
+  if (action === 'erc' && data !== null) {
+    return {
+      filename: 'erc-report.json',
+      mimeType: 'application/json',
+      text: JSON.stringify(data, null, 2),
+    };
+  }
   if (action === 'render' && typeof data.svg === 'string' && data.svg !== '') {
     return { filename: 'schematic.svg', mimeType: 'image/svg+xml', text: data.svg };
   }
