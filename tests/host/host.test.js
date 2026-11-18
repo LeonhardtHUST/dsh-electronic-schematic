@@ -254,6 +254,14 @@ test('netlist accepts verified RC and fails closed for unresolved crossings', as
   const refused = await operations.operate({ action: 'netlist', ir: bad });
   assert.equal(refused.ok, false);
   assert.match(refused.error.message, /unresolved crossings/i);
+  const simulation = await operations.operate({
+    action: 'simulate',
+    ir: clone(RC),
+    options: { analysis: 'op' },
+  });
+  assert.equal(simulation.ok, true);
+  assert.equal(simulation.data.source_execution, 'not-executed');
+  assert.equal(simulation.data.status, 'ready-for-authorized-runner');
 });
 
 test('catalog exposes only projected fields and modalities', async () => {
