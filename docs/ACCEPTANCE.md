@@ -35,7 +35,7 @@
 | T14恶意图内文字    | BLOCKED         | C3 Prompt规定图片文字是数据；C4源码/XML转义与注入白名单通过                                                                 | 缺恶意图片真实模型、工具权限和沙箱E2E；不能宣称仅靠提示词拒绝所有注入                  |
 | T15不完整SPICE     | PASS            | C1/C2不完整端子/未知模型/地缺失/歧义/指令注入稳定拒绝                                                                       | PASS限受限netlist exporter；没有ngspice执行，分析/激励配置缺项未来runner继续门禁       |
 | T16十轮普通会话    | BLOCKED         | C3工具gate条件和轻量prompt可单测                                                                                            | 未收集十轮真实请求schema/prompt token及idle/auto/always baseline                       |
-| T17中途配置切换    | BLOCKED         | startJob会克隆config；路线和snapshot逻辑有实现                                                                              | 缺在await/真实job中切模型/配置的集成断言和新job采用新配置的证据                        |
+| T17中途配置切换    | BLOCKED         | startJob会克隆config；render/netlist/reader/role/execute返回job id/start/configHash receipt；路线和snapshot逻辑有实现       | 缺在await/真实job中切模型/配置的集成断言和新job采用新配置的证据                        |
 | T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；executor执行契约和缺依赖失败路径通过                                                      | 无真实CircuiTikZ/Schemdraw执行、SVG回读、后端版本和最终端子网络比对                    |
 
 ## 待补证据
