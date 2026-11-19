@@ -10,6 +10,7 @@ import { text, xml, tex, py } from './escape.js';
 import { assertRenderVerification } from './verification.js';
 import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
 import { prepareLm393, lm393SvgRows } from './lm393.js';
+import { planPullupOmissions } from './pullup-presentation.js';
 
 const SUPPORTED = new Map([
   ['passive.resistor', 'R'],
@@ -154,9 +155,30 @@ function crossingSvg(cross, index, y, preset, compatibility) {
       );
   return `<g aria-label="${xml(`${cross.id}: ${cross.resolution}`)}">${drawing}${label(24, markY - 4, `${cross.id}: ${cross.resolution}`, 'stroke="none"')}${label(24, markY + 17, `${cross.wire_a} / ${cross.wire_b}`, 'stroke="none" font-size="12"')}${label(420, markY + 5, glyph?.glyph ?? 'UNRESOLVED', 'stroke="none" font-size="12"')}</g>`;
 }
-function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
+function omittedPullupSvg(branch, y) {
+  const style = 'fill="#253447" font-size="13"';
+  return (
+    `<g data-omitted-pullup="${xml(branch.resistor_id)}">` +
+    label(
+      24,
+      y - 20,
+      'External pull-up hidden (retained in IR)',
+      'font-size="13" font-weight="700"',
+    ) +
+    label(24, y, 'Resistor:', style) +
+    label(118, y, branch.resistor_id, style) +
+    label(24, y + 18, 'Output net:', style) +
+    label(118, y + 18, branch.output_net, style) +
+    label(24, y + 36, 'Pull-up rail:', style) +
+    label(118, y + 36, branch.rail_net, style) +
+    '</g>'
+  );
+}
+function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitted) {
   const hasOpamp = rows.some((row) => row.kind === 'opamp');
   const visualRows = rows.flatMap((row) => {
+    const branch = omitted.get(row.component.id);
+    if (branch) return [(y) => omittedPullupSvg(branch, y)];
     if (row.kind === 'quad-nand') return quadNandSvgRows(row);
     if (row.kind === 'lm393') return lm393SvgRows(row);
     return [row];
@@ -494,10 +516,11 @@ export function renderSchematic(ir, options = {}) {
       value: text(component.value ?? component.spice_value ?? ''),
     };
   });
+  const omitted = planPullupOmissions(rows, { readStatus: ir.read_status, uncertain });
   for (const row of rows) {
     if (row.kind === 'lm393')
       warnings.push(
-        `${row.component.id}: candidate LM393P preview; existing external resistors are retained. No standards or electrical ratings claim.`,
+        `${row.component.id}: candidate LM393P preview; external resistors are retained in the IR. No standards or electrical ratings claim.`,
       );
     if (row.kind === 'quad-nand')
       warnings.push(
@@ -548,8 +571,9 @@ export function renderSchematic(ir, options = {}) {
       power_presentation: row.power_presentation,
     })),
     crossings: analysis.crossings.map((cross) => ({ id: cross.id, resolution: cross.resolution })),
+    ...(omitted.size ? { omitted_pullups: [...omitted.values()] } : {}),
   };
-  const svg = svgDocument(ir, rows, analysis.crossings, preset, compatibility, warnings);
+  const svg = svgDocument(ir, rows, analysis.crossings, preset, compatibility, warnings, omitted);
   if (backend === 'svg') return { svg, format: 'svg', report, warnings };
   return {
     svg,

@@ -59,11 +59,7 @@ export function prepareLm393(component, ir, powerPresentation) {
     device_class: component.device_class,
     device_kind: component.device_kind,
   });
-  const { supply_pins, shared_power_unit, external_pullups } = power_presentation.display;
-  // The existing IR does not reliably identify which passive elements are external pull-ups.
-  // Neither hide an arbitrary resistor nor silently ignore an explicit hide request.
-  if (external_pullups === 'hide-with-note')
-    reject('cannot hide external pull-ups without an explicit supported resistor role');
+  const { supply_pins, shared_power_unit } = power_presentation.display;
   const engineering = power_presentation.diagram_context === 'engineering_schematic';
   if (engineering && supply_pins === 'hide' && shared_power_unit !== 'separate')
     reject(

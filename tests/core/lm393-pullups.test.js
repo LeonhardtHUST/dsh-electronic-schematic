@@ -323,6 +323,292 @@ for (const [name, mutate] of [
   });
 }
 
+function markedFixture() {
+  const ir = fixture();
+  ir.components[0].external_pullup_branches = {
+    1: { resistor_id: 'R1', rail_net: 'V_PULLUP' },
+    7: { resistor_id: 'R2', rail_net: 'V_PULLUP' },
+  };
+  return ir;
+}
+const omit = (ir, extras = {}, context = 'analog_analysis') =>
+  preview(ir, 'hide', 'separate', { external_pullups: 'hide-with-note', ...extras }, context);
+const omittedReport = [
+  {
+    component_id: 'U1',
+    output_pin: '1',
+    resistor_id: 'R1',
+    output_net: 'OUT_A',
+    rail_net: 'V_PULLUP',
+  },
+  {
+    component_id: 'U1',
+    output_pin: '7',
+    resistor_id: 'R2',
+    output_net: 'OUT_B',
+    rail_net: 'V_PULLUP',
+  },
+];
+test('T09 explicit branches do not omit anything under default pullup policy', () => {
+  const result = preview(markedFixture(), 'show', 'inline');
+  pullups(result.svg);
+  assert.equal(Object.hasOwn(result.report, 'omitted_pullups'), false);
+  assert.doesNotMatch(result.svg, /data-omitted-pullup=/);
+});
+for (const reverse of [false, true]) {
+  for (const hidden_power_annotation of ['show', 'hide']) {
+    test(`T09 explicit pullup omission preserves electrical data, reversed=${reverse}, supply-note=${hidden_power_annotation}`, () => {
+      const ir = markedFixture();
+      if (reverse) {
+        for (const r of ir.components.slice(1))
+          [r.terminals['1'], r.terminals['2']] = [r.terminals['2'], r.terminals['1']];
+        for (const wire of ir.observations.wires)
+          wire.pins = wire.pins.map((pin) =>
+            pin.startsWith('R')
+              ? pin.replace(/\.(1|2)$/, (_, n) => `.${n === '1' ? '2' : '1'}`)
+              : pin,
+          );
+      }
+      ir.components.push({
+        id: 'R3',
+        type: 'passive.resistor',
+        device_class: 'passive',
+        value: '10 kΩ',
+        spice_value: '10k',
+        terminals: { 1: 'IN_A', 2: 'REF_A' },
+      });
+      const before = structuredClone(ir),
+        fingerprint = topologyFingerprint(ir),
+        csv = exportComponentsCsv(ir),
+        hash = hashIR(ir);
+      const baseline = preview(ir, 'hide', 'separate', { hidden_power_annotation });
+      const result = omit(ir, { hidden_power_annotation });
+      assert.doesNotMatch(result.svg, /data-component="R[12]"/);
+      assert.match(result.svg, /data-component="R3" data-net-1="IN_A" data-net-2="REF_A"/);
+      for (const [id, out] of [
+        ['R1', 'OUT_A'],
+        ['R2', 'OUT_B'],
+      ]) {
+        const notes = [
+          ...result.svg.matchAll(
+            new RegExp(`<g data-omitted-pullup="${id}"[^>]*>([\\s\\S]*?)</g>`, 'g'),
+          ),
+        ];
+        assert.equal(notes.length, 1);
+        const texts = [...notes[0][1].matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)]
+          .map((match) => match[1])
+          .join(' ');
+        for (const label of [id, out, 'V_PULLUP']) assert.ok(texts.includes(label));
+      }
+      assert.equal([...result.svg.matchAll(/data-omitted-pullup=/g)].length, 2);
+      assert.deepEqual(result.report.omitted_pullups, omittedReport);
+      const electrical = (components) =>
+        components.map(({ power_presentation: _powerPresentation, ...component }) => component);
+      assert.deepEqual(
+        electrical(result.report.components),
+        electrical(baseline.report.components),
+      );
+      assert.equal(result.report.components.length, 4);
+      assert.equal(result.report.topology_fingerprint, fingerprint);
+      assert.equal(topologyFingerprint(ir), fingerprint);
+      assert.equal(hashIR(ir), hash);
+      assert.equal(exportComponentsCsv(ir), csv);
+      assert.deepEqual(ir, before);
+    });
+  }
+}
+for (const [name, mutate] of [
+  [
+    'missing branch',
+    (ir) => {
+      delete ir.components[0].external_pullup_branches['7'];
+    },
+  ],
+  [
+    'extra branch',
+    (ir) => {
+      ir.components[0].external_pullup_branches['3'] = { resistor_id: 'R1', rail_net: 'V_PULLUP' };
+    },
+  ],
+  [
+    'extra branch field',
+    (ir) => {
+      ir.components[0].external_pullup_branches['1'].trusted = true;
+    },
+  ],
+  [
+    'null declaration',
+    (ir) => {
+      ir.components[0].external_pullup_branches = null;
+    },
+  ],
+  [
+    'array declaration',
+    (ir) => {
+      ir.components[0].external_pullup_branches = [];
+    },
+  ],
+  [
+    'missing resistor',
+    (ir) => {
+      ir.components[0].external_pullup_branches['1'].resistor_id = 'R_MISSING';
+    },
+  ],
+  [
+    'non-resistor reference',
+    (ir) => {
+      ir.components[0].external_pullup_branches['1'].resistor_id = 'U1';
+    },
+  ],
+  [
+    'duplicate resistor reference',
+    (ir) => {
+      ir.components[0].external_pullup_branches['7'].resistor_id = 'R1';
+    },
+  ],
+  [
+    'undeclared rail',
+    (ir) => {
+      ir.components[0].external_pullup_branches['1'].rail_net = 'UNKNOWN';
+    },
+  ],
+  [
+    'wrong branch wiring',
+    (ir) => {
+      ir.components[1].terminals['2'] = 'IN_A';
+    },
+  ],
+  [
+    'chip positive supply as rail',
+    (ir) => {
+      ir.components[0].external_pullup_branches['1'].rail_net = 'VCC_IC';
+      ir.components[1].terminals['1'] = 'VCC_IC';
+    },
+  ],
+  [
+    'chip ground as rail',
+    (ir) => {
+      ir.components[0].external_pullup_branches['1'].rail_net = 'GND';
+      ir.components[1].terminals['1'] = 'GND';
+    },
+  ],
+  [
+    'other output as rail',
+    (ir) => {
+      ir.components[0].external_pullup_branches['1'].rail_net = 'OUT_B';
+      ir.components[1].terminals['1'] = 'OUT_B';
+    },
+  ],
+  [
+    'same output nets',
+    (ir) => {
+      ir.components[0].terminals['7'] = 'OUT_A';
+      ir.components[2].terminals['2'] = 'OUT_A';
+    },
+  ],
+  [
+    'extra resistor terminal',
+    (ir) => {
+      ir.components[1].terminals['3'] = 'IN_A';
+    },
+  ],
+  [
+    'duplicate component ID',
+    (ir) => {
+      ir.components.push(structuredClone(ir.components[1]));
+    },
+  ],
+  [
+    'unconfirmed read',
+    (ir) => {
+      ir.read_status = 'provisional';
+    },
+  ],
+  [
+    'unobserved pins',
+    (ir) => {
+      ir.components[0].pins_unobserved = ['1'];
+    },
+  ],
+  [
+    'uncertainty',
+    (ir) => {
+      ir.uncertainties.push({ id: 'u1', kind: 'unknown', message: 'unresolved observation' });
+    },
+  ],
+]) {
+  test(`T09 pullup omission refuses ${name}`, () => {
+    const ir = markedFixture();
+    mutate(ir);
+    const wiringMessages = {
+      'wrong branch wiring': 'the resistor must connect the declared rail and output',
+      'chip positive supply as rail':
+        'the pull-up rail must differ from chip supply and output networks',
+      'chip ground as rail': 'the pull-up rail must differ from chip supply and output networks',
+      'other output as rail': 'the pull-up rail must differ from chip supply and output networks',
+    };
+    if (Object.hasOwn(wiringMessages, name)) {
+      // Keep authored observations coherent so this exercises the omission planner,
+      // rather than an unrelated stale-observation rejection in IR validation.
+      for (const wire of ir.observations.wires) {
+        wire.pins = wire.pins.filter((pin) => !pin.startsWith('R1.'));
+      }
+      for (const [pin, net] of Object.entries(ir.components[1].terminals)) {
+        const wire = ir.observations.wires.find(({ net_labels }) => net_labels.includes(net));
+        assert.ok(wire);
+        wire.pins.push(`R1.${pin}`);
+      }
+      assert.equal(validateIRLifecycle(ir).valid, true);
+      assert.throws(
+        () => omit(ir),
+        (error) => {
+          assert.equal(error.code, 'RENDER_UNSUPPORTED');
+          assert.ok(error.message.includes(wiringMessages[name]));
+          return true;
+        },
+      );
+      return;
+    }
+    if (name === 'unconfirmed read') {
+      assert.equal(validateIRLifecycle(ir).valid, true);
+      assert.throws(() => omit(ir), {
+        code: 'RENDER_UNSUPPORTED',
+        message: /requires determinate analog-analysis preview/,
+      });
+      return;
+    }
+    const declarationOnly = [
+      'missing branch',
+      'extra branch',
+      'extra branch field',
+      'null declaration',
+      'array declaration',
+      'missing resistor',
+      'non-resistor reference',
+      'duplicate resistor reference',
+      'undeclared rail',
+    ].includes(name);
+    if (declarationOnly) {
+      assert.equal(
+        validateIRLifecycle(ir).valid,
+        true,
+        'semantic rejection must use structurally valid IR',
+      );
+      assert.throws(() => omit(ir), { code: 'RENDER_UNSUPPORTED' });
+    } else assert.throws(() => omit(ir));
+  });
+}
+for (const context of [
+  'engineering_schematic',
+  'digital_logic',
+  'mixed_signal',
+  'spice_simulation',
+]) {
+  test(`T09 explicit pullup omission refuses context ${context}`, () => {
+    assert.throws(() => omit(markedFixture(), {}, context));
+  });
+}
+
 test('T09 fixture does not imply mechanical backend, strict glyph or SPICE model support', () => {
   const ir = fixture();
   for (const backend of ['svg', 'schemdraw', 'circuitikz']) {
