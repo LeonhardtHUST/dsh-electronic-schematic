@@ -64,6 +64,11 @@
 - 验收仍为 6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`。整体 DoD 未达到，保留原目标。用户已确认将累计续跑上限从 60 轮调至 80 轮；第 80 轮是下一证据检查点，不等同于验收完成。
 - [第 72 轮候选包](docs/ENVIRONMENT.md#第-72-轮包含供电单元校验的候选归档)已包含第 71 轮供电单元映射校验，尚未安装。优先按[宿主验收规程](docs/HOST-ACCEPTANCE.md)在获授权的锁定 DSH 中验证候选包安装、加载身份、命令、工作台与卸载；配置受信 runner 并逐次授权后，按[真实 RLC 采集规程](docs/RENDER-EXECUTION.md#真实-rlc-证据采集)验证单后端，再验证第二后端。真实读图、Token、ngspice、原生角色、标准图元核验及 P2 范围仍保留。
 
+## 第 80 轮交付检查点 type:progress
+
+- [检查点记录](docs/CHECKPOINT-80.md)固定本地 851/851、Client 构建、规范校验及第 72 轮候选包身份。第 77 轮已核对归档全部 103 个文件，尚未在锁定 DSH 安装。真实后端、图像闭环和十轮 Token 仍缺实测。
+- 验收计数不变：6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`。自动续跑达到 80 轮上限，总体目标未完成；下一步按[交付交接](docs/DELIVERY-HANDOFF.md)先取得测试 profile 的宿主验收授权。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。

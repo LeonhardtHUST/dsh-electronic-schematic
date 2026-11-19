@@ -2,7 +2,7 @@
 
 权威契约：[acceptance.yaml](../spec/delivery-v1.0/acceptance.yaml)，详细条件见 [PRD §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md#13-验收指标与测试矩阵)。原文件保持未改；本表记录当前证据，不回填成计划PASS。
 
-验收基线：2026-11-18；第 50 轮复核：2026-11-19。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
+验收基线：2026-11-18；第 50 轮复核：2026-11-19；[第 80 轮检查点](CHECKPOINT-80.md)复核了证据范围与计数，未提升任何状态。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
 
 ## 复现命令索引
 
