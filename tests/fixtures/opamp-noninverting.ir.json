@@ -1,0 +1,63 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "generic-opamp-noninverting-golden",
+  "read_status": "born-digital",
+  "source": { "kind": "generated" },
+  "interpretation": {
+    "detected_families": ["unknown"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "Generic noninverting amplifier with logical terminal names, not package pin numbers or a simulation model.",
+      "Wire observations record declared net membership only; source geometry and supply voltages are not specified."
+    ]
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "analog.opamp",
+      "device_class": "independently_powered_ic",
+      "device_kind": "opamp",
+      "terminals": { "IN_PLUS": "VIN", "IN_MINUS": "FB", "OUT": "VOUT" },
+      "power_terminals": { "V_PLUS": "VCC", "V_MINUS": "VEE" },
+      "required_supply_pins": ["V_PLUS", "V_MINUS"]
+    },
+    {
+      "id": "RG",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": { "1": "FB", "2": "GND" },
+      "value": "10 kΩ",
+      "spice_value": "10k"
+    },
+    {
+      "id": "RF",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "terminals": { "1": "VOUT", "2": "FB" },
+      "value": "20 kΩ",
+      "spice_value": "20k"
+    }
+  ],
+  "nets": {
+    "VIN": { "origin": "generated" },
+    "FB": { "origin": "generated" },
+    "VOUT": { "origin": "generated" },
+    "GND": { "origin": "generated", "spice_ground": true },
+    "VCC": { "origin": "generated" },
+    "VEE": { "origin": "generated" }
+  },
+  "observations": {
+    "wires": [
+      { "id": "w_vin", "pins": ["U1.IN_PLUS"], "net_labels": ["VIN"] },
+      { "id": "w_fb", "pins": ["U1.IN_MINUS", "RG.1", "RF.2"], "net_labels": ["FB"] },
+      { "id": "w_vout", "pins": ["U1.OUT", "RF.1"], "net_labels": ["VOUT"] },
+      { "id": "w_gnd", "pins": ["RG.2"], "net_labels": ["GND"] },
+      { "id": "w_vcc", "pins": ["U1.V_PLUS"], "net_labels": ["VCC"] },
+      { "id": "w_vee", "pins": ["U1.V_MINUS"], "net_labels": ["VEE"] }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [],
+  "render_request": { "preset": "default", "backend": "auto", "crossing_compatibility": "standard" }
+}

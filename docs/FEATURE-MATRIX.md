@@ -23,7 +23,7 @@
 | §0/§3 Default输出与输入识图解耦 | 部分                   | 确定性resolver保持IEEE91/91a逻辑+GB/T其它，Reader不读取输出preset；真实混合图片仍待验证                                                             |
 | §2.3逐图元标准核验              | 部分                   | 严格执行未核验阻断；没有将category索引或模型confidence当verified；没有已审核几何库                                                                  |
 | §4三种交叉约定                  | 已实现核心             | dot_plain/dot_bridge/plain_bridge及unknown/mixed；裸X不猜测。真实图片观测精度与UI另验收                                                             |
-| §5八项供电显示策略              | 已实现策略、未完整呈现 | 供电/VREF/OC/OD默认分离；当前renderer拒绝IC/power_terminals，不能宣称74HC00或ADC出图通过                                                            |
+| §5八项供电显示策略              | 已实现策略、未完整呈现 | 供电、VREF、OC/OD 策略分离；两套运放夹具验证供电脚显示策略不改网络。现有渲染器仍拒绝带供电端子的 IC，未验证运放、74HC00 或 ADC 出图                 |
 | §6 IR唯一中枢/版本/证据         | 部分                   | 延用原v1 schema，新增兼容扩展API；输出请求修订不改电气/观测/read_status；工作台确认入口已接线，模型工具不提供确认；本地命令回归通过，真实页面待验收 |
 | §7Reader模型/effort/隐私        | 部分                   | Host只用DSH catalog，不接受endpoint/credential；本轮未发送图片或调用真实视觉模型                                                                    |
 | §8双后端机械执行                | 部分                   | executor 只接受内部注入 runner，拒绝无授权执行并校验源码/产物边界、版本与双摘要；普通 render 仍不执行，report 明确 `source_execution=not-executed`  |
