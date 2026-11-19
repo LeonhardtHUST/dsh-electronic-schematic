@@ -54,6 +54,12 @@ CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texliv
 
 此证据来自本地合成 IR 和内置 SVG 结构，不是实际图片识别、浏览器图面验收或独立几何回读。真实混合图识读及重绘闭环仍未验证，T03 保持 `BLOCKED`。
 
+## P0-1 供电单元映射校验
+
+`vp exec node --test tests/core/power-unit-validation.test.js` 验证 `power_unit_connections` 存在时必须是对象：端子名不可为空白，网值只能是 `null` 或已声明的非空白网名。无效条目不会参与连通性核对，也不会覆盖合法内联映射；单端子的 `null` 仍表示未知。测试同时覆盖 IR 校验、迁移、元件表、SVG、网表及仿真准备的拒绝路径。
+
+新增规则仅用于开放扩展 `power_unit_connections`；保留 `terminals`、`power_terminals` 的原有 v1 语义与诊断，未修改规范或推断任何接线。共享供电的真实渲染与宿主验收状态不变。
+
 ## T08 供电映射检查
 
 `vp exec node --test tests/core/policies.test.js` 验证工程图和 SPICE 上下文的供电检查：同一脚在内联表与供电单元表中指向不同网络时报告冲突，任一表中的空接或未声明网络不会被另一表覆盖。检查不改 IR；允许两张表分别提供不同的供电脚。数字教材与显式理想模型的既有适用范围不变，不代表新增仿真模型。

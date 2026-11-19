@@ -27,7 +27,7 @@
 
 - P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。Plugin Manager 当前列出已启用的 active Fiber，但未确认它加载的是本次构建；当前包的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：794/794；`vp check` 无错误或告警；`vp run verify:client` 通过；Client 包含手动执行回执下载，尚未装载验证。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：814/814；`vp check` 无错误或告警；`vp run verify:client` 通过；Client 包含手动执行回执下载，尚未装载验证。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
@@ -62,7 +62,7 @@
 
 - 本地回归 675/675，RLC 专项 14/14，独立复核 67/67；Client 构建与注册及交付 manifest 的 46 个源条目通过。两种机械源码已生成显式参考地图例；未执行，仍须从各自的实际产物独立回读。
 - 验收仍为 6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`。整体 DoD 未达到，保留原目标。用户已确认将累计续跑上限从 60 轮调至 80 轮；第 80 轮是下一证据检查点，不等同于验收完成。
-- [第 66 轮候选包](docs/ENVIRONMENT.md#第-66-轮包含候选逻辑门预览的归档)包含工作台回执下载和第 65 轮逻辑门预览，尚未安装。优先按[宿主验收规程](docs/HOST-ACCEPTANCE.md)在获授权的锁定 DSH 中验证候选包安装、加载身份、命令、工作台与卸载；配置受信 runner 并逐次授权后，按[真实 RLC 采集规程](docs/RENDER-EXECUTION.md#真实-rlc-证据采集)验证单后端，再验证第二后端。真实读图、Token、ngspice、原生角色、标准图元核验及 P2 范围仍保留。
+- [第 66 轮候选包](docs/ENVIRONMENT.md#第-66-轮包含候选逻辑门预览的归档)尚未安装，不含第 71 轮供电单元映射校验，安装验收前须重建。优先按[宿主验收规程](docs/HOST-ACCEPTANCE.md)在获授权的锁定 DSH 中验证候选包安装、加载身份、命令、工作台与卸载；配置受信 runner 并逐次授权后，按[真实 RLC 采集规程](docs/RENDER-EXECUTION.md#真实-rlc-证据采集)验证单后端，再验证第二后端。真实读图、Token、ngspice、原生角色、标准图元核验及 P2 范围仍保留。
 
 ## 验收 type:goal
 

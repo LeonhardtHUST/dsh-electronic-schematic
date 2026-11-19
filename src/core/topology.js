@@ -87,16 +87,32 @@ export function validateTerminalNets(doc) {
     if (ids.has(c.id)) issues.push(`duplicate component id: ${c.id}`);
     ids.add(c.id);
     const merged = {};
-    for (const table of [
-      c.terminals ?? {},
-      c.power_terminals ?? {},
-      c.power_unit_connections ?? {},
-    ]) {
+    for (const field of ['terminals', 'power_terminals', 'power_unit_connections']) {
+      const extension = field === 'power_unit_connections';
+      if (extension && !has(c, field)) continue;
+      const table = extension ? c[field] : (c[field] ?? {});
+      if (extension && (table === null || typeof table !== 'object' || Array.isArray(table))) {
+        issues.push(`${c.id}.${field}: terminal mapping must be a JSON record`);
+        continue;
+      }
       for (const [pin, net] of Object.entries(table)) {
+        if (extension && !pin.trim()) {
+          issues.push(`${c.id}.${field}[${JSON.stringify(pin)}]: pin name must not be blank`);
+          continue;
+        }
+        if (extension && net !== null && (typeof net !== 'string' || !net.trim())) {
+          issues.push(`${c.id}.${field}.${pin}: net must be null or a nonblank string`);
+          continue;
+        }
+        if (extension && net !== null && !has(nets, net)) {
+          issues.push(`${c.id}.${field}.${pin}: undeclared net ${net}`);
+          continue;
+        }
         if (has(merged, pin) && merged[pin] !== net)
           issues.push(`${c.id}.${pin}: conflicting terminal assignments`);
         merged[pin] = net;
-        if (net !== null && !has(nets, net)) issues.push(`${c.id}.${pin}: undeclared net ${net}`);
+        if (!extension && net !== null && !has(nets, net))
+          issues.push(`${c.id}.${pin}: undeclared net ${net}`);
         pinNets.set(`${c.id}.${pin}`, net);
       }
     }
