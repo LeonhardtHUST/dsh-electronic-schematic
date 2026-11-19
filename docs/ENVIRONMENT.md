@@ -76,9 +76,15 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 
 归档中的 Host 入口、patch、Client、回读校验器和供电策略共五个文件与本地构建或源码的摘要一致。打包工具重序列化了 `package.json` 并去掉 `scripts.prepare`；除此之外，解析后的 manifest 相同。Client 保持 44,779 字节，SHA-256 同上次。此次只检查了包内容，未安装、启用、重启或卸载。第 47 轮复查没有可用的已认证浏览器会话；不能用旧版 Fiber 状态证明此归档已加载。
 
+## 第 51 轮：包含 NAND 预览的候选归档
+
+从干净的 `ff20a38` 执行上面的构建和打包命令，产物为 `dsh-electronic-schematic-0.1.0.tgz`，**182,855 字节、96 个普通文件**，SHA-256 为 `97bd148b0af4984d4f534d010a7b8c53339c24dffcd7de9f37a14813f852ff00`。
+
+抽查的七个运行时文件与源码或本地构建字节一致，包括 Host 入口、patch、Client、渲染入口、NAND、回读证据与供电策略。`quad-nand.js` 的 SHA-256 为 `9d49a9178fb629545cd5349302bc2339df62f9c44ecba11e1d8737eaac75275b`。归档 manifest 除打包工具移除 `scripts.prepare` 外，与源码解析后的字段一致。归档保留了 manifest 明确纳入的规范树，其中含五个参考 Python 测试；仓库顶层开发测试与夹具、Git 元数据、依赖目录及 Python 缓存未打入。独立复核中，93 个文件与 `ff20a38` 的 Git blob 字节一致；`LICENSE` 仅有工作区换行差异，其余两项为本地生成的 Client 和打包重序列化的 manifest。归档未安装，未修改当前 DSH 配置。
+
 ## 渲染环境复查
 
-2026-11-19：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 无法连接 Docker Desktop 的 Linux engine 命名管道。未启动 Docker、未拉取镜像或安装 Schemdraw；客户端存在不能证明隔离执行环境可用。
+2026-11-19（第 51 轮复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
 
 ## 后续依赖与权限
 
