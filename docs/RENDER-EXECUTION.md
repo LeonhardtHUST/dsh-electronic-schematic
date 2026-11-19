@@ -12,6 +12,18 @@
 
 普通渲染可分别下载内置 SVG 预览和所选后端的源码。获授权的后端执行成功后，可分别下载 `schematic-rendered.svg`、`.pdf` 或 `.png` 中对应的一种，以及该次执行的 `.tex` 或 `.py` 源码。保留命令回执可核对两者的 SHA-256。工作台检查回执的格式、源码、Base64 和字节数；后端产物只供下载，不在面板内打开。下载不等于自动归档或连通性回读。
 
+## 离线核对执行回执
+
+保存同一次 `render_execute` 的 `data` 对象，不带外层命令协议，另存该次下载的源码及原始产物。在仓库根目录执行：
+
+```powershell
+vp exec node scripts/verify-render-receipt.mjs execution-data.json diagram.tex diagram.svg
+```
+
+[校验器](../scripts/verify-render-receipt.mjs)仅接受标为 `executed` 的执行回执数据；检查后端、格式、版本字段和长度约束，解码规范 Base64，并比较两份落盘文件的原始字节和 SHA-256。不去除源码 BOM，不规范化换行。回执须为不带 BOM 的 UTF-8 JSON，最多 18 MiB；源码和产物沿用 1,000,000 字节和 8 MiB 上限。退出码 `0` 表示匹配，`2` 表示不匹配（两者均输出 JSON），`1` 表示用法、文件或回执无效。
+
+`scope: supplied-receipt-bytes-only` 只证明给定字节与给定回执一致。自行构造的回执也可以匹配，不能凭 `matches: true` 证明授权、实际工具版本、产物格式或来源。脚本不提取连通性，不执行源码，不打开产物查看器，也不修改文件。应在受信证据目录中保存原始回执，不发布其中的会话数据。
+
 ## 产物回读比较
 
 [端子分组比较器](../src/core/connectivity-readback.js) 接收已校验的 IR 和独立提取的 `[{terminals: [[componentId, terminalId], ...], referenceGround: boolean}]`。每个端子只出现一次，比较忽略分组和端子顺序，也不依赖网络名称。输出列出缺失或多出的端子及分组；未决 IR 和无效分组不能通过。这里比较的是带稳定元件与端子编号的连接分组，不比较图形、元件值或没有端子的普通网络，也不认证回读来源。
