@@ -48,6 +48,14 @@ import {
 
 const OFF_ACTIONS = new Set(['status', 'settings', 'save_settings', 'deactivate']);
 const SIMULATION_OPTIONS = ['analysis', 'step', 'stop', 'sweep', 'points', 'start'];
+
+function effectiveImageLimit(configured, requested) {
+  const hostCap = Number.isSafeInteger(configured) && configured > 0 ? configured : 4;
+  if (requested === undefined) return hostCap;
+  if (!Number.isSafeInteger(requested) || requested < 1)
+    throw new ProtocolError('INVALID_REQUEST', 'maxImages must be a positive integer');
+  return Math.min(hostCap, requested);
+}
 const simulationDenied = () =>
   new ProtocolError(
     'SIMULATION_AUTH_REQUIRED',
@@ -549,8 +557,15 @@ export function createOperations(runtime) {
         signal: env.signal,
         attachments: env.attachments,
         routing,
-        maxImages: Number.isInteger(options.maxImages) ? options.maxImages : config.maxImages,
+        maxImages: effectiveImageLimit(config.maxImages, options.maxImages),
         job,
+        assertReaderAllowed: () => {
+          const current = readConfig();
+          if (!activationState(current, active, agent).enabled)
+            throw new ProtocolError('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
+          if (routingConfig(current).subagents?.roles?.reader?.enabled === false)
+            throw new ProtocolError('READER_UNAVAILABLE', 'Reader role is disabled');
+        },
       });
     },
 
@@ -575,7 +590,7 @@ export function createOperations(runtime) {
         signal: env.signal,
         attachments: env.attachments,
         routing,
-        maxImages: Number.isInteger(options.maxImages) ? options.maxImages : config.maxImages,
+        maxImages: effectiveImageLimit(config.maxImages, options.maxImages),
         job,
         role: roleName,
         assertRoleAllowed: () => {

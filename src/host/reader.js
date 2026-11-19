@@ -60,7 +60,7 @@ function imageRef(value) {
   return { type: 'image', attachment: { ...attachment } };
 }
 
-async function admitEncodedImages(ctx, images) {
+async function admitEncodedImages(ctx, images, signal) {
   if (images.length === 0) return [];
   if (typeof ctx.attachments?.admitPromptContent !== 'function') {
     throw new ProtocolError('INVALID_REQUEST', 'encoded images require the attachment service');
@@ -69,14 +69,25 @@ async function admitEncodedImages(ctx, images) {
   try {
     admitted = await ctx.attachments.admitPromptContent(images);
   } catch (error) {
+    signal?.throwIfAborted?.();
+    if (error?.name === 'AbortError') throw error;
     throw new ProtocolError(
       'INVALID_REQUEST',
-      `image admission failed: ${error?.message ?? 'unknown error'}`,
+      'the host attachment service refused the image batch',
     );
   }
-  return admitted
-    .filter((part) => part?.type === 'image')
-    .map((part) => ({ type: 'image', attachment: { ...part.attachment } }));
+  signal?.throwIfAborted?.();
+  const invalid = () =>
+    new ProtocolError(
+      'INVALID_REQUEST',
+      'the host attachment service returned an invalid image batch',
+    );
+  if (!Array.isArray(admitted) || admitted.length !== images.length) throw invalid();
+  return Array.from(admitted, (part) => {
+    const ref = part?.type === 'image' && isRecord(part.attachment) ? imageRef(part) : null;
+    if (!ref) throw invalid();
+    return ref;
+  });
 }
 
 /**
@@ -109,17 +120,18 @@ export async function collectImages(ctx, attachments, options, maxImages, signal
       });
     }
   }
-  if (encoded.length > 0) refs.push(...(await admitEncodedImages(ctx, encoded)));
-  const configured = Number.isInteger(maxImages) && maxImages > 0 ? maxImages : 4;
-  const serviceLimit = Number.isInteger(ctx.attachments?.imageLimits?.maxImagesPerMessage)
-    ? ctx.attachments.imageLimits.maxImagesPerMessage
-    : configured;
-  const limit = Math.max(1, Math.min(configured, serviceLimit));
-  if (refs.length === 0)
+  const configured = Number.isSafeInteger(maxImages) && maxImages > 0 ? maxImages : 4;
+  const hostLimit = ctx.attachments?.imageLimits?.maxImagesPerMessage;
+  const limit =
+    Number.isSafeInteger(hostLimit) && hostLimit >= 0
+      ? Math.min(configured, hostLimit)
+      : configured;
+  const count = refs.length + encoded.length;
+  if (count === 0)
     throw new ProtocolError('IMAGE_REQUIRED', 'Reader requires at least one image attachment');
-  if (refs.length > limit)
+  if (count > limit)
     throw new ProtocolError('INVALID_REQUEST', `Reader accepts at most ${limit} images`);
-  return refs.slice(0, limit);
+  return [...refs, ...(await admitEncodedImages(ctx, encoded, signal))];
 }
 
 function downgradeStatus(ir) {
@@ -155,7 +167,7 @@ export function authorizeChildRoute(agent, route, parent) {
  * Run one Reader job.
  * @param {object} ctx Host context.
  * @param {object} request normalized protocol request.
- * @param {{ agent: object, signal?: AbortSignal, attachments?: unknown[], routing: object, maxImages?: number, job: object }} env
+ * @param {{ agent: object, signal?: AbortSignal, attachments?: unknown[], routing: object, maxImages?: number, job: object, assertReaderAllowed?: () => void }} env
  */
 export async function runReader(ctx, request, env) {
   const { agent, signal, routing, job } = env;
@@ -166,11 +178,19 @@ export async function runReader(ctx, request, env) {
 
   const initialSelection = currentSelection(agent);
   const catalog = await loadCatalog(ctx, { signal });
+  signal?.throwIfAborted?.();
+  env.assertReaderAllowed?.();
   assertSelectionUnchanged(agent, initialSelection, 'READER_ROUTE_CHANGED');
   const main = initialSelection ?? catalog.main;
   if (!main)
     throw new ProtocolError('CATALOG_UNAVAILABLE', 'no current model selection is available');
   const route = resolveReader(routing, { main, catalog: catalog.models });
+  if (!route.image_capable)
+    throw new ProtocolError(
+      'ROUTE_ERROR',
+      'the selected Reader model does not advertise image input',
+    );
+  authorizeChildRoute(agent, route, main);
 
   const goal = String(request.prompt ?? request.options?.goal ?? 'read the schematic').trim();
   const images = await collectImages(ctx, env.attachments, request.options, env.maxImages, signal);
@@ -196,6 +216,7 @@ export async function runReader(ctx, request, env) {
   const presetId =
     typeof role?.preset_id === 'string' && role.preset_id.length > 0 ? role.preset_id : null;
   signal?.throwIfAborted?.();
+  env.assertReaderAllowed?.();
   assertSelectionUnchanged(agent, initialSelection, 'READER_ROUTE_CHANGED');
   // Policy may also have changed while the attachment service was pending.
   const authorization = authorizeChildRoute(agent, route, main);
