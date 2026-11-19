@@ -38,6 +38,10 @@
 | T17中途配置切换    | PASS            | startJob会克隆config；render/netlist/reader/role/execute返回job id/start/configHash receipt；Host 回归覆盖已派发旧作业保持 route/configHash、新作业读取新设置，以及 catalog/admission await 中途变更拒绝派发 | 证据为本地 Host 模拟 catalog/attachment/spawn（tests/host/host.test.js:688-830），尚未替代真实 DSH 模型/网络 E2E |
 | T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；注入 runner 的模拟回执（源码/产物摘要、版本、大小）与无 runner `SANDBOX_DENIED` 拒绝路径通过                                                                               | 无真实 CircuiTikZ/Schemdraw 执行、SVG 回读、后端版本和最终端子网络比对                                           |
 
+## T01/T18 绘图执行授权
+
+`vp exec node --test tests/host/host.test.js tests/render/executor.test.js` 验证相同设置的源码预览与执行输入一致，执行须由内部 runner 和逐次授权共同放行，取消或停用时不派发。授权与回执源码摘要一致。模型工具不提供执行动作；默认安装仍拒绝执行。测试使用模拟产物，不证明真实 DSH 授权界面、隔离、SVG 或连通性回读。
+
 ## T01/T18 Schemdraw 源码模板
 
 `vp exec node --test tests/render/render.test.js tests/render/rlc-golden.test.js` 核对 Schemdraw 模板固定指定 SVG 画布、`diagram.svg` 和 `show=False`，同时保留 RLC 金标准的端子标注。参数依据 [Schemdraw 0.23 Drawing API](https://schemdraw.readthedocs.io/en/stable/classes/drawing.html#schemdraw.Drawing)。这是源码层校验；未调用 Schemdraw，未取得该后端的 SVG 或连通性回读。T01/T18 保持 `BLOCKED`。

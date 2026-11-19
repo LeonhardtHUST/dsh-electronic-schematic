@@ -356,6 +356,12 @@ export function createWorkbench({ React, commands }) {
       );
     };
 
+    const renderSelection = () =>
+      buildRenderOptions({
+        preset: settings.preset,
+        backend: settings.backend,
+        powerPresentation: powerPresentation(),
+      });
     const handlers = {
       validate: () => runWithIr('validate', { includePreset: true, includePower: true }),
       report: () => runWithIr('report'),
@@ -363,19 +369,8 @@ export function createWorkbench({ React, commands }) {
       erc: () => runWithIr('erc', { context: 'engineering_schematic' }),
       simulate: () => runWithIr('simulate', { analysis: 'op' }),
       netlist: () => runWithIr('netlist'),
-      render_execute: () =>
-        runWithIr('render_execute', {
-          backend: settings.backend === 'auto' ? 'schemdraw' : settings.backend,
-        }),
-      render: () =>
-        runWithIr(
-          'render',
-          buildRenderOptions({
-            preset: settings.preset,
-            backend: settings.backend,
-            powerPresentation: powerPresentation(),
-          }),
-        ),
+      render_execute: () => runWithIr('render_execute', renderSelection()),
+      render: () => runWithIr('render', renderSelection()),
       preset: () =>
         void run('preset', {
           action: 'preset',

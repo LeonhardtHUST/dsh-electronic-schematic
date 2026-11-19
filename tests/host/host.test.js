@@ -1,6 +1,7 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply } from '../../src/host/plugin.js';
+import { createOperations } from '../../src/host/operations.js';
 import { clearCatalogCache } from '../../src/host/catalog.js';
 import { readSpec } from '../../src/core/data.js';
 import { stringifyEnvelope } from '../../src/host/protocol.js';
@@ -235,6 +236,30 @@ function promptText(registrations, agent = makeAgent()) {
 
 function envelope(response) {
   return JSON.parse(response.text);
+}
+
+const RENDER_ARTIFACT = Object.freeze({
+  format: 'svg',
+  artifact: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-stub="runner"/>', 'utf8'),
+  version: 'fixture-runner/1.0',
+});
+
+/** A fixture runner that records invocation and returns a fixed artifact. */
+function runnerStub(calls) {
+  return async (request) => {
+    calls.push(request);
+    return RENDER_ARTIFACT;
+  };
+}
+
+/** Build one operation facade with optional trusted render wiring. */
+function makeRenderOperations({ config = {}, renderRunner, authorizeRender } = {}) {
+  const state = { config };
+  const { ctx } = makeContext();
+  const runtime = { ctx, readConfig: () => state.config, active: new Set() };
+  if (renderRunner !== undefined) runtime.renderRunner = renderRunner;
+  if (authorizeRender !== undefined) runtime.authorizeRender = authorizeRender;
+  return { operations: createOperations(runtime), ctx, state };
 }
 
 beforeEach(() => clearCatalogCache());
@@ -534,14 +559,19 @@ test('render_execute fails closed without a trusted runner and leaves source gen
   assert.equal(denied.ok, false);
   assert.equal(denied.error.code, 'SANDBOX_DENIED');
   assert.equal(denied.data, undefined);
+  assert.equal('source' in denied, false);
+  assert.equal('report' in denied, false);
   assert.deepEqual(
     JSON.parse((await invokeCommand(command(registrations), request, { agent })).text),
     denied,
   );
-  assert.deepEqual(
-    await tool(registrations, 'schematic').definition.execute(request, { agent }),
-    denied,
-  );
+  const modelTool = tool(registrations, 'schematic');
+  const publishedActions = modelTool.definition.parameters.properties.action.enum;
+  assert.equal(publishedActions.includes('render_execute'), false);
+  assert.equal(publishedActions.includes('simulate_execute'), false);
+  const modelResult = await modelTool.definition.execute(request, { agent });
+  assert.equal(modelResult.ok, false);
+  assert.equal(modelResult.error.code, 'UNKNOWN_ACTION');
 
   for (const key of ['runner', 'source', 'command', 'cwd', 'env']) {
     const invalid = await operations.operate(
@@ -555,6 +585,240 @@ test('render_execute fails closed without a trusted runner and leaves source gen
   assert.equal(preview.data.format, 'py');
   assert.equal(preview.data.report.source_execution, 'not-executed');
 });
+
+test(
+  'render_execute requires both a trusted runner and a render authorizer',
+  { timeout: 5000 },
+  async () => {
+    const runnerCalls = [];
+    const runtimes = [
+      {},
+      { renderRunner: runnerStub(runnerCalls) },
+      { authorizeRender: async () => true },
+    ];
+    for (const [index, runtime] of runtimes.entries()) {
+      const { ctx } = makeContext();
+      const operations = createOperations({
+        ctx,
+        readConfig: () => ({}),
+        active: new Set(),
+        ...runtime,
+      });
+      const result = await operations.operate(
+        { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
+        { agent: makeAgent() },
+      );
+      assert.equal(result.ok, false, `runtime ${index}`);
+      assert.equal(result.error.code, 'SANDBOX_DENIED', `runtime ${index}`);
+    }
+    // The runner is never invoked when the authorizer is absent.
+    assert.equal(runnerCalls.length, 0);
+  },
+);
+
+test(
+  'render_execute rejects an invalid timeout before any authorization',
+  { timeout: 5000 },
+  async () => {
+    const authorizerCalls = [];
+    const runnerCalls = [];
+    const { operations } = makeRenderOperations({
+      authorizeRender: async () => {
+        authorizerCalls.push(true);
+        return true;
+      },
+      renderRunner: runnerStub(runnerCalls),
+    });
+    for (const timeoutMs of [5, 99, 120001]) {
+      const result = await operations.operate(
+        { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', timeoutMs } },
+        { agent: makeAgent() },
+      );
+      assert.equal(result.ok, false, String(timeoutMs));
+      assert.equal(result.error.code, 'RENDER_EXECUTION_INVALID', String(timeoutMs));
+    }
+    assert.equal(authorizerCalls.length, 0);
+    assert.equal(runnerCalls.length, 0);
+  },
+);
+
+test('render_execute only accepts a strict true authorization', { timeout: 5000 }, async () => {
+  const runnerCalls = [];
+  for (const allowed of [undefined, false, 0, 1, 'true', { allowed: true }]) {
+    const { operations } = makeRenderOperations({
+      authorizeRender: async () => allowed,
+      renderRunner: runnerStub(runnerCalls),
+    });
+    const result = await operations.operate(
+      { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
+      { agent: makeAgent() },
+    );
+    assert.equal(result.ok, false, String(allowed));
+    assert.equal(result.error.code, 'SANDBOX_DENIED', String(allowed));
+  }
+  assert.equal(runnerCalls.length, 0);
+
+  const { operations } = makeRenderOperations({
+    authorizeRender: async () => true,
+    renderRunner: runnerStub(runnerCalls),
+  });
+  const result = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
+    { agent: makeAgent() },
+  );
+  assert.equal(result.ok, true, result.error?.message);
+  assert.equal(result.data.source_execution, 'executed');
+  assert.equal(result.data.format, 'svg');
+  assert.equal(runnerCalls.length, 1);
+});
+
+test(
+  'render_execute authorizes with the generated source facts before running',
+  { timeout: 5000 },
+  async () => {
+    const authorizerCalls = [];
+    const runnerCalls = [];
+    const { operations } = makeRenderOperations({
+      authorizeRender: async (payload) => (authorizerCalls.push(payload), true),
+      renderRunner: runnerStub(runnerCalls),
+    });
+    const agent = makeAgent();
+    const controller = new AbortController();
+    const result = await operations.operate(
+      {
+        action: 'render_execute',
+        ir: clone(RC),
+        options: {
+          backend: 'schemdraw',
+          timeoutMs: 500,
+          preset: 'ieee-classic',
+          powerPresentation: { diagram_context: 'digital_logic' },
+        },
+      },
+      { agent, signal: controller.signal },
+    );
+    assert.equal(result.ok, true, result.error?.message);
+    assert.equal(authorizerCalls.length, 1);
+    assert.equal(runnerCalls.length, 1);
+    const payload = authorizerCalls[0];
+    assert.deepEqual(
+      Object.keys(payload).sort(),
+      [
+        'agent',
+        'backend',
+        'preset',
+        'signal',
+        'source_sha256',
+        'timeoutMs',
+        'topology_fingerprint',
+      ].sort(),
+    );
+    assert.equal(payload.agent, agent);
+    assert.equal(payload.signal, controller.signal);
+    assert.equal(payload.backend, 'schemdraw');
+    assert.equal(payload.preset, 'ieee-classic');
+    assert.equal(payload.timeoutMs, 500);
+    assert.match(payload.source_sha256, /^[a-f0-9]{64}$/);
+    assert.match(payload.topology_fingerprint, /^[a-f0-9]{64}$/);
+    assert.equal(result.data.source_sha256, payload.source_sha256);
+  },
+);
+
+test(
+  'render and render_execute share one generated source for the same options',
+  { timeout: 5000 },
+  async () => {
+    const runnerCalls = [];
+    const { operations } = makeRenderOperations({
+      authorizeRender: async () => true,
+      renderRunner: runnerStub(runnerCalls),
+    });
+    const agent = makeAgent();
+    const options = {
+      backend: 'circuitikz',
+      preset: 'ieee-classic',
+      powerPresentation: { diagram_context: 'digital_logic' },
+    };
+    const preview = await operations.operate(
+      { action: 'render', ir: clone(RC), options },
+      { agent },
+    );
+    assert.equal(preview.ok, true, preview.error?.message);
+    assert.equal(preview.data.format, 'tex');
+    assert.match(preview.data.source, /american resistors/);
+
+    const executed = await operations.operate(
+      { action: 'render_execute', ir: clone(RC), options: { ...options, timeoutMs: 2000 } },
+      { agent },
+    );
+    assert.equal(executed.ok, true, executed.error?.message);
+    assert.equal(executed.data.source, preview.data.source);
+    assert.equal(executed.data.source_format, preview.data.format);
+    assert.equal(runnerCalls[0].source, preview.data.source);
+    assert.equal(executed.data.report.source_execution, 'executed');
+  },
+);
+
+test(
+  'render_execute does not run the renderer when authorization is cancelled',
+  { timeout: 5000 },
+  async () => {
+    const gate = deferred();
+    const requested = deferred();
+    const runnerCalls = [];
+    const controller = new AbortController();
+    const { operations } = makeRenderOperations({
+      authorizeRender: async () => {
+        requested.resolve();
+        return gate.promise;
+      },
+      renderRunner: runnerStub(runnerCalls),
+    });
+
+    const pending = operations.operate(
+      { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
+      { agent: makeAgent(), signal: controller.signal },
+    );
+    await requested.promise;
+    controller.abort();
+    gate.resolve(true);
+
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'RENDER_EXECUTION_ABORTED');
+    assert.equal(runnerCalls.length, 0);
+  },
+);
+
+test(
+  'render_execute does not run the renderer when disabled during authorization',
+  { timeout: 5000 },
+  async () => {
+    const gate = deferred();
+    const requested = deferred();
+    const runnerCalls = [];
+    const { operations, state } = makeRenderOperations({
+      authorizeRender: async () => {
+        requested.resolve();
+        return gate.promise;
+      },
+      renderRunner: runnerStub(runnerCalls),
+    });
+
+    const pending = operations.operate(
+      { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
+      { agent: makeAgent() },
+    );
+    await requested.promise;
+    state.config = { activation: 'off' };
+    gate.resolve(true);
+
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'SCHEMATIC_DISABLED');
+    assert.equal(runnerCalls.length, 0);
+  },
+);
 
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
   const ir = clone(AMBIGUOUS);

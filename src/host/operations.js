@@ -5,6 +5,7 @@
  * all call `operate`. Client-supplied catalogs and main routes are ignored: the
  * live DSH services are the only source of model facts.
  */
+import { createHash } from 'node:crypto';
 import { readSpec, validateRoutingConfig } from '../core/data.js';
 import { analyzeIR } from '../core/topology.js';
 import {
@@ -28,7 +29,7 @@ import {
   publicCatalog,
 } from './catalog.js';
 import { renderSchematic, rendererAvailable } from './render.js';
-import { executeGeneratedSource } from '../render/executor.js';
+import { executeGeneratedSource, validateExecutionOptions } from '../render/executor.js';
 import { runReader } from './reader.js';
 import { requireEnabledRole, runRole } from './roles.js';
 import { ProtocolError, ACTIONS, ok, fail, requireRequest, actionOptions } from './protocol.js';
@@ -151,13 +152,30 @@ function normalizePowerPresentation(value, defaultContext) {
   };
 }
 
+const RENDER_OPTIONS = ['preset', 'backend', 'powerPresentation'];
+
+function renderOptions(ir, options, config) {
+  return {
+    preset: options.preset ?? ir.render_request?.preset ?? config.preset ?? 'default',
+    backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
+    powerPresentation: normalizePowerPresentation(options.powerPresentation, config.diagramContext),
+  };
+}
+
 /**
- * Build the operation facade.
- * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function, simulationRunner?: Function, authorizeSimulation?: Function }} runtime
+ * Build the operation facade. Execution and authorization callbacks are supplied by trusted Host wiring only.
+ * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function, authorizeRender?: Function, simulationRunner?: Function, authorizeSimulation?: Function }} runtime
  */
 export function createOperations(runtime) {
-  // Only trusted internal wiring may supply a runner; never read it from config or a request.
-  const { ctx, readConfig, active, renderRunner, simulationRunner, authorizeSimulation } = runtime;
+  const {
+    ctx,
+    readConfig,
+    active,
+    renderRunner,
+    authorizeRender,
+    simulationRunner,
+    authorizeSimulation,
+  } = runtime;
 
   const handlers = {
     async status(request, env) {
@@ -428,17 +446,9 @@ export function createOperations(runtime) {
 
     async render(request) {
       const ir = requireIr(request);
-      const options = actionOptions(request, ['preset', 'backend', 'powerPresentation']);
+      const options = actionOptions(request, RENDER_OPTIONS);
       const job = startJob(readConfig(), { action: 'render' });
-      const config = job.config;
-      const data = await renderSchematic(ir, {
-        preset: options.preset ?? ir.render_request?.preset ?? config.preset ?? 'default',
-        backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
-        powerPresentation: normalizePowerPresentation(
-          options.powerPresentation,
-          config.diagramContext,
-        ),
-      });
+      const data = await renderSchematic(ir, renderOptions(ir, options, job.config));
       return { ...data, job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash } };
     },
 
@@ -453,31 +463,65 @@ export function createOperations(runtime) {
 
     async render_execute(request, env) {
       const agent = requireAgent(env);
+      const { signal } = env;
       const ir = requireIr(request);
-      const options = actionOptions(request, ['backend', 'timeoutMs']);
+      const options = actionOptions(request, [...RENDER_OPTIONS, 'timeoutMs']);
       const job = startJob(readConfig(), { action: 'render_execute' });
-      if (options.backend !== 'circuitikz' && options.backend !== 'schemdraw')
+      const effective = renderOptions(ir, options, job.config);
+      if (effective.backend !== 'circuitikz' && effective.backend !== 'schemdraw')
         throw new ProtocolError(
           'INVALID_REQUEST',
-          'render_execute requires circuitikz or schemdraw backend',
+          'select circuitikz or schemdraw before requesting backend execution',
         );
-      validateIRLifecycle(ir);
-      const generated = await renderSchematic(ir, {
-        backend: options.backend,
-        preset: ir.render_request?.preset ?? job.config.preset ?? 'default',
+      const { backend, timeoutMs } = validateExecutionOptions({
+        backend: effective.backend,
+        timeoutMs: options.timeoutMs,
       });
-      if (typeof generated.source !== 'string')
+      const denied = () =>
+        new ProtocolError(
+          'SANDBOX_DENIED',
+          'backend execution requires a trusted runner and explicit authorization for this request',
+        );
+      if (typeof renderRunner !== 'function' || typeof authorizeRender !== 'function')
+        throw denied();
+      const checkDispatch = () => {
+        if (signal?.aborted)
+          throw new ProtocolError('RENDER_EXECUTION_ABORTED', 'rendering was canceled');
+        if (!activationState(readConfig(), active, agent).enabled)
+          throw new ProtocolError('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
+      };
+      checkDispatch();
+      const generated = await renderSchematic(ir, effective);
+      checkDispatch();
+      const source = generated.source;
+      if (typeof source !== 'string' || source.length === 0)
         throw new ProtocolError(
           'RENDER_EXECUTION_INVALID',
           'selected backend did not produce source',
         );
+      let authorized;
+      try {
+        authorized = await authorizeRender(
+          Object.freeze({
+            agent,
+            signal,
+            backend,
+            preset: generated.report.preset,
+            timeoutMs,
+            source_sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
+            topology_fingerprint: generated.report.topology_fingerprint,
+          }),
+        );
+      } catch (error) {
+        if (error?.name === 'AbortError' || error?.code === 'ABORT_ERR')
+          throw new ProtocolError('RENDER_EXECUTION_ABORTED', 'rendering was canceled');
+        // Missing or failed authorization is a refusal; do not return its diagnostics.
+      }
+      checkDispatch();
+      if (authorized !== true) throw denied();
       const result = await executeGeneratedSource(
-        {
-          backend: options.backend,
-          source: generated.source,
-          timeoutMs: options.timeoutMs,
-        },
-        { runner: renderRunner, signal: env.signal },
+        { backend, source, timeoutMs },
+        { runner: renderRunner, signal },
       );
       return {
         ...result,

@@ -22,7 +22,8 @@ const EMPTY_PARAMETERS = {
 };
 
 const HEAVY_ACTIONS = ACTIONS.filter(
-  (action) => !['status', 'activate', 'deactivate', 'simulate_execute'].includes(action),
+  (action) =>
+    !['status', 'activate', 'deactivate', 'simulate_execute', 'render_execute'].includes(action),
 );
 const HEAVY_PARAMETERS = {
   type: 'object',
@@ -143,7 +144,7 @@ export function registerTools(ctx, runtime) {
 
   const heavyTool = definition(
     'schematic',
-    'Run one schematic workbench action over an IR: validate, report, components_csv, erc, simulate (prepare only), preset, power, catalog, route, netlist, render, render_execute, confirm_crossing, examples, reader, role, settings. Returns a JSON envelope.',
+    'Run one schematic workbench action over an IR: validate, report, components_csv, erc, simulate (prepare only), preset, power, catalog, route, netlist, render, confirm_crossing, examples, reader, role, settings. Returns a JSON envelope.',
     HEAVY_PARAMETERS,
     async (args, exec) => {
       const current = state(exec.agent);

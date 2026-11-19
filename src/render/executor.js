@@ -168,7 +168,7 @@ export async function executeGeneratedSource(request, control = {}) {
     raw = await runner(
       Object.freeze({
         backend: normalized.backend,
-        source: request.source,
+        source,
         timeoutMs: normalized.timeoutMs,
         signal,
       }),
@@ -198,9 +198,9 @@ export async function executeGeneratedSource(request, control = {}) {
     backend: normalized.backend,
     format: output.format,
     version: output.version,
-    bytes: output.artifact.byteLength,
-    sha256: digest(output.artifact),
-    source_sha256: digest(Buffer.from(request.source, 'utf8')),
+    bytes: artifact.byteLength,
+    sha256: digest(artifact),
+    source_sha256: digest(Buffer.from(source, 'utf8')),
     artifact_base64: artifact.toString('base64'),
     source_execution: 'executed',
     source_bytes: sourceBytes,

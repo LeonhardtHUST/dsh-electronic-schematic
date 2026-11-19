@@ -65,13 +65,11 @@ export function requireRequest(value) {
   if (typeof action !== 'string' || !ACTIONS.includes(action)) {
     throw new ProtocolError('UNKNOWN_ACTION', `action must be one of: ${ACTIONS.join(', ')}`);
   }
-  if (
-    action === 'simulate_execute' &&
-    Object.keys(value).some((key) => !['action', 'ir', 'options'].includes(key))
-  ) {
+  const execution = action === 'simulate_execute' || action === 'render_execute';
+  if (execution && Object.keys(value).some((key) => !['action', 'ir', 'options'].includes(key))) {
     throw new ProtocolError(
       'INVALID_REQUEST',
-      'simulation execution accepts only an IR and analysis options',
+      'execution accepts only an IR and operation options',
     );
   }
   if (
@@ -86,7 +84,7 @@ export function requireRequest(value) {
   ) {
     throw new ProtocolError('INVALID_REQUEST', 'options must be a JSON object');
   }
-  if (action === 'simulate_execute') return { action, ir: value.ir, options: value.options ?? {} };
+  if (execution) return { action, ir: value.ir, options: value.options ?? {} };
   if (value.prompt !== undefined && typeof value.prompt !== 'string') {
     throw new ProtocolError('INVALID_REQUEST', 'prompt must be a string');
   }
