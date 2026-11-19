@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { Buffer } from 'node:buffer';
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,29 @@ export function main(args) {
   // not be normalized into a different byte sequence by replacement characters.
   const source = utf8.decode(readBounded(sourcePath, sourceLimitBytes, 'source'));
   const artifact = readBounded(artifactPath, artifactLimitBytes, 'artifact');
+  return compareBytes(ir, backend, source, artifact, evidencePath);
+}
+
+// Script-level reuse: bytes must be explicit bounded Buffers, never file paths.
+export function verifyReadbackBytes({ backend, source, artifact, evidencePath }) {
+  if (
+    !backends.includes(backend) ||
+    !Buffer.isBuffer(source) ||
+    !Buffer.isBuffer(artifact) ||
+    source.length < 1 ||
+    source.length > sourceLimitBytes ||
+    artifact.length < 1 ||
+    artifact.length > artifactLimitBytes
+  ) {
+    throw Object.assign(new Error('Invalid readback byte input'), {
+      code: 'READBACK_EVIDENCE_INVALID',
+    });
+  }
+  const ir = JSON.parse(utf8.decode(readBounded(FIXTURE, evidenceLimitBytes, 'RLC fixture')));
+  return compareBytes(ir, backend, utf8.decode(source), artifact, evidencePath);
+}
+
+function compareBytes(ir, backend, source, artifact, evidencePath) {
   const evidence = JSON.parse(
     utf8.decode(readBounded(evidencePath, evidenceLimitBytes, 'evidence')),
   );

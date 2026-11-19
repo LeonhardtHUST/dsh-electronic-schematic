@@ -9,10 +9,13 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { main as verifyRun } from './verify-rlc-run.mjs';
 
 const script = fileURLToPath(new URL('./verify-rlc-run.mjs', import.meta.url));
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -104,6 +107,45 @@ function run(f, args = [f.backend, ...f.paths]) {
   );
   return result;
 }
+
+// Count real opens of test files, not filesystem activity of the test runner.
+// Patching is synchronous and restored before yielding control.
+function traceOpens(paths, runCheck) {
+  const opened = [];
+  const openSync = fs.openSync;
+  fs.openSync = (file, ...args) => {
+    const name = paths.indexOf(file);
+    if (name !== -1) opened.push(name);
+    return openSync(file, ...args);
+  };
+  syncBuiltinESMExports();
+  try {
+    return { report: runCheck(), opened };
+  } finally {
+    fs.openSync = openSync;
+    syncBuiltinESMExports();
+  }
+}
+
+test('joint checker opens source and artifact only once and checks one byte snapshot', (t) => {
+  const f = fixture(t);
+  writeFileSync(f.paths[0], JSON.stringify(f.execution));
+  writeFileSync(f.paths[3], JSON.stringify(f.evidence));
+  const result = traceOpens(f.paths, () => verifyRun([f.backend, ...f.paths]));
+  assert.equal(result.report.matches, true);
+  assert.deepEqual(result.opened, [0, 1, 2, 3]);
+});
+
+test('execution mismatch short-circuits before opening a malformed readback', (t) => {
+  const f = fixture(t);
+  f.execution.sha256 = '0'.repeat(64);
+  writeFileSync(f.paths[0], JSON.stringify(f.execution));
+  writeFileSync(f.paths[3], 'not json');
+  const result = traceOpens(f.paths, () => verifyRun([f.backend, ...f.paths]));
+  assert.equal(result.report.matches, false);
+  assert.equal(result.report.reason, 'execution-bytes-mismatch');
+  assert.deepEqual(result.opened, [0, 1, 2]);
+});
 
 function report(result, backend, matches, reason) {
   assert.equal(result.status, matches ? 0 : 2, result.stderr);

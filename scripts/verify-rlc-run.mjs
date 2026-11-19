@@ -3,8 +3,8 @@ import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { executionPolicy } from '../src/render/executor.js';
-import { main as verifyReceipt } from './verify-render-receipt.mjs';
-import { main as verifyReadback } from './verify-rlc-readback.mjs';
+import { verifyReceiptFiles } from './verify-render-receipt.mjs';
+import { verifyReadbackBytes } from './verify-rlc-readback.mjs';
 
 const fail = () => {
   throw Object.assign(new Error('Invalid RLC run check input.'), { code: 'RLC_RUN_INVALID' });
@@ -27,9 +27,13 @@ export function main(args) {
     matches: reason === null,
     reason,
   });
-  let execution;
+  let execution, source, artifact;
   try {
-    execution = verifyReceipt([receiptPath, sourcePath, artifactPath]);
+    ({
+      report: execution,
+      source,
+      artifact,
+    } = verifyReceiptFiles([receiptPath, sourcePath, artifactPath]));
   } catch {
     fail();
   }
@@ -39,17 +43,13 @@ export function main(args) {
   if (execution.format !== 'svg') return report('format-not-svg');
   let readback;
   try {
-    readback = verifyReadback([backend, sourcePath, artifactPath, readbackPath]);
+    // Both checks consume the same read-once bytes, not an atomic filesystem snapshot.
+    readback = verifyReadbackBytes({ backend, source, artifact, evidencePath: readbackPath });
   } catch (error) {
     if (error?.code === 'READBACK_EVIDENCE_MISMATCH') return report('readback-mismatch');
     fail();
   }
   if (!readback.matches) return report('readback-mismatch');
-  if (
-    execution.source_sha256 !== readback.source_sha256 ||
-    execution.artifact_sha256 !== readback.artifact_sha256
-  )
-    return report('cross-check-digest-mismatch');
   return report(null);
 }
 

@@ -23,7 +23,7 @@ const hash = (value) =>
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** Only compares supplied bytes. It does not establish execution or provenance. */
-export function main(args) {
+export function verifyReceiptFiles(args) {
   if (
     !Array.isArray(args) ||
     args.length !== 3 ||
@@ -93,7 +93,7 @@ export function main(args) {
   }
   const source_sha256 = digest(source),
     artifact_sha256 = digest(artifact);
-  return {
+  const report = {
     schema_version: 'render-receipt-check/1.0',
     scope: 'supplied-receipt-bytes-only',
     backend: receipt.backend,
@@ -108,6 +108,11 @@ export function main(args) {
       source_sha256 === receipt.source_sha256 &&
       artifact_sha256 === receipt.sha256,
   };
+  return { report, source, artifact };
+}
+
+export function main(args) {
+  return verifyReceiptFiles(args).report;
 }
 
 function isDirectInvocation() {

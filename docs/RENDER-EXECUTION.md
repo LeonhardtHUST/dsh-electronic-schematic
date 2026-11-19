@@ -51,7 +51,7 @@ vp exec node scripts/verify-rlc-readback.mjs schemdraw diagram.py diagram.svg re
 vp exec node scripts/verify-rlc-run.mjs circuitikz execution-data.json schematic.tex schematic-rendered.svg readback.json
 ```
 
-该命令先核对执行回执和文件的字节，要求后端与参数一致、回执声明为 `svg`，再比对供给的端子分组及参考地。两步分别计算的源码和产物摘要也必须一致；这不是文件锁，核对时应使用不会同时被修改的证据目录。`0` 表示匹配，`2` 表示不匹配并在 JSON 中给出原因，`1` 表示用法、文件或回执无效。`scope: supplied-receipt-and-groups-only` 不证明文件真是 SVG、回执获授权或分组来自产物，也不替代图面检查与独立取证。
+该命令先核对执行回执和文件的字节，要求后端与参数一致、回执声明为 `svg`，再比对供给的端子分组及参考地。源码与产物各只读取一次，两项检查使用同一份已读入内存的字节；执行回执、后端或格式声明不匹配时，不读取回读记录。这不锁定文件，也不是跨文件的原子快照；核对时仍须使用不会同时被修改的证据目录。`0` 表示匹配，`2` 表示不匹配并在 JSON 中给出原因，`1` 表示用法、文件或回执无效。`scope: supplied-receipt-and-groups-only` 不证明文件真是 SVG、回执获授权或分组来自产物，也不替代图面检查与独立取证。
 
 ## 真实 RLC 证据采集
 
