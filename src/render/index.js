@@ -71,6 +71,59 @@ function symbolSvg(kind, system, y) {
     );
   throw new Error(`unsupported SVG symbol ${kind}`);
 }
+// Logical pins only: this is a generic preview, not a package pinout.
+const OPAMP_SIGNAL_PINS = ['IN_PLUS', 'IN_MINUS', 'OUT'];
+const OPAMP_POWER_PINS = ['V_PLUS', 'V_MINUS'];
+
+function opampSvg(row, y) {
+  const top = y - 45;
+  const bottom = y + 45;
+  const shown = row.power_presentation.display;
+  const caption = 'fill="#253447" stroke="none" font-size="13"';
+  const pin = (name, net, x1, y1, x2, y2, tx, ty, align) =>
+    `<g data-pin="${name}" data-net="${xml(net)}">${line(x1, y1, x2, y2)}<circle cx="${x1}" cy="${y1}" r="4" fill="white"/>${label(tx, ty, net, `${caption} text-anchor="${align}"`)}</g>`;
+  let content = `<g data-component="${xml(row.component.id)}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
+  content += `<path d="M290 ${top} V${bottom} L410 ${y} Z" fill="white"/>`;
+  content += label(304, y - 13, '+', caption) + label(304, y + 23, '−', caption);
+  content += pin('IN_PLUS', row.terminals.IN_PLUS, 200, y - 18, 290, y - 18, 190, y - 13, 'end');
+  content += pin('IN_MINUS', row.terminals.IN_MINUS, 200, y + 18, 290, y + 18, 190, y + 23, 'end');
+  content += pin('OUT', row.terminals.OUT, 500, y, 410, y, 510, y + 5, 'start');
+  if (shown.supply_pins === 'show') {
+    content += pin(
+      'V_PLUS',
+      row.power_terminals.V_PLUS,
+      330,
+      y - 63,
+      330,
+      y - 30,
+      330,
+      y - 73,
+      'middle',
+    );
+    content += pin(
+      'V_MINUS',
+      row.power_terminals.V_MINUS,
+      330,
+      y + 63,
+      330,
+      y + 30,
+      330,
+      y + 82,
+      'middle',
+    );
+  } else if (shown.hidden_power_annotation === 'show') {
+    content += label(
+      350,
+      y + 64,
+      'Supply pins hidden (connections retained in IR)',
+      `${caption} text-anchor="middle"`,
+    );
+  }
+  content += label(427, y - 38, row.component.id, `${caption} font-weight="700"`);
+  if (row.value) content += label(427, y - 20, row.value, caption);
+  return `${content}</g>`;
+}
+
 function crossingSvg(cross, index, y, preset, compatibility) {
   const x = 350,
     markY = y + index * 84;
@@ -100,8 +153,9 @@ function crossingSvg(cross, index, y, preset, compatibility) {
   return `<g aria-label="${xml(`${cross.id}: ${cross.resolution}`)}">${drawing}${label(24, markY - 4, `${cross.id}: ${cross.resolution}`, 'stroke="none"')}${label(24, markY + 17, `${cross.wire_a} / ${cross.wire_b}`, 'stroke="none" font-size="12"')}${label(420, markY + 5, glyph?.glyph ?? 'UNRESOLVED', 'stroke="none" font-size="12"')}</g>`;
 }
 function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
-  const rowStart = 166,
-    rowHeight = 118,
+  const hasOpamp = rows.some((row) => row.kind === 'opamp');
+  const rowStart = hasOpamp ? 206 : 166,
+    rowHeight = hasOpamp ? 168 : 118,
     crossStart = rowStart + rows.length * rowHeight + 45;
   const height = crossStart + crossings.length * 84 + 58;
   const title = `${ir.document_id} — ${preset}`;
@@ -128,6 +182,10 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
     );
   for (const [index, row] of rows.entries()) {
     const y = rowStart + index * rowHeight;
+    if (row.kind === 'opamp') {
+      content += opampSvg(row, y);
+      continue;
+    }
     content += `<g data-component="${xml(row.component.id)}" data-net-1="${xml(row.terminals['1'])}" data-net-2="${xml(row.terminals['2'])}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
     content += symbolSvg(row.kind, row.origin.system, y);
     content += `<circle cx="200" cy="${y}" r="4" fill="white"/><circle cx="500" cy="${y}" r="4" fill="white"/>`;
@@ -250,32 +308,47 @@ export function renderSchematic(ir, options = {}) {
     'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
   ];
   const rows = ir.components.map((component) => {
-    if (!SUPPORTED.has(component.type))
+    const opamp = component.type === 'analog.opamp' && backend === 'svg';
+    if (!opamp && !SUPPORTED.has(component.type))
       throw unsupported(
         `unsupported render component/model: ${component.id} type=${component.type}`,
       );
+    const signalPins = opamp ? OPAMP_SIGNAL_PINS : ['1', '2'];
+    const hasConnectedPins = (table, pins) =>
+      table &&
+      Object.keys(table).length === pins.length &&
+      pins.every((pin) => has(table, pin) && typeof table[pin] === 'string' && table[pin].trim());
+    if (!hasConnectedPins(component.terminals, signalPins))
+      throw unsupported(
+        `${component.id}: renderer requires exactly connected terminals ${signalPins.join(', ')}`,
+      );
+    if (opamp && !hasConnectedPins(component.power_terminals, OPAMP_POWER_PINS))
+      throw unsupported(
+        `${component.id}: renderer requires exactly connected supply terminals V_PLUS, V_MINUS`,
+      );
     if (
-      !has(component.terminals, '1') ||
-      !has(component.terminals, '2') ||
-      Object.keys(component.terminals).length !== 2 ||
-      component.terminals['1'] === null ||
-      component.terminals['2'] === null
-    )
-      throw unsupported(`${component.id}: renderer requires exactly connected terminals 1, 2`);
-    if (
-      Object.keys(component.power_terminals ?? {}).length ||
+      (!opamp && Object.keys(component.power_terminals ?? {}).length) ||
       Object.keys(component.power_unit_connections ?? {}).length ||
       Object.keys(component.model ?? {}).length
     )
       throw unsupported(`${component.id}: unsupported renderer power terminals or model`);
+    const requiredSupplyPins = component.required_supply_pins ?? [];
+    if (
+      opamp &&
+      ((component.device_class !== undefined &&
+        component.device_class !== 'independently_powered_ic') ||
+        !Array.isArray(requiredSupplyPins) ||
+        requiredSupplyPins.some((pin) => !OPAMP_POWER_PINS.includes(pin)))
+    )
+      throw unsupported(`${component.id}: unsupported op amp supply configuration`);
     text(component.id);
-    text(component.terminals['1']);
-    text(component.terminals['2']);
+    for (const net of Object.values(component.terminals)) text(net);
+    if (opamp) for (const net of Object.values(component.power_terminals)) text(net);
     const origin =
-      component.type === 'energy.dc_current_source'
+      opamp || component.type === 'energy.dc_current_source'
         ? {
             element: component.type,
-            system: 'GB/T',
+            system: opamp ? null : 'GB/T',
             standard: null,
             style: 'generic-unregistered',
             audit: 'not-registered',
@@ -292,23 +365,41 @@ export function renderSchematic(ir, options = {}) {
       ...powerPresentation,
       device_class:
         component.device_class ??
-        (component.type.startsWith('passive.') ? 'passive' : 'supply_isolation_special'),
-      device_kind: component.device_kind ?? null,
+        (opamp
+          ? 'independently_powered_ic'
+          : component.type.startsWith('passive.')
+            ? 'passive'
+            : 'supply_isolation_special'),
+      device_kind: component.device_kind ?? (opamp ? 'opamp' : null),
     });
+    if (
+      opamp &&
+      power_presentation.diagram_context === 'engineering_schematic' &&
+      power_presentation.display.supply_pins === 'hide'
+    )
+      throw unsupported(
+        `${component.id}: cannot hide supply pins in an engineering schematic without a separate power unit`,
+      );
     return {
       component,
       terminals: { ...component.terminals },
-      kind: SUPPORTED.get(component.type),
+      ...(opamp ? { power_terminals: { ...component.power_terminals } } : {}),
+      kind: opamp ? 'opamp' : SUPPORTED.get(component.type),
       origin,
       power_presentation,
       value: text(component.value ?? component.spice_value ?? ''),
     };
   });
-  for (const row of rows)
+  for (const row of rows) {
+    if (row.kind === 'opamp')
+      warnings.push(
+        `${row.component.id}: generic op amp preview; no standards mapping or compliance claim.`,
+      );
     if (row.component.type === 'energy.dc_current_source')
       warnings.push(
         `${row.component.id}: generic-unregistered current-source glyph; no standards mapping or compliance claim.`,
       );
+  }
   if (uncertain)
     warnings.push(
       'UNRESOLVED connectivity or observations: this is a provisional semantic view, not a verified electrical netlist.',
@@ -336,6 +427,7 @@ export function renderSchematic(ir, options = {}) {
       id: row.component.id,
       type: row.component.type,
       terminals: row.terminals,
+      ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
       symbol_origin: row.origin,
       power_presentation: row.power_presentation,
     })),

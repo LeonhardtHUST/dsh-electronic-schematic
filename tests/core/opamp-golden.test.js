@@ -50,6 +50,23 @@ const circuits = {
   },
 };
 
+function visiblePins(svg) {
+  const pins = new Map();
+  for (const match of svg.matchAll(
+    /<g data-pin="([^"]+)" data-net="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g,
+  )) {
+    assert.ok(!pins.has(match[1]), `duplicate visible pin ${match[1]}`);
+    pins.set(match[1], { net: match[2], body: match[3] });
+  }
+  return pins;
+}
+function assertPin(pins, pin, net) {
+  assert.ok(pins.has(pin), `visible ${pin} group missing`);
+  assert.equal(pins.get(pin).net, net);
+  assert.match(pins.get(pin).body, /<line\b/);
+  assert.match(pins.get(pin).body, new RegExp(`<text\\b[^>]*>${net}</text>`));
+}
+
 for (const [name, expected] of Object.entries(circuits)) {
   const groups = () =>
     Object.entries(expected).map(([net, terminals]) => ({
@@ -86,7 +103,7 @@ for (const [name, expected] of Object.entries(circuits)) {
     const hash = hashIR(ir);
     const fingerprint = topologyFingerprint(ir);
     const context = {
-      diagram_context: 'engineering_schematic',
+      diagram_context: 'analog_analysis',
       device_class: 'independently_powered_ic',
     };
     for (const supply_pins of ['show', 'hide']) {
@@ -100,16 +117,128 @@ for (const [name, expected] of Object.entries(circuits)) {
     assert.deepEqual(ir, original);
     // Hiding the view cannot substitute for the negative rail connection.
     ir.components.find(({ id }) => id === 'U1').power_terminals.V_MINUS = null;
-    assert.match(checkPowerIntegrity(ir, context).join('\n'), /unresolved supply terminal V_MINUS/);
+    assert.match(
+      checkPowerIntegrity(ir, { diagram_context: 'engineering_schematic' }).join('\n'),
+      /unresolved supply terminal V_MINUS/,
+    );
   });
+
+  test(`T02 ${name} SVG draws actual signal polarity and supply terminals without altering connectivity`, () => {
+    const ir = load(name),
+      original = structuredClone(ir);
+    const fingerprint = topologyFingerprint(ir);
+    for (const supply_pins of ['show', 'hide']) {
+      const result = renderSchematic(ir, {
+        preset: 'default',
+        backend: 'svg',
+        powerPresentation: {
+          diagram_context: 'analog_analysis',
+          user_settings: { supply_pins, hidden_power_annotation: 'show' },
+        },
+      });
+      assert.equal(result.format, 'svg');
+      const pins = visiblePins(result.svg);
+      assertPin(pins, 'IN_PLUS', name === 'inverting' ? 'GND' : 'VIN');
+      assertPin(pins, 'IN_MINUS', 'FB');
+      assertPin(pins, 'OUT', 'VOUT');
+      if (supply_pins === 'show') {
+        assertPin(pins, 'V_PLUS', 'VCC');
+        assertPin(pins, 'V_MINUS', 'VEE');
+        assert.doesNotMatch(result.svg, />Supply pins hidden/);
+      } else {
+        assert.equal(pins.has('V_PLUS'), false);
+        assert.equal(pins.has('V_MINUS'), false);
+        assert.match(result.svg, />Supply pins hidden[^<]*</);
+      }
+      const component = result.report.components.find(({ id }) => id === 'U1');
+      assert.deepEqual(component.terminals, original.components[0].terminals);
+      assert.deepEqual(component.power_terminals, { V_PLUS: 'VCC', V_MINUS: 'VEE' });
+      assert.equal(result.report.claim_strict_compliance, false);
+      assert.equal(result.report.requires_standards_audit, true);
+      assert.ok(
+        result.warnings.some((warning) => /unverified|candidate|audit|未核验/i.test(warning)),
+      );
+      assert.equal(topologyFingerprint(ir), fingerprint);
+      assert.deepEqual(ir, original);
+    }
+  });
+
+  test(`T02 ${name} other non-strict presets still disclose generic unverified SVG`, () => {
+    for (const preset of ['custom', 'ieee-classic', 'legacy-textbook']) {
+      const result = renderSchematic(load(name), { backend: 'svg', preset });
+      assertPin(visiblePins(result.svg), 'IN_PLUS', name === 'inverting' ? 'GND' : 'VIN');
+      assert.equal(result.report.claim_strict_compliance, false);
+      assert.equal(result.report.requires_standards_audit, true);
+      assert.ok(
+        result.warnings.some((warning) => /unverified|candidate|audit|未核验/i.test(warning)),
+      );
+    }
+  });
+
+  test(`T02 ${name} hidden annotation follows explicit display policy`, () => {
+    const result = renderSchematic(load(name), {
+      backend: 'svg',
+      preset: 'default',
+      powerPresentation: {
+        diagram_context: 'analog_analysis',
+        user_settings: { supply_pins: 'hide', hidden_power_annotation: 'hide' },
+      },
+    });
+    assert.doesNotMatch(result.svg, />Supply pins hidden/);
+    assert.equal(visiblePins(result.svg).has('V_PLUS'), false);
+    assert.equal(visiblePins(result.svg).has('V_MINUS'), false);
+  });
+
+  test(`T02 ${name} engineering drawing cannot hide supplies without a documented power unit`, () => {
+    assert.throws(
+      () =>
+        renderSchematic(load(name), {
+          backend: 'svg',
+          preset: 'default',
+          powerPresentation: {
+            diagram_context: 'engineering_schematic',
+            user_settings: { supply_pins: 'hide' },
+          },
+        }),
+      { code: 'RENDER_UNSUPPORTED' },
+    );
+  });
+
+  for (const pin of ['IN_PLUS', 'IN_MINUS', 'OUT', 'V_PLUS', 'V_MINUS']) {
+    for (const failure of ['missing', 'disconnected']) {
+      test(`T02 ${name} refuses ${failure} ${pin} instead of inventing a connection`, () => {
+        const ir = load(name);
+        const table = pin.startsWith('V_')
+          ? ir.components[0].power_terminals
+          : ir.components[0].terminals;
+        if (failure === 'missing') delete table[pin];
+        else table[pin] = null;
+        // Remove the corresponding observation so the fixture tests required
+        // terminal handling rather than merely an unknown observed reference.
+        for (const wire of ir.observations.wires)
+          wire.pins = wire.pins.filter((ref) => ref !== `U1.${pin}`);
+        assert.throws(() => renderSchematic(ir, { backend: 'svg', preset: 'default' }));
+      });
+    }
+  }
+
+  for (const table of ['terminals', 'power_terminals']) {
+    test(`T02 ${name} refuses an extra logical pin in ${table}`, () => {
+      const ir = load(name);
+      ir.components[0][table].EXTRA = 'VCC';
+      assert.throws(() => renderSchematic(ir, { backend: 'svg', preset: 'default' }), {
+        code: 'RENDER_UNSUPPORTED',
+      });
+    });
+  }
 
   test(`T02 ${name} does not substitute an unsupported glyph or SPICE model`, () => {
     const ir = load(name);
     for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-      assert.throws(
-        () => renderSchematic(ir, { backend, preset: 'default' }),
-        /unsupported render component\/model: U1 type=analog\.opamp/,
-      );
+      if (backend !== 'svg')
+        assert.throws(() => renderSchematic(ir, { backend, preset: 'default' }), {
+          code: 'RENDER_UNSUPPORTED',
+        });
       assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
         code: 'SYMBOL_UNVERIFIED',
       });
