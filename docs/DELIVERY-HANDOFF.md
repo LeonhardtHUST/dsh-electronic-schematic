@@ -15,6 +15,6 @@
 ## 继续顺序（type:progress）
 
 1. 确认基线和[安装归档](ENVIRONMENT.md#第-41-轮安装归档与宿主观察)，随后在获授权的目标环境验证当前 bundle 的安装、命令、面板及卸载。替换已有包后须确认新模块已加载；不能用原有 Fiber 状态证明新归档已经生效。不直接修改 DSH profile。
-2. 用 `vp exec node scripts/export-rlc-sources.mjs` 从 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 准备两种源码和摘要回执。配置获授权的隔离 runner 后，先跑单后端，再跑第二后端；保存实际产物、工具版本与双摘要。从产物独立提取端子组与参考地，用 [比较器](../src/core/connectivity-readback.js) 检查后才更新 T01/T18。
+2. 用 `vp exec node scripts/export-rlc-sources.mjs` 从 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 准备两种源码和摘要回执。配置获授权的隔离 runner 后，先跑单后端，再跑第二后端；保存实际产物、工具版本与双摘要。从产物独立提取端子组与参考地，用 [离线回执校验器](../src/render/readback-evidence.js) 核对源码和产物摘要并比较分组。检查实际产物可打开且提取证据独立后，才更新 T01/T18。
 3. 选择已注册且获授权的视觉路由，确认图片接收方后实测 Reader、人工确认和重绘。另采集 T16 十轮真实 Token 对照；受控 ngspice 先验显式直流源 `op`，不将请求准备或模拟回执当作求解结果。
 4. 更新证据后再判定 DoD。未完成前保留总体目标；自动续跑额度耗尽不等于验收完成。仅提交已验证增量，不推送。

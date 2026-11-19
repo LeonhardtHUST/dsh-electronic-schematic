@@ -16,7 +16,9 @@
 
 [端子分组比较器](../src/core/connectivity-readback.js) 接收已校验的 IR 和独立提取的 `[{terminals: [[componentId, terminalId], ...], referenceGround: boolean}]`。每个端子只出现一次，比较忽略分组和端子顺序，也不依赖网络名称。输出列出缺失或多出的端子及分组；未决 IR 和无效分组不能通过。这里比较的是带稳定元件与端子编号的连接分组，不比较图形、元件值或没有端子的普通网络，也不认证回读来源。
 
-T01/T18 实测时须从实际生成的矢量产物独立提取端子分组及参考地，并将提取结果与产物摘要一并保存。不能把输入 IR、源码中的标签或同一份拓扑指纹直接作为回读数据。比较器目前只接入测试，尚未实现从后端产物提取分组。
+T01/T18 实测时须从实际生成的矢量产物独立提取端子分组及参考地，并保存与这次执行对应的源码和产物。不能把输入 IR、源码中的标签或同一份拓扑指纹直接作为回读数据。
+
+[离线回执校验器](../src/render/readback-evidence.js) 接受 `verifyReadbackEvidence({ ir, backend, source, artifact, evidence })`。`source` 是原始 UTF-8 源码字符串，`artifact` 是原始产物字节；`evidence` 包含且只包含 `schema_version: 'schematic-readback/1.0'`、`backend`、`source_sha256`、`artifact_sha256` 和 `groups`。校验器先核对后端和两个小写 SHA-256 摘要，再比较端子分组；摘要不符与分组不符分别报告。它不打开文件、不执行后端，不验证摘要或分组的来源。当前仍缺从后端产物独立提取分组的步骤。
 
 ## 复现与剩余验收
 

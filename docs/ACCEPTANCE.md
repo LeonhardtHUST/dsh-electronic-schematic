@@ -56,6 +56,10 @@
 
 这些摘要用于追踪待执行源码，不证明渲染、图形或连通性。T01/T18 状态不变。
 
+## T01/T18 离线回执校验
+
+`vp exec node --test tests/render/readback-evidence.test.js tests/core/connectivity-readback.test.js` 验证：源码或产物的字节摘要不符时拒绝回执；两份摘要相符后仍需比较端子分组，开路、短路或漏端子返回不匹配。测试使用本地字节夹具和手录分组，不证明分组来自实际产物。T01/T18 保持 `BLOCKED`。
+
 ## T01/T18 端子分组比较
 
 `vp exec node --test tests/core/connectivity-readback.test.js` 使用独立录入的 RLC 端子分组，验证改名与重排不影响比较；断线、短接、端子交换、缺失或多余端子及参考地变化均不匹配。比较器不解析 SVG，不能从输入 IR 或源码标签推得真实几何连通性。T01/T18 保持 `BLOCKED`，后续需独立提取两后端实际产物的端子分组及参考地。
