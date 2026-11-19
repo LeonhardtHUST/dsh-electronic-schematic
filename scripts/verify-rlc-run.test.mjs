@@ -166,6 +166,83 @@ for (const backend of ['circuitikz', 'schemdraw']) {
   });
 }
 
+// Independent synthetic transcriptions, not derived from the expected groups or an IR.
+const labelObservations = (artifact) => ({
+  schema_version: 'schematic-label-observations/1.0',
+  artifact_sha256: digest(artifact),
+  reference_ground_label: 'observed-return',
+  terminals: [
+    { component_id: 'V1', terminal_id: '1', net_label: 'observed-input' },
+    { component_id: 'V1', terminal_id: '2', net_label: 'observed-return' },
+    { component_id: 'R1', terminal_id: '1', net_label: 'observed-input' },
+    { component_id: 'R1', terminal_id: '2', net_label: 'observed-output' },
+    { component_id: 'L1', terminal_id: '1', net_label: 'observed-output' },
+    { component_id: 'L1', terminal_id: '2', net_label: 'observed-return' },
+    { component_id: 'C1', terminal_id: '1', net_label: 'observed-output' },
+    { component_id: 'C1', terminal_id: '2', net_label: 'observed-return' },
+  ],
+});
+for (const backend of ['circuitikz', 'schemdraw']) {
+  for (const miscopied of [false, true]) {
+    test(`${backend} synthetic label CLI → joint CLI ${miscopied ? 'rejects a miscopied label on unchanged bytes' : 'accepts matching observations'}`, (t) => {
+      const f = fixture(t, backend);
+      const observationsPath = join(f.directory, 'observations.json');
+      const originalArtifact = readFileSync(f.paths[2]);
+      const observations = labelObservations(originalArtifact);
+      if (miscopied) observations.terminals[6].net_label = 'miscopied-output';
+      writeFileSync(observationsPath, JSON.stringify(observations), { flag: 'wx' });
+      writeFileSync(f.paths[0], JSON.stringify(f.execution), { flag: 'wx' });
+      const inputs = [f.paths[0], f.paths[1], f.paths[2], observationsPath];
+      const before = inputs.map((path) => readFileSync(path));
+      const prepared = spawnSync(
+        process.execPath,
+        [
+          fileURLToPath(new URL('./prepare-rlc-label-readback.mjs', import.meta.url)),
+          backend,
+          f.paths[1],
+          f.paths[2],
+          observationsPath,
+        ],
+        { encoding: 'utf8', cwd: f.directory, timeout: 15000 },
+      );
+      assert.ifError(prepared.error);
+      assert.equal(prepared.status, 0, prepared.stderr);
+      assert.equal(prepared.stderr, '');
+      assert.deepEqual(
+        inputs.map((path) => readFileSync(path)),
+        before,
+      );
+      assert.equal(readdirSync(f.directory).length, 4, 'preparer must not write files');
+      const envelope = JSON.parse(prepared.stdout);
+      assert.equal(envelope.artifact_sha256, observations.artifact_sha256);
+      assert.equal(envelope.artifact_sha256, f.execution.sha256);
+      assert.equal(envelope.source_sha256, f.execution.source_sha256);
+      writeFileSync(f.paths[3], prepared.stdout, { flag: 'wx' });
+      const evidenceBytes = readFileSync(f.paths[3]);
+      const checked = spawnSync(process.execPath, [script, backend, ...f.paths], {
+        encoding: 'utf8',
+        cwd: f.directory,
+        timeout: 15000,
+      });
+      assert.ifError(checked.error);
+      report(checked, backend, !miscopied, miscopied ? 'readback-mismatch' : null);
+      assert.deepEqual(
+        inputs.map((path) => readFileSync(path)),
+        before,
+      );
+      assert.deepEqual(readFileSync(f.paths[3]), evidenceBytes);
+      assert.deepEqual(readFileSync(f.paths[2]), originalArtifact);
+      assert.equal(readdirSync(f.directory).length, 5);
+      for (const result of [prepared, checked]) {
+        for (const sensitive of [f.directory, 'private-fixture-text']) {
+          assert.equal(result.stdout.includes(sensitive), false);
+          assert.equal(result.stderr.includes(sensitive), false);
+        }
+      }
+    });
+  }
+}
+
 for (const [name, reason, change] of [
   [
     'execution from a different run',
