@@ -70,6 +70,12 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 - 清单包含 Host 入口、patch、Client、双语 locale、图标、详情页和运行时 schema、registry、Reader prompt。未见重复或越界路径，也未打入 `node_modules`、Git 元数据或 Python 缓存。归档中的 Client 与本地构建字节一致（44,779 字节，SHA-256 `f9a743be6f7e4f494c82fc183a8113d765c5e62cec06fd81f0ed93e697365366`）。
 - Plugin Manager 只读清单显示 `include:dsh-electronic-schematic` 已启用且 Fiber 为 `active`；该信息不能识别已加载的源码版本。本轮未安装归档、未重启、未改 profile；当前归档在 DSH 的命令、面板和卸载验收仍未执行。
 
+## 第 50 轮：当前运行时代码归档
+
+从干净的 `64ee8ed` 执行 `vp run verify:client` 和 `vp pm pack --pack-destination $dir`。归档 **177,391 字节、94 个条目**，SHA-256 为 `fbd69785fc8abb1262ce7011ba6886e59dde87350019986d950b420639fd0bb3`。
+
+归档中的 Host 入口、patch、Client、回读校验器和供电策略共五个文件与本地构建或源码的摘要一致。打包工具重序列化了 `package.json` 并去掉 `scripts.prepare`；除此之外，解析后的 manifest 相同。Client 保持 44,779 字节，SHA-256 同上次。此次只检查了包内容，未安装、启用、重启或卸载。第 47 轮复查没有可用的已认证浏览器会话；不能用旧版 Fiber 状态证明此归档已加载。
+
 ## 渲染环境复查
 
 2026-11-19：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 无法连接 Docker Desktop 的 Linux engine 命名管道。未启动 Docker、未拉取镜像或安装 Schemdraw；客户端存在不能证明隔离执行环境可用。
@@ -79,4 +85,4 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 1. 在获得用户确认的隔离环境中配置至少一个实际绘图后端及版本；先 Schemdraw 或 TeX 均可，不能绕过宿主许可执行任意源。
 2. 通过 Host 注入满足宿主隔离/许可要求的受控 runner，记录文件根、超时、资源、网络策略与输出大小，再运行金标准图。当前执行器自身不启动进程，仅验证 runner 回执，真实后端仍未执行。
 3. 在 DSH 中选择已注册 vision route，确认图片接收提供商，再取得真实图片→IR→复核→重绘证据。
-4. 团队通信本轮被宿主审查以 `recipient-authority-unverified` 拦截，审批策略为 never。恢复需用户在宿主切换 ask 并确认审批通道；没有通过新队友或终端旁路重试。
+4. 早期基线轮曾遇到 `recipient-authority-unverified`；第 50 轮只读 Reviewer 已通过任务板完成复核。此通信记录不代表安装或执行获得授权。
