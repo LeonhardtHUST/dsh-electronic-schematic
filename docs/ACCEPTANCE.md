@@ -123,6 +123,8 @@ ADS8681W 专用 ERC 核对七个供电、回流和基准角色及其端子归属
 
 第 67 轮新增[联合核对命令](RENDER-EXECUTION.md#联合核对执行回执与回读记录)。`vp exec node --test scripts/verify-rlc-run.test.mjs` 用模拟回执和手录分组验证后端、格式声明、源码及产物摘要的错配，以及缺端子、参考地变化与无效输入。第 69 轮确认联合核对只打开一次源码和产物，执行回执不匹配时不打开回读记录。未验证真实 SVG 格式或回读来源，T01/T18 状态不变。
 
+第 74 轮新增[图面网标转录转换](RENDER-EXECUTION.md#把图面网标转录为回读记录)。`vp exec node --test scripts/prepare-rlc-label-readback.test.mjs` 验证两后端的回读格式、产物摘要错配、未知参考地和重复端子；转录若漏端子，后续分组比较会报告缺失。测试采用人工构造的记录与字节，不证明真实图面证据。
+
 ## T01/T18 端子分组比较
 
 `vp exec node --test tests/core/connectivity-readback.test.js` 使用独立录入的 RLC 端子分组，验证改名与重排不影响比较；断线、短接、端子交换、缺失或多余端子及参考地变化均不匹配。比较器不解析 SVG，不能从输入 IR 或源码标签推得真实几何连通性。T01/T18 保持 `BLOCKED`，后续需独立提取两后端实际产物的端子分组及参考地。
