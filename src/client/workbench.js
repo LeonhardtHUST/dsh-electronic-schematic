@@ -468,6 +468,7 @@ export function createWorkbench({ React, commands }) {
       preview: 'downloadPreview',
       source: 'downloadSource',
       artifact: 'downloadArtifact',
+      receipt: 'downloadReceipt',
       result: 'download',
     };
     const svgPreview =

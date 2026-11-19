@@ -331,6 +331,52 @@ const RENDER_BACKENDS = Object.freeze({
   schemdraw: { sourceFormat: 'py', formats: ['svg', 'png'] },
 });
 const MAX_RENDER_ARTIFACT_BYTES = 8 * 1024 * 1024;
+const MAX_RENDER_SOURCE_BYTES = 1_000_000;
+
+// Structural export eligibility only; no digest or provenance verification.
+function receiptDownload(data) {
+  const { source, source_bytes, version, sha256, source_sha256 } = data;
+  const hash = (value) =>
+    typeof value === 'string' && value.length === 64 && /^[a-f0-9]{64}$/.test(value);
+  if (
+    typeof source !== 'string' ||
+    source.length > MAX_RENDER_SOURCE_BYTES ||
+    typeof source.isWellFormed !== 'function' ||
+    !source.isWellFormed() ||
+    !Number.isSafeInteger(source_bytes) ||
+    source_bytes < 1 ||
+    source_bytes > MAX_RENDER_SOURCE_BYTES ||
+    new TextEncoder().encode(source).length !== source_bytes ||
+    typeof version !== 'string' ||
+    !version.length ||
+    version !== version.trim() ||
+    version.length > 200 ||
+    !hash(sha256) ||
+    !hash(source_sha256)
+  )
+    return undefined;
+  const receipt = Object.fromEntries(
+    [
+      'backend',
+      'format',
+      'source_format',
+      'source_execution',
+      'version',
+      'bytes',
+      'source_bytes',
+      'sha256',
+      'source_sha256',
+      'source',
+      'artifact_base64',
+    ].map((key) => [key, data[key]]),
+  );
+  return {
+    kind: 'receipt',
+    filename: 'execution-data.json',
+    mimeType: 'application/json',
+    text: JSON.stringify(receipt, null, 2),
+  };
+}
 
 function sourceDownload(source, format) {
   if (typeof source !== 'string' || source.trim() === '' || !['tex', 'py'].includes(format))
@@ -378,7 +424,8 @@ export function resultDownloads(action, data) {
           bytes: Uint8Array.from(raw, (char) => char.charCodeAt(0)),
         },
         source,
-      ];
+        receiptDownload(data),
+      ].filter(Boolean);
     } catch {
       return [];
     }
