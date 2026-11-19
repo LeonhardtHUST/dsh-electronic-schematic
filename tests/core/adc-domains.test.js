@@ -137,6 +137,165 @@ test('T10 reference visibility is independent of supply visibility and changes n
   assert.deepEqual(ir, before);
 });
 
+const adcFindings = (report) => report.findings.filter(({ code }) => code.startsWith('ADC_'));
+
+// Reassign a physical pin together with its observations. This isolates role
+// checking from the general rejection of electrical/observation disagreement.
+function wirePinTo(ir, pin, net) {
+  const [adc] = ir.components;
+  const table = Object.hasOwn(adc.terminals, pin) ? adc.terminals : adc.power_terminals;
+  table[pin] = net;
+  const pinRef = `U1.${pin}`;
+  for (const wire of ir.observations.wires) wire.pins = wire.pins.filter((p) => p !== pinRef);
+  ir.observations.wires = ir.observations.wires.filter(({ pins }) => pins.length);
+  const target = ir.observations.wires.find(({ net_labels }) => net_labels.includes(net));
+  if (target) target.pins.push(pinRef);
+  else ir.observations.wires.push({ id: `w_rewire_${pin}`, pins: [pinRef], net_labels: [net] });
+}
+
+for (const [label, mutate] of [
+  [
+    'missing role map',
+    (adc) => {
+      delete adc.terminal_roles;
+    },
+  ],
+  [
+    'non-object role map',
+    (adc) => {
+      adc.terminal_roles = ['VREF'];
+    },
+  ],
+  [
+    'missing REFCAP role',
+    (adc) => {
+      delete adc.terminal_roles['4'];
+    },
+  ],
+  [
+    'VREF reclassified as a supply',
+    (adc) => {
+      adc.terminal_roles['2'] = 'AVDD';
+    },
+  ],
+  [
+    'role added on an unrelated pin',
+    (adc) => {
+      adc.terminal_roles['10'] = 'VREF';
+    },
+  ],
+]) {
+  test(`T10 ERC reports ${label} without modifying the IR`, () => {
+    const ir = fixture();
+    mutate(ir.components[0]);
+    const before = structuredClone(ir);
+    assert.equal(validateIRLifecycle(ir).valid, true);
+    const report = runERC(ir);
+    assert.equal(report.valid, false);
+    assert.ok(
+      adcFindings(report).some(
+        ({ code, severity }) => code === 'ADC_PIN_ROLE' && severity === 'error',
+      ),
+    );
+    assert.deepEqual(ir, before);
+  });
+}
+
+for (const [pin, original, destination] of [
+  ['2', 'terminals', 'power_terminals'],
+  ['16', 'power_terminals', 'terminals'],
+  ['3', 'power_terminals', 'power_unit_connections'],
+]) {
+  test(`T10 ERC reports ADC pin ${pin} in the wrong terminal table`, () => {
+    const ir = fixture();
+    const [adc] = ir.components;
+    adc[destination] ??= {};
+    adc[destination][pin] = adc[original][pin];
+    delete adc[original][pin];
+    assert.equal(validateIRLifecycle(ir).valid, true);
+    assert.ok(
+      adcFindings(runERC(ir)).some(
+        ({ code, severity }) => code === 'ADC_PIN_MAPPING' && severity === 'error',
+      ),
+    );
+  });
+}
+
+for (const [pin, net] of [
+  ['16', 'DGND'],
+  ['2', 'AGND'],
+  ['4', 'DGND'],
+  ['4', 'VREF'],
+  ['3', 'DGND'],
+]) {
+  test(`T10 ERC reports the explicit ADC role conflict at ${pin} on ${net}`, () => {
+    const ir = fixture();
+    wirePinTo(ir, pin, net);
+    assert.equal(validateIRLifecycle(ir).valid, true);
+    const before = structuredClone(ir);
+    for (const diagram_context of ['mixed_signal', 'engineering_schematic']) {
+      const report = runERC(ir, { diagram_context });
+      assert.equal(report.valid, false);
+      assert.ok(
+        adcFindings(report).some(
+          ({ code, severity }) => code === 'ADC_ROLE_CONFLICT' && severity === 'error',
+        ),
+      );
+    }
+    assert.deepEqual(ir, before);
+  });
+}
+
+test('T10 ERC accepts explicitly shared supplies and grounds without merging pin roles', () => {
+  const ir = fixture();
+  wirePinTo(ir, '15', 'AGND');
+  wirePinTo(ir, '14', 'AVDD');
+  assert.equal(validateIRLifecycle(ir).valid, true);
+  const before = structuredClone(ir);
+  const report = runERC(ir);
+  assert.equal(report.valid, true);
+  assert.deepEqual(adcFindings(report), []);
+  assert.deepEqual(ir, before);
+});
+
+test('T10 ERC warns when reference shares a supply without reclassifying or certifying it', () => {
+  const ir = fixture();
+  wirePinTo(ir, '2', 'DVDD');
+  assert.equal(validateIRLifecycle(ir).valid, true);
+  const before = structuredClone(ir);
+  const report = runERC(ir);
+  assert.equal(report.valid, true);
+  assert.equal(report.certified, false);
+  assert.deepEqual(
+    adcFindings(report).map(({ code, severity }) => [code, severity]),
+    [['ADC_REFERENCE_SHARES_SUPPLY', 'warning']],
+  );
+  assert.equal(ir.components[0].terminal_roles['2'], 'VREF');
+  assert.deepEqual(ir, before);
+});
+
+test('T10 named ADC checks are not inferred from a net label or imposed on other ADCs', () => {
+  const ir = fixture();
+  const [adc] = ir.components;
+  for (const wire of ir.observations.wires) {
+    const [net] = wire.net_labels;
+    const next = `node_${wire.pins[0].split('.')[1]}`;
+    ir.nets[next] = ir.nets[net];
+    delete ir.nets[net];
+    wire.net_labels = [next];
+    for (const pinRef of wire.pins) {
+      const pin = pinRef.split('.')[1];
+      const table = Object.hasOwn(adc.terminals, pin) ? adc.terminals : adc.power_terminals;
+      table[pin] = next;
+    }
+  }
+  assert.equal(validateIRLifecycle(ir).valid, true);
+  assert.deepEqual(adcFindings(runERC(ir)), []);
+  adc.value = 'other-ADC';
+  delete adc.terminal_roles;
+  assert.deepEqual(adcFindings(runERC(ir)), []);
+});
+
 test('T10 fixture does not enable rendering, certified glyphs or ADC SPICE models', () => {
   const ir = fixture();
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {

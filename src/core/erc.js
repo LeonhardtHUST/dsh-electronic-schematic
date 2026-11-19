@@ -1,6 +1,9 @@
 import { assertSafeData, has, validateIR, uniqueIds } from './data.js';
 import { analyzeIR } from './topology.js';
 import { checkPowerIntegrity } from './policies.js';
+import { checkAds8681wRoles } from './ads8681w-roles.js';
+
+export { checkAds8681wRoles } from './ads8681w-roles.js';
 
 function finding(code, severity, message, target = null) {
   return { code, severity, message, ...(target === null ? {} : { target }) };
@@ -27,6 +30,7 @@ export function runERC(ir, { diagram_context = 'engineering_schematic' } = {}) {
   }
   const netUse = new Map();
   for (const component of ir.components) {
+    findings.push(...checkAds8681wRoles(component, ir.nets));
     const tables = [
       ['terminals', component.terminals ?? {}],
       ['power_terminals', component.power_terminals ?? {}],

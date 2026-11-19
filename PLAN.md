@@ -27,7 +27,7 @@
 
 - P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。Plugin Manager 当前列出已启用的 active Fiber，但未确认它加载的是本次构建；当前包的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：635/635；`vp check` 无错误或告警；`vp run verify:client` 通过；IIFE 约 44.8 kB。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：651/651；`vp check` 无错误或告警；`vp run verify:client` 通过；IIFE 约 44.8 kB。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
@@ -35,7 +35,7 @@
 - 本地 bundle 曾由 Plugin Manager 重新安装并显示 `enabled: true`、`fiberPhase: active`（安装前快照 `20261119-014711-86b5`）。本轮激活逻辑未在真实宿主复测；装载状态不等于命令、页面或模型 E2E。
 - P1-2：工作台和模型工具均可从已校验 IR 导出元件 CSV，保留信号与电源端子映射。`simulate_execute` 默认拒绝；模拟证明有显式直流源的 `op` 分析须先获逐次授权，且返回带摘要的结构化回执。`tran`/`ac` 仍只准备请求，真实 ngspice 执行及金标准波形验收未完成。
 - P1-3：角色保持默认关闭，任务参数不能改变角色权限；模型目录与图片准入等待结束后重新检查父路由及当前启用状态，派发前重读会话策略。成功回执记录授权来源，不改写 IR；尚未实测真实 Spawn、角色预设或预算。
-- T10：[ADS8681W 夹具](tests/fixtures/ads8681w-domains.ir.json)覆盖 16 个编号端子、15 个网络及独立 VREF 显隐策略；待补器件角色校验与多域出图。仅用于 IR 回归，不是接线建议。
+- T10：[ADS8681W 夹具](tests/fixtures/ads8681w-domains.ir.json)覆盖 16 个编号端子、15 个网络及独立 VREF 显隐策略；已有七个供电、回流与基准角色的专用 ERC，仍待多域出图和产物回读。仅用于 IR 回归，不是接线建议。
 - T09：[LM393P 夹具](tests/fixtures/lm393p-pullups.ir.json)和回归验证芯片供电与外部上拉电源分离。内置 SVG 默认显示既有上拉电阻；模拟分析图可用带网名的说明替换已声明且接线匹配的电阻图形。机械后端、浏览器显示和实际产物回读仍待验收。
 - T08：工程图与 SPICE 的供电检查会报告同脚跨表冲突，不让后表覆盖前表的坏网络。SN74HC00N 已有四单元内置 SVG，保留同一封装的 14 脚、11 网和一组共享供电；浏览器视觉检查、机械后端与独立产物回读仍待验收。
 - T02：反相与同相运放夹具已有内置 SVG、CircuiTikZ 和 Schemdraw 源码。测试核对输入极性、输出与供电脚映射；隐藏供电脚不改 IR，工程图没有独立供电单元时拒绝隐藏。下一步是在获授权的隔离环境中执行源码，检查产物可读性并独立回读端子网络。
@@ -59,7 +59,7 @@
 
 ## 第 60 轮续跑计划 type:progress
 
-- 原目标已恢复，累计上限为 60 轮，交付范围与完成标准不变。当前运行时基线为 `7d88b16`，626 项本地测试通过；[最新候选包](docs/ENVIRONMENT.md#包含-lm393p-与上拉注记的候选归档)已核对 LM393P 预览及上拉省略模块，尚未安装。第 54 轮后恢复了原目标的自动续跑，未增加轮次上限。
+- 原目标已恢复，累计上限为 60 轮，交付范围与完成标准不变。第 56 轮 ADS8681W 角色 ERC 通过 651 项本地测试；[旧候选包](docs/ENVIRONMENT.md#包含-lm393p-与上拉注记的候选归档)基于 `7d88b16`，尚未安装，也不包含 ADC ERC。实际安装验收前须重建并核对新归档。第 54 轮后恢复了原目标的自动续跑，未增加轮次上限。
 - 优先验证当前构建在锁定 DSH 中的安装、命令、工作台及卸载；有受信 runner 和逐次授权后，先取得单后端 RLC 执行与独立端子回读证据。缺少前置条件时继续推进本地可验收工作，不提升验收状态。续跑额度不授予宿主变更、外部执行或图片发送权限。
 
 ## 验收 type:goal
