@@ -11,6 +11,7 @@ import { assertRenderVerification } from './verification.js';
 import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
 import { prepareLm393, lm393SvgRows } from './lm393.js';
 import { prepareAds8681w, ads8681wSvgRows } from './ads8681w.js';
+import { prepareLogicGate, logicGateSvg } from './logic-gate.js';
 import { planPullupOmissions } from './pullup-presentation.js';
 
 const SUPPORTED = new Map([
@@ -183,6 +184,7 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitt
     if (row.kind === 'quad-nand') return quadNandSvgRows(row);
     if (row.kind === 'lm393') return lm393SvgRows(row);
     if (row.kind === 'ads8681w') return ads8681wSvgRows(row);
+    if (row.kind === 'logic-gate') return [(y) => logicGateSvg(row, y)];
     return [row];
   });
   const rowStart = hasOpamp ? 206 : 166,
@@ -463,6 +465,14 @@ export function renderSchematic(ir, options = {}) {
         },
       };
     }
+    if (backend === 'svg' && ['logic_basic.and', 'logic_basic.or'].includes(component.type)) {
+      const origin = resolvePreset(preset, {
+        element: component.type,
+        component_overrides,
+        category_overrides,
+      });
+      return prepareLogicGate(component, ir, origin, powerPresentation);
+    }
     const opamp = component.type === 'analog.opamp';
     if (!opamp && !SUPPORTED.has(component.type))
       throw unsupported(
@@ -547,6 +557,10 @@ export function renderSchematic(ir, options = {}) {
   });
   const omitted = planPullupOmissions(rows, { readStatus: ir.read_status, uncertain });
   for (const row of rows) {
+    if (row.kind === 'logic-gate')
+      warnings.push(
+        `${row.component.id}: conceptual two-input logic gate candidate only; no package, power, timing, or full-device validation.`,
+      );
     if (row.kind === 'ads8681w')
       warnings.push(
         `${row.component.id}: candidate ADS8681W numbered-pin domain preview; exposed thermal pad EP is not modeled. No standards, voltage, reference-mode, layout, or application-design validation. Other power presentation controls are policy metadata, not implemented geometry.`,
@@ -597,6 +611,7 @@ export function renderSchematic(ir, options = {}) {
       id: row.component.id,
       type: row.component.type,
       terminals: row.terminals,
+      ...(row.kind === 'logic-gate' ? { logic_shape: row.logic_shape } : {}),
       ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
       ...(row.kind === 'ads8681w'
         ? {

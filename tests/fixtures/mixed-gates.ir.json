@@ -1,0 +1,56 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "mixed-gates-candidate-golden",
+  "read_status": "born-digital",
+  "source": {
+    "kind": "generated",
+    "reference": "Synthetic symbol observations and abstract logical terminals for preset regression; not image recognition or a physical circuit."
+  },
+  "interpretation": {
+    "detected_families": ["IEEE", "IEC", "GB/T"],
+    "crossing_convention": "unknown",
+    "convention_verified": false
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "logic_basic.and",
+      "terminals": { "A": "INPUT_A", "B": "INPUT_B", "Y": "GATE_OUT" },
+      "symbol_origin": { "candidate_families": ["IEEE"], "confidence": 0.85 },
+      "symbol_observation": "D-shaped AND candidate"
+    },
+    {
+      "id": "U2",
+      "type": "logic_basic.or",
+      "terminals": { "A": "GATE_OUT", "B": "INPUT_C", "Y": "OUT" },
+      "symbol_origin": { "candidate_families": ["IEC", "GB/T"], "confidence": 0.68 },
+      "symbol_observation": "Rectangular OR candidate"
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "terminals": { "1": "OUT", "2": "REF" },
+      "value": "1 kΩ",
+      "spice_value": "1k",
+      "symbol_origin": { "candidate_families": ["GB/T"], "confidence": 0.9 }
+    }
+  ],
+  "nets": {
+    "INPUT_A": {},
+    "INPUT_B": {},
+    "INPUT_C": {},
+    "GATE_OUT": {},
+    "OUT": {},
+    "REF": { "spice_ground": true }
+  },
+  "observations": {
+    "symbols": [
+      { "id": "U1", "bbox": [100, 100, 180, 160], "glyph": "D" },
+      { "id": "U2", "bbox": [220, 100, 300, 160], "glyph": "≥1" },
+      { "id": "R1", "bbox": [350, 110, 410, 145], "glyph": "rectangle" }
+    ],
+    "wires": [],
+    "crossings": []
+  },
+  "uncertainties": []
+}
