@@ -106,6 +106,12 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 
 Client 为 45,600 字节，SHA-256 为 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81edd6f46d75226a4af26b3d085`。对照本地构建核验 Client，另核验 Host 入口、patch、渲染入口及三个 Client 源文件。独立复核检查了 100 个条目的归档结构、9 个关键源码与固定提交的字节，以及生成 Client 与本地构建的字节，还确认了中英文回执下载文案与固定文件名已打入。未逐一比对所有文件。此包未安装；仓库的离线核验脚本未打包。包内文档以固定提交为准。
 
+## 第 66 轮：包含候选逻辑门预览的归档
+
+从干净的 `d093774087a9a99892991ef946bb13bb33b77fc0` 执行 `vp run verify:client` 和 `vp pm pack --pack-destination $dir`。候选包 `dsh-electronic-schematic-0.1.0.tgz` 含 101 个普通文件，共 198,814 字节；SHA-256 为 `dd3ec9ab2df51cc7abc544fb4b507bb4aebaec4857b16d8a593f80e9b3e72726`。
+
+本地核对了 7 个文件，包括新增的逻辑门模块、渲染入口、严格预设核验入口及生成的 Client。Client 保持 45,600 字节，与第 63 轮的 Client 摘要一致。独立复核检查了全部 101 个条目的归档结构、10 个关键源文件与固定提交的字节一致性，以及生成 Client 与本地构建的字节一致性；未逐一比对所有文件。没有安装归档，也未从归档执行代码。
+
 ## 渲染环境复查
 
 2026-11-19（第 51 轮及第 60 轮只读复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
