@@ -9,6 +9,7 @@ import { requireRecord, has } from '../core/data.js';
 import { text, xml, tex, py } from './escape.js';
 import { assertRenderVerification } from './verification.js';
 import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
+import { prepareLm393, lm393SvgRows } from './lm393.js';
 
 const SUPPORTED = new Map([
   ['passive.resistor', 'R'],
@@ -155,9 +156,11 @@ function crossingSvg(cross, index, y, preset, compatibility) {
 }
 function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
   const hasOpamp = rows.some((row) => row.kind === 'opamp');
-  const visualRows = rows.flatMap((row) =>
-    row.kind === 'quad-nand' ? quadNandSvgRows(row) : [row],
-  );
+  const visualRows = rows.flatMap((row) => {
+    if (row.kind === 'quad-nand') return quadNandSvgRows(row);
+    if (row.kind === 'lm393') return lm393SvgRows(row);
+    return [row];
+  });
   const rowStart = hasOpamp ? 206 : 166,
     rowHeight = hasOpamp ? 168 : 118,
     crossStart = rowStart + visualRows.length * rowHeight + 45;
@@ -386,13 +389,17 @@ export function renderSchematic(ir, options = {}) {
     'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
   ];
   const rows = ir.components.map((component) => {
-    if (
-      backend === 'svg' &&
-      component.type === 'logic_basic.nand' &&
-      component.value === 'SN74HC00N'
-    ) {
+    const packagePreview =
+      backend !== 'svg'
+        ? null
+        : component.type === 'logic_basic.nand' && component.value === 'SN74HC00N'
+          ? prepareQuadNand
+          : component.type === 'analog.comparator' && component.value === 'LM393P'
+            ? prepareLm393
+            : null;
+    if (packagePreview) {
       return {
-        ...prepareQuadNand(component, ir, powerPresentation),
+        ...packagePreview(component, ir, powerPresentation),
         origin: {
           element: component.type,
           system: null,
@@ -488,6 +495,10 @@ export function renderSchematic(ir, options = {}) {
     };
   });
   for (const row of rows) {
+    if (row.kind === 'lm393')
+      warnings.push(
+        `${row.component.id}: candidate LM393P preview; existing external resistors are retained. No standards or electrical ratings claim.`,
+      );
     if (row.kind === 'quad-nand')
       warnings.push(
         `${row.component.id}: candidate NAND preview with one shared power pair; no standards compliance claim.`,
@@ -529,13 +540,10 @@ export function renderSchematic(ir, options = {}) {
       type: row.component.type,
       terminals: row.terminals,
       ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
-      ...(row.kind === 'quad-nand'
-        ? {
-            package_units: row.package_units,
-            power_unit_connections: row.power_unit_connections,
-            supply_pins_rendered: row.supply_pins_rendered,
-          }
+      ...(row.package_units
+        ? { package_units: row.package_units, supply_pins_rendered: row.supply_pins_rendered }
         : {}),
+      ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
       symbol_origin: row.origin,
       power_presentation: row.power_presentation,
     })),

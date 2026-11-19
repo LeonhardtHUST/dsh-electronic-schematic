@@ -139,10 +139,195 @@ test('T09 moving a pull-up from the output to the chip rail is detected', () => 
   assert.equal(compareTerminalReadback(fixture(), groups).matches, false);
 });
 
-test('T09 fixture does not imply renderer, strict glyph or SPICE model support', () => {
+function preview(
+  ir,
+  supply_pins,
+  shared_power_unit,
+  extras = {},
+  diagram_context = 'analog_analysis',
+) {
+  return renderSchematic(ir, {
+    backend: 'svg',
+    preset: 'default',
+    powerPresentation: {
+      diagram_context,
+      user_settings: { supply_pins, shared_power_unit, hidden_power_annotation: 'show', ...extras },
+    },
+  });
+}
+function pinGroup(svg, pin, net, polarity) {
+  const matches = [
+    ...svg.matchAll(
+      new RegExp(`<g data-pin="${pin}" data-net="([^"]+)"[^>]*>([\\s\\S]*?)</g>`, 'g'),
+    ),
+  ];
+  assert.equal(matches.length, 1, `one visible physical pin ${pin}`);
+  assert.equal(matches[0][1], net);
+  assert.match(matches[0][2], /<line\b/);
+  const texts = [...matches[0][2].matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(
+    (match) => match[1],
+  );
+  assert.ok(texts.includes(net));
+  assert.ok(
+    texts.some((text) => text !== net && text.includes(pin)),
+    `physical pin label ${pin}`,
+  );
+  if (polarity)
+    assert.ok(
+      texts.some((text) => text.includes(polarity)),
+      `pin ${pin} polarity ${polarity}`,
+    );
+}
+function pullups(svg) {
+  for (const [id, output] of [
+    ['R1', 'OUT_A'],
+    ['R2', 'OUT_B'],
+  ]) {
+    const matches = [
+      ...svg.matchAll(
+        new RegExp(
+          `<g data-component="${id}" data-net-1="([^"]+)" data-net-2="([^"]+)"[^>]*>([\\s\\S]*?)</g>`,
+          'g',
+        ),
+      ),
+    ];
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0][1], 'V_PULLUP');
+    assert.equal(matches[0][2], output);
+    assert.match(matches[0][3], /<line\b/);
+    assert.match(matches[0][3], /<rect\b|<path\b/);
+    assert.match(matches[0][3], />V_PULLUP</);
+    assert.ok(matches[0][3].includes(`>${output}</text>`));
+    assert.match(matches[0][3], />4\.7 kΩ</);
+  }
+}
+for (const shared_power_unit of ['inline', 'separate']) {
+  for (const supply_pins of ['show', 'hide']) {
+    test(`T09 SVG ${shared_power_unit}/${supply_pins} preserves comparator polarity and explicit pullups`, () => {
+      const ir = fixture(),
+        before = structuredClone(ir),
+        fingerprint = topologyFingerprint(ir);
+      const result = preview(ir, supply_pins, shared_power_unit);
+      assert.equal(result.format, 'svg');
+      const units = [...result.svg.matchAll(/<g data-component="U1" data-unit="([^"]+)"/g)].map(
+        (match) => match[1],
+      );
+      assert.deepEqual(units, ['A', 'B']);
+      const startA = result.svg.indexOf('<g data-component="U1" data-unit="A"');
+      const startB = result.svg.indexOf('<g data-component="U1" data-unit="B"');
+      const bodyA = result.svg.slice(startA, startB);
+      const bodyB = result.svg.slice(startB);
+      pinGroup(bodyA, '3', 'IN_A', '+');
+      pinGroup(bodyA, '2', 'REF_A', '−');
+      pinGroup(bodyA, '1', 'OUT_A');
+      pinGroup(bodyB, '5', 'IN_B', '+');
+      pinGroup(bodyB, '6', 'REF_B', '−');
+      pinGroup(bodyB, '7', 'OUT_B');
+      const power = [
+        ...result.svg.matchAll(/<g data-component="U1" data-package-power="([^"]+)"/g),
+      ].map((match) => match[1]);
+      if (supply_pins === 'show') {
+        assert.deepEqual(power, [shared_power_unit]);
+        pinGroup(result.svg, '4', 'GND');
+        pinGroup(result.svg, '8', 'VCC_IC');
+      } else {
+        assert.deepEqual(power, []);
+        assert.doesNotMatch(result.svg, /data-pin="(?:4|8)"/);
+        assert.match(result.svg, />(?:U1: )?Supply pins hidden[^<]*</);
+      }
+      pullups(result.svg);
+      assert.equal(result.report.components.length, 3);
+      const component = result.report.components.find(({ id }) => id === 'U1');
+      assert.deepEqual(component.terminals, before.components[0].terminals);
+      assert.deepEqual(component.power_terminals, { 4: 'GND', 8: 'VCC_IC' });
+      assert.deepEqual(component.package_units, before.components[0].package_units);
+      assert.equal(component.supply_pins_rendered, supply_pins === 'show');
+      assert.equal(component.power_presentation.display.external_pullups, 'show');
+      assert.equal(result.report.topology_fingerprint, fingerprint);
+      assert.equal(result.report.claim_strict_compliance, false);
+      assert.equal(result.report.requires_standards_audit, true);
+      assert.equal(topologyFingerprint(ir), fingerprint);
+      assert.deepEqual(ir, before);
+    });
+  }
+}
+test('T09 SVG engineering hidden supply still renders the separate power unit', () => {
+  const result = preview(fixture(), 'hide', 'separate', {}, 'engineering_schematic');
+  assert.match(result.svg, /data-component="U1" data-package-power="separate"/);
+  pinGroup(result.svg, '4', 'GND');
+  pinGroup(result.svg, '8', 'VCC_IC');
+  pullups(result.svg);
+  const component = result.report.components.find(({ id }) => id === 'U1');
+  assert.equal(component.supply_pins_rendered, true);
+  assert.equal(component.power_presentation.display.supply_pins, 'hide');
+  assert.throws(() => preview(fixture(), 'hide', 'inline', {}, 'engineering_schematic'), {
+    code: 'RENDER_UNSUPPORTED',
+  });
+});
+test('T09 SVG hidden supply annotation can be omitted without removing pullups', () => {
+  const result = preview(fixture(), 'hide', 'separate', { hidden_power_annotation: 'hide' });
+  assert.doesNotMatch(result.svg, /Supply pins hidden|data-package-power=|data-pin="(?:4|8)"/);
+  pullups(result.svg);
+});
+for (const supply_pins of ['show', 'hide']) {
+  test(`T09 SVG ${supply_pins} refuses unverified external-pullup hiding`, () => {
+    assert.throws(
+      () => preview(fixture(), supply_pins, 'separate', { external_pullups: 'hide-with-note' }),
+      { code: 'RENDER_UNSUPPORTED' },
+    );
+  });
+}
+for (const [name, mutate] of [
+  [
+    'missing pin table',
+    (ic) => {
+      delete ic.package_units;
+    },
+  ],
+  [
+    'swapped polarity',
+    (ic) => {
+      ic.package_units.A.IN_PLUS = '2';
+      ic.package_units.A.IN_MINUS = '3';
+    },
+  ],
+  [
+    'bad second output',
+    (ic) => {
+      ic.package_units.B.OUT = '6';
+    },
+  ],
+  [
+    'extra unit',
+    (ic) => {
+      ic.package_units.C = { IN_PLUS: '3', IN_MINUS: '2', OUT: '1' };
+    },
+  ],
+  [
+    'wrong package',
+    (ic) => {
+      ic.value = 'LM393D';
+    },
+  ],
+  [
+    'missing supply',
+    (ic) => {
+      delete ic.power_terminals['8'];
+    },
+  ],
+]) {
+  test(`T09 SVG refuses ${name} rather than guessing the package`, () => {
+    const ir = fixture();
+    mutate(ir.components[0]);
+    assert.throws(() => preview(ir, 'show', 'separate'));
+  });
+}
+
+test('T09 fixture does not imply mechanical backend, strict glyph or SPICE model support', () => {
   const ir = fixture();
   for (const backend of ['svg', 'schemdraw', 'circuitikz']) {
-    assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+    if (backend !== 'svg')
+      assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
     assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
       code: 'SYMBOL_UNVERIFIED',
     });
