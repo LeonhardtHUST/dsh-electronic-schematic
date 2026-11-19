@@ -28,7 +28,7 @@
 | T07模糊交叉照片    | BLOCKED         | C1/C3/C4 synthetic ambiguous保留、必须链接uncertainty，源码/网表阻断；Client提供revision/hash用户确认字段并通过Host审计契约                                                                                  | 尚无真实照片→Reader→局部高亮/人工确认E2E；当前确认需携带可编辑IR revision state                                                                                                  |
 | T08 74HC00共享供电 | NOT_IMPLEMENTED | 供电显示策略不改网络；工程图与 SPICE 供电检查报告内联表与供电单元表的冲突或未解析网络                                                                                                                        | SN74HC00N 已有内置分单元 SVG；仍缺浏览器视觉验收、机械后端和独立产物回读                                                                                                         |
 | T09 OC/OD上拉      | NOT_IMPLEMENTED | LM393P 夹具区分芯片供电和两个外接上拉；策略及端子分组回归通过                                                                                                                                                | 内置 SVG 可注明省略明确声明的上拉；尚缺浏览器验收、机械后端与独立产物回读                                                                                                        |
-| T10 ADC多电源/VREF | NOT_IMPLEMENTED | ADS8681W 夹具覆盖 16 个编号端子；VREF 显示策略独立，回归能识别指定多域误合并                                                                                                                                 | 已有 ADS8681W 专用角色 ERC；尚无多域出图或真实产物回读                                                                                                                           |
+| T10 ADC多电源/VREF | NOT_IMPLEMENTED | ADS8681W 夹具覆盖 16 个编号端子；VREF 显示策略独立，回归能识别指定多域误合并                                                                                                                                 | 已有 ADS8681W 多域内置 SVG；尚缺浏览器、外部后端与独立产物回读                                                                                                                   |
 | T11非电路图片      | BLOCKED         | Reader支持no_diagram响应，按数据解析                                                                                                                                                                         | 未实际发送非电路图片；不得用mock证明视觉模型不幻觉                                                                                                                               |
 | T12不支持image     | BLOCKED         | C3对无image能力的catalog项fail-closed，explicit fallback需授权路由                                                                                                                                           | 当前Host真实catalog与受限模型场景待运行，不能只靠fixture标全流程PASS                                                                                                             |
 | T13输出preset切换  | PASS            | C4规范化带标签IR指纹忽略render_request，实际default/ieee-classic SVG报告附相同指纹；strict未核验统一拒绝                                                                                                     | PASS限IR输出风格不改语义；不含net重命名同构或渲染几何回读                                                                                                                        |
@@ -68,7 +68,9 @@ CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texliv
 
 `vp exec node --test tests/core/adc-domains.test.js` 比较独立定义的端子分组，可发现供电、接地和基准网络误合并或参考地变化。IR 迁移保留 `terminal_roles` 与 `ground_role`；仅角色变化时，带标签的 IR 指纹变化，端子分组比较仍可相同。显示策略回归验证 VREF 与供电脚的显隐设置相互独立，未执行渲染。
 
-ADS8681W 专用 ERC 核对七个供电、回流和基准角色及其端子归属。供电或基准误接回流、REFIO 与 REFCAP 共网、REFGND 未接 AGND 均报错。模拟与数字供电或回流显式共网不自动报错；基准与供电共网会提示核查，不改变端子角色，也不证明参考模式、电压或设计有效。检查只适用于明确标为 `mixed_signal.adc` 的 `ADS8681W`，不改 IR 或 Schema。T10 保持 `NOT_IMPLEMENTED`，尚缺多域出图和实际产物回读。
+ADS8681W 专用 ERC 核对七个供电、回流和基准角色及其端子归属。供电或基准误接回流、REFIO 与 REFCAP 共网、REFGND 未接 AGND 均报错。模拟与数字供电或回流显式共网不自动报错；基准与供电共网会提示核查，不改变端子角色，也不证明参考模式、电压或设计有效。检查只适用于明确标为 `mixed_signal.adc` 的 `ADS8681W`，不改 IR 或 Schema。
+
+内置 SVG 按模拟、数字、供电和基准分组绘制 ADS8681W 编号端子。`supply_pins` 控制供电组，`reference_voltage_pins` 单独控制 REFIO（VREF）脚，REFCAP 始终保留。域标题的显隐不影响引脚或网名。工程图和 SPICE 上下文拒绝隐藏供电或 REFIO。报告保留全部端子、角色和两项实际显隐状态，预览不改 IR。此处仅验证 SVG 结构，不涵盖浏览器布局、机械后端、SPICE 模型或独立产物回读；T10 保持 `NOT_IMPLEMENTED`。
 
 ## T01/T18 绘图执行授权
 

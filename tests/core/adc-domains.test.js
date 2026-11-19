@@ -296,10 +296,147 @@ test('T10 named ADC checks are not inferred from a net label or imposed on other
   assert.deepEqual(adcFindings(runERC(ir)), []);
 });
 
-test('T10 fixture does not enable rendering, certified glyphs or ADC SPICE models', () => {
+const preview = (ir, overrides = {}, diagram_context = 'mixed_signal') =>
+  renderSchematic(ir, {
+    backend: 'svg',
+    powerPresentation: { diagram_context, user_settings: overrides },
+  });
+const svgPins = (svg) => [
+  ...svg.matchAll(/<g data-pin="(\d+)" data-net="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g),
+];
+
+for (const supply_pins of ['show', 'hide']) {
+  for (const reference_voltage_pins of ['show', 'hide']) {
+    test(`T10 preview supply=${supply_pins} and reference=${reference_voltage_pins} are independent`, () => {
+      const ir = fixture();
+      const before = structuredClone(ir);
+      const [adc] = ir.components;
+      const result = preview(ir, {
+        supply_pins,
+        reference_voltage_pins,
+        power_domain_labels: 'show',
+        hidden_power_annotation: 'show',
+      });
+      const { svg, report } = result;
+      const pins = svgPins(svg);
+      const expected = { ...adc.terminals, ...(supply_pins === 'show' ? adc.power_terminals : {}) };
+      if (reference_voltage_pins === 'hide') delete expected['2'];
+      assert.deepEqual(Object.fromEntries(pins.map(([, pin, net]) => [pin, net])), expected);
+      assert.equal(pins.length, new Set(pins.map(([, pin]) => pin)).size);
+      for (const [, pin, , contents] of pins) {
+        assert.match(contents, /<line\b/);
+        assert.match(contents, new RegExp(`<text[^>]*>${pin} `));
+      }
+      const domains = {};
+      for (const [, domain, body] of svg.matchAll(
+        /<g data-component="U1" data-adc-domain="(\w+)"[^>]*>((?:(?!<g data-component=)[\s\S])*)/g,
+      )) {
+        (domains[domain] ??= []).push(...svgPins(body).map(([, pin]) => pin));
+      }
+      assert.deepEqual(domains, {
+        analog: ['5', '6'],
+        digital: ['7', '8', '9', '10', '11', '12', '13'],
+        ...(supply_pins === 'show' ? { power: ['1', '3', '14', '15', '16'] } : {}),
+        reference: reference_voltage_pins === 'show' ? ['2', '4'] : ['4'],
+      });
+      assert.equal(svg.includes('Supply pins hidden'), supply_pins === 'hide');
+      assert.equal(
+        svg.includes('Reference input/output hidden'),
+        reference_voltage_pins === 'hide',
+      );
+      assert.equal(report.components.length, 1);
+      assert.deepEqual(report.components[0].terminals, adc.terminals);
+      assert.deepEqual(report.components[0].power_terminals, adc.power_terminals);
+      assert.deepEqual(report.components[0].terminal_roles, adc.terminal_roles);
+      assert.equal(report.components[0].supply_pins_rendered, supply_pins === 'show');
+      assert.equal(
+        report.components[0].reference_voltage_pins_rendered,
+        reference_voltage_pins === 'show',
+      );
+      assert.equal(report.topology_fingerprint, topologyFingerprint(ir));
+      assert.equal(report.claim_strict_compliance, false);
+      assert.deepEqual(ir, before);
+    });
+  }
+}
+
+test('T10 hidden domain captions do not remove terminal roles or net labels', () => {
+  const ir = fixture();
+  const options = { supply_pins: 'show', reference_voltage_pins: 'show' };
+  const labelled = preview(ir, { ...options, power_domain_labels: 'show' });
+  const unlabelled = preview(ir, { ...options, power_domain_labels: 'hide' });
+  assert.match(labelled.svg, /data-adc-domain-label/);
+  assert.doesNotMatch(unlabelled.svg, /data-adc-domain-label/);
+  assert.match(unlabelled.svg, /<text[^>]*>[^<]*U1[^<]*ADS8681W[^<]*<\/text>/);
+  assert.deepEqual(
+    svgPins(unlabelled.svg).map((pin) => pin.slice(1)),
+    svgPins(labelled.svg).map((pin) => pin.slice(1)),
+  );
+  assert.equal(unlabelled.report.topology_fingerprint, labelled.report.topology_fingerprint);
+});
+
+for (const context of ['engineering_schematic', 'spice_simulation']) {
+  for (const field of ['supply_pins', 'reference_voltage_pins']) {
+    test(`T10 ${context} refuses hidden ADC ${field}`, () => {
+      assert.throws(
+        () =>
+          preview(
+            fixture(),
+            { supply_pins: 'show', reference_voltage_pins: 'show', [field]: 'hide' },
+            context,
+          ),
+        { code: 'RENDER_UNSUPPORTED' },
+      );
+    });
+  }
+}
+
+test('T10 preview shows explicit shared networks without merging distinct roles', () => {
+  const ir = fixture();
+  wirePinTo(ir, '15', 'AGND');
+  wirePinTo(ir, '14', 'AVDD');
+  const { svg, report } = preview(ir, { supply_pins: 'show' });
+  const pairs = Object.fromEntries(svgPins(svg).map(([, pin, net]) => [pin, net]));
+  for (const pin of ['1', '3', '15']) assert.equal(pairs[pin], 'AGND');
+  for (const pin of ['14', '16']) assert.equal(pairs[pin], 'AVDD');
+  assert.equal(report.components[0].terminal_roles['15'], 'DGND');
+  assert.equal(report.components[0].terminal_roles['14'], 'DVDD');
+});
+
+for (const [name, change] of [
+  [
+    'incorrect role',
+    (ir) => {
+      ir.components[0].terminal_roles['2'] = 'AVDD';
+    },
+  ],
+  ['supply short', (ir) => wirePinTo(ir, '16', 'AGND')],
+  [
+    'unknown ADC',
+    (ir) => {
+      ir.components[0].value = 'other-ADC';
+    },
+  ],
+  [
+    'extra terminal',
+    (ir) => {
+      ir.components[0].terminals['17'] = 'SCLK';
+    },
+  ],
+]) {
+  test(`T10 preview refuses ${name} instead of guessing a pin map`, () => {
+    const ir = fixture();
+    change(ir);
+    assert.equal(validateIRLifecycle(ir).valid, true);
+    assert.throws(() => preview(ir), { code: 'RENDER_UNSUPPORTED' });
+  });
+}
+
+test('T10 strict and external backends remain unsupported for ADC', () => {
   const ir = fixture();
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+    if (backend !== 'svg')
+      assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
     assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
       code: 'SYMBOL_UNVERIFIED',
     });

@@ -10,6 +10,7 @@ import { text, xml, tex, py } from './escape.js';
 import { assertRenderVerification } from './verification.js';
 import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
 import { prepareLm393, lm393SvgRows } from './lm393.js';
+import { prepareAds8681w, ads8681wSvgRows } from './ads8681w.js';
 import { planPullupOmissions } from './pullup-presentation.js';
 
 const SUPPORTED = new Map([
@@ -181,6 +182,7 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitt
     if (branch) return [(y) => omittedPullupSvg(branch, y)];
     if (row.kind === 'quad-nand') return quadNandSvgRows(row);
     if (row.kind === 'lm393') return lm393SvgRows(row);
+    if (row.kind === 'ads8681w') return ads8681wSvgRows(row);
     return [row];
   });
   const rowStart = hasOpamp ? 206 : 166,
@@ -418,7 +420,9 @@ export function renderSchematic(ir, options = {}) {
           ? prepareQuadNand
           : component.type === 'analog.comparator' && component.value === 'LM393P'
             ? prepareLm393
-            : null;
+            : component.type === 'mixed_signal.adc' && component.value === 'ADS8681W'
+              ? prepareAds8681w
+              : null;
     if (packagePreview) {
       return {
         ...packagePreview(component, ir, powerPresentation),
@@ -518,6 +522,11 @@ export function renderSchematic(ir, options = {}) {
   });
   const omitted = planPullupOmissions(rows, { readStatus: ir.read_status, uncertain });
   for (const row of rows) {
+    if (row.kind === 'ads8681w')
+      warnings.push(
+        `${row.component.id}: candidate ADS8681W numbered-pin domain preview; exposed thermal pad EP is not modeled. No standards, voltage, reference-mode, layout, or application-design validation. Other power presentation controls are policy metadata, not implemented geometry.`,
+        ...row.adc_warnings,
+      );
     if (row.kind === 'lm393')
       warnings.push(
         `${row.component.id}: candidate LM393P preview; external resistors are retained in the IR. No standards or electrical ratings claim.`,
@@ -563,6 +572,13 @@ export function renderSchematic(ir, options = {}) {
       type: row.component.type,
       terminals: row.terminals,
       ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
+      ...(row.kind === 'ads8681w'
+        ? {
+            terminal_roles: row.terminal_roles,
+            supply_pins_rendered: row.supply_pins_rendered,
+            reference_voltage_pins_rendered: row.reference_voltage_pins_rendered,
+          }
+        : {}),
       ...(row.package_units
         ? { package_units: row.package_units, supply_pins_rendered: row.supply_pins_rendered }
         : {}),
