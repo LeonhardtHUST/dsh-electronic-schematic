@@ -19,7 +19,7 @@
 
 | ID                 | 状态            | 已有证据                                                                                                                                                                                                     | 缺少的最终证据 / 下一步                                                                                          |
 | ------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| T01 RLC串并联      | BLOCKED         | RLC 金标准对照导出的 SPICE 元件值、编号端子、3 个网络和参考地；核对内置 SVG 的端子标注和图元，以及两种未执行源码的端子标注                                                                                   | 尚未用真实后端生成并打开 SVG，也未回读后端产物的连通性；内置预览的标签检查不覆盖这两项                           |
+| T01 RLC串并联      | BLOCKED         | RLC 金标准对照导出的 SPICE 元件值、编号端子、3 个网络和参考地；Chromium 实际打开内置 SVG 并核对四组左右端子与数值；两种机械源码的逐元件标注已检查                                                            | 尚未用真实后端生成并打开 SVG，也未回读后端产物的连通性；内置预览的标签检查不覆盖这两项                           |
 | T02反相/同相运放   | NOT_IMPLEMENTED | C2有独立电源显示策略                                                                                                                                                                                         | renderer不支持analog.opamp，未建立完整极性/反馈/电源金标准                                                       |
 | T03同图混合标准    | BLOCKED         | 输入允许多个candidate families，输出preset与Reader分离                                                                                                                                                       | 未运行真实vision混合图片，未完成logic gate renderer；strict图库无verified资产                                    |
 | T04 dot_plain      | PASS            | C2确定性规则：已确认约定下点连、无点X断；无确认则ambiguous                                                                                                                                                   | 此PASS仅为观测→拓扑，不含视觉识别圆点精度                                                                        |
@@ -41,6 +41,41 @@
 ## T01 RLC 金标准复现
 
 `vp exec node --test tests/render/rlc-golden.test.js` 使用 [RLC 串并联夹具](../tests/fixtures/rlc-series-parallel.ir.json)，与测试中独立录入的元件值、极性和端子网络对照。核对 SPICE 输出的实际文本及其解析结果；内置 SVG 按元件检查端子与标注，两种机械源码逐元件检查端子标注。测试不启动外部绘图后端或 ngspice，不证明真实后端生成的 SVG 可打开。
+
+### 内置 SVG 浏览器冒烟
+
+在 Windows 本地用 `agent-browser 0.41.2` 打开生成文件。`HeadlessChrome/157.0.0.0` 成功解析 SVG，未出现 `parsererror`，`viewBox` 为 `760 × 741`。四个元件的文本均有非零边界；从浏览器 DOM 读出的结果如下，顺序为左端、右端、元件值。
+
+| 元件 | 左端 | 右端 | 元件值 |
+| ---- | ---- | ---- | ------ |
+| V1   | VIN  | GND  | DC 10  |
+| R1   | VIN  | VOUT | 100 Ω  |
+| L1   | VOUT | GND  | 10 mH  |
+| C1   | VOUT | GND  | 100 nF |
+
+产物 SHA-256：`965bd796f5deaa8150c0a639a2ec4f305033da0adc3d92e1e2685b4888a25ddb`。在仓库根目录用 PowerShell 复现：
+
+```powershell
+$artifact = vp exec node scripts/export-rlc-preview.mjs | ConvertFrom-Json
+$session = agent-browser session id --scope worktree --prefix rlc-smoke
+agent-browser --session $session open $artifact.url
+@'
+(() => {
+  const root = document.documentElement;
+  if (root.localName !== 'svg' || root.namespaceURI !== 'http://www.w3.org/2000/svg' || document.querySelector('parsererror')) throw new Error('Invalid SVG');
+  return [...root.querySelectorAll('g[data-component]')].map(group => {
+    const labels = [...group.querySelectorAll('text')];
+    if (labels.length !== 4 || labels.some(label => label.getBBox().width <= 0 || label.getBBox().height <= 0 || getComputedStyle(label).visibility !== 'visible')) throw new Error('Missing visible labels');
+    const [left, right, id, value] = labels.map(label => label.textContent);
+    if (id !== group.dataset.component || left !== group.getAttribute('data-net-1') || right !== group.getAttribute('data-net-2') || labels[0].getBBox().x >= labels[1].getBBox().x) throw new Error('Terminal mismatch');
+    return { id, left, right, value };
+  });
+})()
+'@ | agent-browser --session $session eval --stdin
+agent-browser --session $session close
+```
+
+将返回的四行与上表比较。此检查验证内置 SVG 能打开及标签可读，不验证线段几何连通性、电源符号的视觉极性、已安装的 DSH 工作台，或 CircuiTikZ/Schemdraw 的执行产物。T01/T18 整体状态不变。
 
 ## P1-2 元件表补充证据
 
