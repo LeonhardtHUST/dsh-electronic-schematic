@@ -112,6 +112,12 @@ Client 为 45,600 字节，SHA-256 为 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81e
 
 本地核对了 7 个文件，包括新增的逻辑门模块、渲染入口、严格预设核验入口及生成的 Client。Client 保持 45,600 字节，与第 63 轮的 Client 摘要一致。独立复核检查了全部 101 个条目的归档结构、10 个关键源文件与固定提交的字节一致性，以及生成 Client 与本地构建的字节一致性；未逐一比对所有文件。没有安装归档，也未从归档执行代码。
 
+## 第 72 轮：包含供电单元校验的候选归档
+
+从干净的 `4c829ffd9fadf633b49858d8ecadc1f8d94072c8` 执行 `vp run verify:client` 和 `vp pm pack --pack-destination $dir`。候选包 `dsh-electronic-schematic-0.1.0.tgz` 含 103 个普通文件，共 204,198 字节；SHA-256 为 `5ed29f488937060d6c95fc01fd1ec2ef39f4d6daa71f9d91ccf0a937da075fe7`。
+
+对照源码或构建核验了 7 个文件。新的 `src/core/topology.js` SHA-256 为 `b483efca6a523c3242633bfd31b548416e212d1bd2f5241115c1dc347c77a8bc`；Client 仍为 45,600 字节，SHA-256 与第 66 轮相同。独立复核检查了全部 103 个条目的结构、12 个文件与固定提交的字节一致性（11 个运行时或 patch 文件及宿主验收文档）、生成 Client 与本地构建的字节一致性。未逐一比对全部内容。包内文档是打包时的快照，其中的第 66 轮摘要仅适用于历史归档；本包以本节摘要为准。未安装，也未执行包内代码。
+
 ## 渲染环境复查
 
 2026-11-19（第 51 轮及第 60 轮只读复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
