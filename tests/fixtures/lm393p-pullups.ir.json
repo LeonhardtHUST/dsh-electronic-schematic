@@ -1,0 +1,86 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "lm393p-independent-pullups-golden",
+  "read_status": "born-digital",
+  "source": {
+    "kind": "generated",
+    "url": "https://www.ti.com/document-viewer/LM393/datasheet/GUID-CF6D9816-73DE-4971-A2D7-FBC85135CE0D",
+    "reference": "Texas Instruments LM393 datasheet SLCS005AH section 4, PDIP pin functions only. The circuit is an author-defined electrical example, not a measured application or proof of ratings, design suitability, or glyph certification."
+  },
+  "interpretation": {
+    "detected_families": ["unknown"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "One physical LM393P package contains two open-collector comparators and one common supply pair.",
+      "R1 and R2 are explicit independent pullup resistors. V_PULLUP and VCC_IC are distinct nets; their voltages and allowable relationship are not specified or validated.",
+      "package_units describes physical pin roles only. Observations encode author-defined connectivity without geometric extraction, a SPICE model, or a standards compliance claim."
+    ]
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "analog.comparator",
+      "value": "LM393P",
+      "device_kind": "oc_comparator",
+      "device_class": "independently_powered_ic",
+      "terminals": {
+        "1": "OUT_A",
+        "2": "REF_A",
+        "3": "IN_A",
+        "5": "IN_B",
+        "6": "REF_B",
+        "7": "OUT_B"
+      },
+      "power_terminals": { "4": "GND", "8": "VCC_IC" },
+      "required_supply_pins": ["4", "8"],
+      "package_units": {
+        "A": { "IN_PLUS": "3", "IN_MINUS": "2", "OUT": "1" },
+        "B": { "IN_PLUS": "5", "IN_MINUS": "6", "OUT": "7" }
+      }
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "value": "4.7 kΩ",
+      "spice_value": "4.7k",
+      "terminals": { "1": "V_PULLUP", "2": "OUT_A" }
+    },
+    {
+      "id": "R2",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "value": "4.7 kΩ",
+      "spice_value": "4.7k",
+      "terminals": { "1": "V_PULLUP", "2": "OUT_B" }
+    }
+  ],
+  "nets": {
+    "IN_A": { "origin": "generated" },
+    "REF_A": { "origin": "generated" },
+    "OUT_A": { "origin": "generated" },
+    "IN_B": { "origin": "generated" },
+    "REF_B": { "origin": "generated" },
+    "OUT_B": { "origin": "generated" },
+    "GND": { "origin": "generated", "spice_ground": true },
+    "VCC_IC": { "origin": "generated" },
+    "V_PULLUP": { "origin": "generated" }
+  },
+  "observations": {
+    "wires": [
+      { "id": "w_in_a", "pins": ["U1.3"], "net_labels": ["IN_A"] },
+      { "id": "w_ref_a", "pins": ["U1.2"], "net_labels": ["REF_A"] },
+      { "id": "w_out_a", "pins": ["U1.1", "R1.2"], "net_labels": ["OUT_A"] },
+      { "id": "w_in_b", "pins": ["U1.5"], "net_labels": ["IN_B"] },
+      { "id": "w_ref_b", "pins": ["U1.6"], "net_labels": ["REF_B"] },
+      { "id": "w_out_b", "pins": ["U1.7", "R2.2"], "net_labels": ["OUT_B"] },
+      { "id": "w_gnd", "pins": ["U1.4"], "net_labels": ["GND"] },
+      { "id": "w_vcc_ic", "pins": ["U1.8"], "net_labels": ["VCC_IC"] },
+      { "id": "w_pullup", "pins": ["R1.1", "R2.1"], "net_labels": ["V_PULLUP"] }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [],
+  "render_request": { "preset": "default", "backend": "auto", "crossing_compatibility": "standard" }
+}
