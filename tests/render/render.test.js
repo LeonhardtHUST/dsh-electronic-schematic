@@ -43,6 +43,37 @@ test('TeX and Python output are source only and preserve labels safely', () => {
   assert.equal(py.format, 'py');
   assert.match(py.source, /import schemdraw/);
   assert.match(py.source, /R1/);
+  assert.match(
+    py.source,
+    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False\) as drawing:$/m,
+  );
+  assert.match(py.source, /independent authorized runner/i);
+  assert.match(py.source, /never runs Python or a renderer/);
+});
+test('Schemdraw template pins one fixed SVG Drawing header and stays source-only', () => {
+  const py = renderSchematic(load('rc-verified'), {
+    backend: 'schemdraw',
+    preset: 'default',
+  });
+  assert.equal(py.format, 'py');
+  assert.equal(py.report.source_execution, 'not-executed');
+  assert.equal(py.report.backend, 'schemdraw');
+
+  const headerLines = py.source
+    .split('\n')
+    .filter((line) => line.startsWith('with schemdraw.Drawing('));
+  assert.deepEqual(headerLines, [
+    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False) as drawing:",
+  ]);
+  assert.match(
+    py.source,
+    /^# Generated source only\. The plugin never runs Python or a renderer\.$/m,
+  );
+  assert.match(py.source, /^# Execution requires an independent authorized runner/m);
+  assert.doesNotMatch(
+    py.source,
+    /show\s*=\s*True|subprocess|os\.system|\.save\(|\bdraw\(|\bexec\(/,
+  );
 });
 test('unresolved crossings remain visible in SVG but block source export', () => {
   const ir = load('ambiguous-crossing');

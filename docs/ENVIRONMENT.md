@@ -54,6 +54,10 @@ python -B -m unittest discover -s tests -v
 
 `voidzero-dev/setup-vp@v1.22.0`、vp 1.6.0、Node 26.13.1 已固定。接口依据 [vp CI 指南](https://viteplus.dev/guide/ci) 和 [v1.22.0 action 输入](https://github.com/voidzero-dev/setup-vp/blob/v1.22.0/action.yml) 核对；`vp install --frozen-lockfile` 已由本机 CLI help 确认。CI 配置存在不代表远端执行成功。本轮未推送。
 
+## 渲染环境复查
+
+2026-11-19：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 无法连接 Docker Desktop 的 Linux engine 命名管道。未启动 Docker、未拉取镜像或安装 Schemdraw；客户端存在不能证明隔离执行环境可用。
+
 ## 后续依赖与权限
 
 1. 在获得用户确认的隔离环境中配置至少一个实际绘图后端及版本；先 Schemdraw 或 TeX 均可，不能绕过宿主许可执行任意源。

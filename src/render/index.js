@@ -189,10 +189,11 @@ function pythonSource(rows) {
     '# Candidate schematic only; not standards certification.',
     '# Repeated net labels represent the same electrical net.',
     '# Generated source only. The plugin never runs Python or a renderer.',
+    '# Execution requires an independent authorized runner; the plugin itself never runs this file.',
     'import schemdraw',
     'import schemdraw.elements as elm',
     '',
-    'with schemdraw.Drawing() as drawing:',
+    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False) as drawing:",
   ];
   for (const [index, row] of rows.entries()) {
     const primitive = {

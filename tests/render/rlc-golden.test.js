@@ -272,6 +272,11 @@ test('both mechanical sources keep the golden terminal labels and are not execut
   assert.match(py.source, /^# /m);
   assert.match(py.source, /import schemdraw/);
   assert.doesNotMatch(py.source, /subprocess|os\.system|\.save\(|\bdraw\(|\bexec\(/);
+  assert.match(
+    py.source,
+    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False\) as drawing:$/m,
+  );
+  assert.match(py.source, /^# Execution requires an independent authorized runner/m);
 
   const pyRows = py.source.split('\n').filter((line) => line.startsWith('    drawing += '));
   assert.equal(pyRows.length, COMPONENTS.length * 3, 'schemdraw left/element/right triples');

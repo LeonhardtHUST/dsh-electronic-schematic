@@ -38,6 +38,10 @@
 | T17中途配置切换    | PASS            | startJob会克隆config；render/netlist/reader/role/execute返回job id/start/configHash receipt；Host 回归覆盖已派发旧作业保持 route/configHash、新作业读取新设置，以及 catalog/admission await 中途变更拒绝派发 | 证据为本地 Host 模拟 catalog/attachment/spawn（tests/host/host.test.js:688-830），尚未替代真实 DSH 模型/网络 E2E |
 | T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；注入 runner 的模拟回执（源码/产物摘要、版本、大小）与无 runner `SANDBOX_DENIED` 拒绝路径通过                                                                               | 无真实 CircuiTikZ/Schemdraw 执行、SVG 回读、后端版本和最终端子网络比对                                           |
 
+## T01/T18 Schemdraw 源码模板
+
+`vp exec node --test tests/render/render.test.js tests/render/rlc-golden.test.js` 核对 Schemdraw 模板固定指定 SVG 画布、`diagram.svg` 和 `show=False`，同时保留 RLC 金标准的端子标注。参数依据 [Schemdraw 0.23 Drawing API](https://schemdraw.readthedocs.io/en/stable/classes/drawing.html#schemdraw.Drawing)。这是源码层校验；未调用 Schemdraw，未取得该后端的 SVG 或连通性回读。T01/T18 保持 `BLOCKED`。
+
 ## T01 RLC 金标准复现
 
 `vp exec node --test tests/render/rlc-golden.test.js` 使用 [RLC 串并联夹具](../tests/fixtures/rlc-series-parallel.ir.json)，与测试中独立录入的元件值、极性和端子网络对照。核对 SPICE 输出的实际文本及其解析结果；内置 SVG 按元件检查端子与标注，两种机械源码逐元件检查端子标注。测试不启动外部绘图后端或 ngspice，不证明真实后端生成的 SVG 可打开。
