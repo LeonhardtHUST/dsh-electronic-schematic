@@ -175,6 +175,104 @@ test('ideal SPICE models may explicitly have no supply requirements', () => {
     ).some((s) => s.includes('VSS')),
   );
 });
+const suppliedIC = () => ({
+  components: [
+    {
+      id: 'U1',
+      device_class: 'independently_powered_ic',
+      power_terminals: { VCC: 'POS', VSS: 'NEG' },
+      power_unit_connections: {},
+      required_supply_pins: ['VCC', 'VSS'],
+    },
+  ],
+  nets: { POS: {}, NEG: {}, OTHER: {} },
+});
+for (const diagram_context of ['engineering_schematic', 'spice_simulation']) {
+  for (const [inline, unit] of [
+    ['POS', 'OTHER'],
+    [null, 'POS'],
+    ['POS', null],
+  ]) {
+    test(`${diagram_context} reports conflicting VCC across power maps ${inline}/${unit}`, () => {
+      const ir = suppliedIC();
+      ir.components[0].power_terminals.VCC = inline;
+      ir.components[0].power_unit_connections.VCC = unit;
+      const before = structuredClone(ir);
+      const issues = checkPowerIntegrity(ir, { diagram_context });
+      assert.ok(issues.some((issue) => issue.includes('conflicting supply terminal VCC')));
+      assert.deepEqual(ir, before);
+    });
+  }
+  test(`${diagram_context} accepts split supply maps and identical shared assignments`, () => {
+    const ir = suppliedIC();
+    delete ir.components[0].power_terminals.VSS;
+    ir.components[0].power_unit_connections.VSS = 'NEG';
+    const before = structuredClone(ir);
+    assert.deepEqual(checkPowerIntegrity(ir, { diagram_context }), []);
+    assert.deepEqual(ir, before);
+    ir.components[0].power_unit_connections.VCC = 'POS';
+    assert.deepEqual(checkPowerIntegrity(ir, { diagram_context }), []);
+  });
+  for (const table of ['power_terminals', 'power_unit_connections']) {
+    for (const bad of [[], 'VCC', null]) {
+      test(`${diagram_context} reports invalid ${table} container ${JSON.stringify(bad)} without throwing`, () => {
+        const ir = suppliedIC();
+        ir.components[0][table] = bad;
+        const before = structuredClone(ir);
+        const issues = checkPowerIntegrity(ir, { diagram_context });
+        assert.ok(Array.isArray(issues));
+        assert.ok(issues.some((issue) => issue.includes(`invalid ${table} mapping`)));
+        assert.deepEqual(ir, before);
+      });
+    }
+    for (const bad of ['', '   ', 'UNDECLARED', 42, false, {}, [], null]) {
+      test(`${diagram_context} reports invalid ${table} network ${JSON.stringify(bad)} without throwing`, () => {
+        const ir = suppliedIC();
+        ir.components[0][table] = { VCC: bad };
+        const before = structuredClone(ir);
+        assert.ok(
+          checkPowerIntegrity(ir, { diagram_context }).some((issue) =>
+            issue.includes('unresolved supply terminal VCC'),
+          ),
+        );
+        assert.deepEqual(ir, before);
+      });
+    }
+  }
+  for (const bad of [null, 'VCC', {}, 42, [''], ['  '], [null], [42], ['VCC', {}]]) {
+    test(`${diagram_context} reports invalid required_supply_pins ${JSON.stringify(bad)} without throwing`, () => {
+      const ir = suppliedIC();
+      ir.components[0].required_supply_pins = bad;
+      const before = structuredClone(ir);
+      assert.ok(
+        checkPowerIntegrity(ir, { diagram_context }).some((issue) =>
+          issue.includes('invalid required_supply_pins list'),
+        ),
+      );
+      assert.deepEqual(ir, before);
+    });
+  }
+  test(`${diagram_context} permits empty or omitted required_supply_pins with valid supply mappings`, () => {
+    const ir = suppliedIC();
+    ir.components[0].required_supply_pins = [];
+    assert.deepEqual(checkPowerIntegrity(ir, { diagram_context }), []);
+    delete ir.components[0].required_supply_pins;
+    assert.deepEqual(checkPowerIntegrity(ir, { diagram_context }), []);
+  });
+}
+test('digital teaching and explicit ideal SPICE retain supply exemptions', () => {
+  const ir = suppliedIC();
+  delete ir.components[0].power_terminals;
+  delete ir.components[0].power_unit_connections;
+  assert.deepEqual(checkPowerIntegrity(ir, { diagram_context: 'digital_logic' }), []);
+  assert.ok(checkPowerIntegrity(ir, { diagram_context: 'spice_simulation' }).length);
+  ir.components[0].spice_model_requires_supply = false;
+  const before = structuredClone(ir);
+  assert.deepEqual(checkPowerIntegrity(ir, { diagram_context: 'spice_simulation' }), []);
+  assert.deepEqual(ir, before);
+  assert.ok(checkPowerIntegrity(ir, { diagram_context: 'engineering_schematic' }).length);
+});
+
 for (const preset of ['default', 'gbt-strict', 'iec-standard', 'ieee-classic'])
   test(`strict crossing profile ${preset} makes no certification claim`, () => {
     assert.equal(crossingGlyph(preset, true).glyph, 'junction_dot');

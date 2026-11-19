@@ -26,7 +26,7 @@
 | T05 dot_bridge     | PASS            | C2点连、弧桥断、裸X待定，冲突不合并                                                                                                                                                                          | 同上，真实低清输入另见T07                                                                                                                                                        |
 | T06 plain_bridge   | PASS            | C2必须convention_verified才接受无点相连，弧桥断；仅见bridge不推断约定                                                                                                                                        | 同上，不声称模型读图已验收                                                                                                                                                       |
 | T07模糊交叉照片    | BLOCKED         | C1/C3/C4 synthetic ambiguous保留、必须链接uncertainty，源码/网表阻断；Client提供revision/hash用户确认字段并通过Host审计契约                                                                                  | 尚无真实照片→Reader→局部高亮/人工确认E2E；当前确认需携带可编辑IR revision state                                                                                                  |
-| T08 74HC00共享供电 | NOT_IMPLEMENTED | C2 policy不改语义网络                                                                                                                                                                                        | 逻辑门/多单元IC renderer、供电单元展示及共享封装fixture未完成                                                                                                                    |
+| T08 74HC00共享供电 | NOT_IMPLEMENTED | 供电显示策略不改网络；工程图与 SPICE 供电检查报告内联表与供电单元表的冲突或未解析网络                                                                                                                        | 逻辑门/多单元IC renderer、供电单元展示及共享封装fixture未完成                                                                                                                    |
 | T09 OC/OD上拉      | NOT_IMPLEMENTED | C2 policy将external_pullups独立于supply_pins                                                                                                                                                                 | 缺LM393金标准、器件端子/上拉网络与真实渲染验证                                                                                                                                   |
 | T10 ADC多电源/VREF | NOT_IMPLEMENTED | C2保留VREF策略，C4指纹保留自定义terminal_roles和ground_role                                                                                                                                                  | 没有ADC端子角色Schema扩展、冲突ERC和多域出图金标准                                                                                                                               |
 | T11非电路图片      | BLOCKED         | Reader支持no_diagram响应，按数据解析                                                                                                                                                                         | 未实际发送非电路图片；不得用mock证明视觉模型不幻觉                                                                                                                               |
@@ -47,6 +47,10 @@ Schemdraw 源码遵循 0.23 的[运放锚点](https://schemdraw.readthedocs.io/e
 CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texlive.info/CTAN/tree/graphics/pgf/contrib/circuitikz/doc/circuitikzmanual.tex?id=1bac51c9be71358b55925783e16f3d8bc03d630b#39)，测试 `+`、`-`、`out`、`up`、`down` 的端子绑定及供电脚显隐。固定版本的手册全文未取得，未编译验证。标签中的 `Ω` 转为固定 LaTeX 命令 `\ensuremath{\Omega}`，其余用户标签仍按文本转义。
 
 图元未核验，严格预设仍拒绝。SPICE 仍不支持运放。两种源码尚未运行，缺实际产物及独立几何回读；T02 整体保持 `NOT_IMPLEMENTED`。
+
+## T08 供电映射检查
+
+`vp exec node --test tests/core/policies.test.js` 验证工程图和 SPICE 上下文的供电检查：同一脚在内联表与供电单元表中指向不同网络时报告冲突，任一表中的空接或未声明网络不会被另一表覆盖。检查不改 IR；允许两张表分别提供不同的供电脚。数字教材与显式理想模型的既有适用范围不变，不代表新增仿真模型。尚无 74HC00 共享封装夹具及图面验证，T08 保持 `NOT_IMPLEMENTED`。
 
 ## T01/T18 绘图执行授权
 

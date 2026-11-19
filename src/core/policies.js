@@ -167,17 +167,47 @@ export function checkPowerIntegrity(circuit, { diagram_context } = {}) {
       (diagram_context === 'spice_simulation' && c.spice_model_requires_supply === false)
     )
       continue;
-    const nets = { ...c.power_terminals, ...c.power_unit_connections };
-    if (!Object.keys(nets).length) {
-      issues.push(`${c.id ?? '?'}: required supply connections absent`);
-      continue;
+    const id = c.id ?? '?';
+    const assigned = new Map();
+    const unresolved = new Set();
+    for (const field of ['power_terminals', 'power_unit_connections']) {
+      const table = c[field];
+      if (table === undefined) continue;
+      if (table === null || typeof table !== 'object' || Array.isArray(table)) {
+        issues.push(`${id}: invalid ${field} mapping`);
+        continue;
+      }
+      for (const [pin, net] of Object.entries(table)) {
+        if (!pin.trim()) {
+          issues.push(`${id}: invalid supply terminal name in ${field}`);
+          continue;
+        }
+        if (assigned.has(pin) && assigned.get(pin) !== net) {
+          issues.push(`${id}: conflicting supply terminal ${pin}`);
+        }
+        assigned.set(pin, net);
+        if (typeof net !== 'string' || !net.trim() || !has(circuit.nets ?? {}, net)) {
+          unresolved.add(
+            `${id}: unresolved supply terminal ${pin} -> ${typeof net === 'string' ? net : '(invalid network)'}`,
+          );
+        }
+      }
     }
-    for (const [pin, net] of Object.entries(nets))
-      if (!net || !has(circuit.nets ?? {}, net))
-        issues.push(`${c.id ?? '?'}: unresolved supply terminal ${pin} -> ${net}`);
-    for (const pin of c.required_supply_pins ?? [])
-      if (!has(nets, pin))
-        issues.push(`${c.id ?? '?'}: required supply terminal ${pin} not mapped`);
+    if (!assigned.size) issues.push(`${id}: required supply connections absent`);
+    issues.push(...unresolved);
+    const required = c.required_supply_pins;
+    if (required !== undefined) {
+      if (
+        !Array.isArray(required) ||
+        required.some((pin) => typeof pin !== 'string' || !pin.trim())
+      ) {
+        issues.push(`${id}: invalid required_supply_pins list`);
+        continue;
+      }
+      for (const pin of new Set(required)) {
+        if (!assigned.has(pin)) issues.push(`${id}: required supply terminal ${pin} not mapped`);
+      }
+    }
   }
   return issues;
 }
