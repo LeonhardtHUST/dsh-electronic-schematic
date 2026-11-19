@@ -88,6 +88,12 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 
 主代理对照本地字节核验了 8 个文件：Host 入口、patch、生成的 Client、渲染入口、LM393P、上拉省略、NAND 预览和回读证据模块。归档无重复条目、越界路径、依赖目录、Git 元数据或 Python 缓存；与第 51 轮相同，包内仍有明确纳入的参考规范树。独立复核检查了全部 98 个条目的结构、17 个关键文件与固定提交的字节一致性，以及归档 Client 与本地构建的字节一致性；未逐项比对其他文件。此包尚未安装，也未从归档执行代码。
 
+## 第 58 轮：包含 ADS8681W 的候选归档
+
+从干净的 `3f23b91bd4edf4b0a14e19ef91d75639f22305c1` 执行 `vp run verify:client` 和 `vp pm pack --pack-destination $dir`。产物 `dsh-electronic-schematic-0.1.0.tgz` 含 100 个普通文件，共 192,230 字节；SHA-256 为 `ff02f382f6d4be5272b02548c8a49e23a33bcd9d7b69425a771cf2c1f4470a35`。
+
+已核对 Host 入口、patch、Client、ERC 入口、ADS8681W 角色模块、渲染入口、ADS8681W SVG 和上拉显示模块共 8 项与本地源码或构建的字节一致。独立复核确认 100 个条目均为普通文件，检查归档路径和 tar 头校验值，并比对 20 个关键文件与固定提交的字节，以及生成 Client 与本地构建的字节；未逐项比对所有文件。归档未安装，未从归档执行代码；归档校验不证明宿主装载、命令、工作台或卸载通过。
+
 ## 渲染环境复查
 
 2026-11-19（第 51 轮复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
