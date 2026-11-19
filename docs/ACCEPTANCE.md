@@ -28,7 +28,7 @@
 | T07模糊交叉照片    | BLOCKED         | C1/C3/C4 synthetic ambiguous保留、必须链接uncertainty，源码/网表阻断；Client提供revision/hash用户确认字段并通过Host审计契约                                                                                  | 尚无真实照片→Reader→局部高亮/人工确认E2E；当前确认需携带可编辑IR revision state                                                                                                  |
 | T08 74HC00共享供电 | NOT_IMPLEMENTED | 供电显示策略不改网络；工程图与 SPICE 供电检查报告内联表与供电单元表的冲突或未解析网络                                                                                                                        | SN74HC00N 已有内置分单元 SVG；仍缺浏览器视觉验收、机械后端和独立产物回读                                                                                                         |
 | T09 OC/OD上拉      | NOT_IMPLEMENTED | LM393P 夹具区分芯片供电和两个外接上拉；策略及端子分组回归通过                                                                                                                                                | 内置 SVG 可注明省略明确声明的上拉；尚缺浏览器验收、机械后端与独立产物回读                                                                                                        |
-| T10 ADC多电源/VREF | NOT_IMPLEMENTED | C2保留VREF策略，C4指纹保留自定义terminal_roles和ground_role                                                                                                                                                  | 没有ADC端子角色Schema扩展、冲突ERC和多域出图金标准                                                                                                                               |
+| T10 ADC多电源/VREF | NOT_IMPLEMENTED | ADS8681W 夹具覆盖 16 个编号端子；VREF 显示策略独立，回归能识别指定多域误合并                                                                                                                                 | 尚无 ADC 专用角色校验、多域出图或真实产物回读                                                                                                                                    |
 | T11非电路图片      | BLOCKED         | Reader支持no_diagram响应，按数据解析                                                                                                                                                                         | 未实际发送非电路图片；不得用mock证明视觉模型不幻觉                                                                                                                               |
 | T12不支持image     | BLOCKED         | C3对无image能力的catalog项fail-closed，explicit fallback需授权路由                                                                                                                                           | 当前Host真实catalog与受限模型场景待运行，不能只靠fixture标全流程PASS                                                                                                             |
 | T13输出preset切换  | PASS            | C4规范化带标签IR指纹忽略render_request，实际default/ieee-classic SVG报告附相同指纹；strict未核验统一拒绝                                                                                                     | PASS限IR输出风格不改语义；不含net重命名同构或渲染几何回读                                                                                                                        |
@@ -61,6 +61,12 @@ CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texliv
 `vp exec node --test tests/core/lm393-pullups.test.js` 用独立定义的 12 个端子和 9 个分组验证 IR，检测上拉电阻遗漏、输出误接及两条电源网被合并。内置 SVG 按固定 PDIP-8 器件映射绘制两个开集电极比较器单元及共享供电，默认显示 IR 已有的上拉电阻。工程图隐藏供电脚时须保留独立的可见供电单元。严格预设、机械源码及 SPICE 导出仍拒绝该器件。
 
 仅在连通性确定的 `analog_analysis` 内置预览中，`external_pullups: hide-with-note` 可用说明替换上拉电阻图形。LM393P 实例须在 `external_pullup_branches` 中分别以物理输出脚 `1` 和 `7` 声明 `{ resistor_id, rail_net }`。每项须指向不同的现有电阻，其两端必须接至声明的上拉网和对应输出网。上拉网不能是芯片供电网或任一比较器输出网。省略的电阻、输出网和上拉网均在图内注明，并列入 `report.omitted_pullups`；完整元件表、IR 和拓扑不变。声明缺失、接线不符、连通性不确定或不在模拟分析上下文时拒绝省略。尚缺浏览器显示、外部后端及产物回读证据，T09 保持 `NOT_IMPLEMENTED`。
+
+## T10 ADC 多电源域与基准
+
+[ADS8681W 夹具](../tests/fixtures/ads8681w-domains.ir.json)按 [TI SBASAY5A §4](https://www.ti.com/document-viewer/ADS8681W/datasheet/GUID-6FE2732F-7B5A-4FD2-9598-D4236C132259)记录 RUM 封装的 16 个编号端子与 15 个网络。物理 `REFIO` 脚使用 `VREF` 角色，与 `REFCAP`、`AVDD`、`DVDD` 分开；`REFGND` 在夹具中明确接到 `AGND`。`DGND` 在此抽象拓扑中是另一网络，不表示建议隔离模拟地与数字地。无编号的裸露焊盘 EP 未建模；夹具不指定参考源模式、电压或器件模型，不是可工作的应用电路。
+
+`vp exec node --test tests/core/adc-domains.test.js` 比较独立定义的端子分组，可发现供电、接地和基准网络误合并或参考地变化。IR 迁移保留 `terminal_roles` 与 `ground_role`；仅角色变化时，带标签的 IR 指纹变化，端子分组比较仍可相同。显示策略回归验证 VREF 与供电脚的显隐设置相互独立，未执行渲染。T10 保持 `NOT_IMPLEMENTED`，尚缺专用角色校验、多域出图和实际产物回读。
 
 ## T01/T18 绘图执行授权
 

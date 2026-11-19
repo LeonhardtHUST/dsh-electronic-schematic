@@ -1,0 +1,93 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "ads8681w-domains-golden",
+  "read_status": "born-digital",
+  "source": {
+    "kind": "generated",
+    "url": "https://www.ti.com/document-viewer/ADS8681W/datasheet/GUID-6FE2732F-7B5A-4FD2-9598-D4236C132259",
+    "reference": "Texas Instruments ADS8681W datasheet SBASAY5A section 4, RUM 16 numbered pin functions only. This author-defined abstract topology is not a working application circuit, a ratings/design verification, or glyph certification."
+  },
+  "interpretation": {
+    "detected_families": ["unknown"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "All 16 numbered RUM terminals are represented once. The exposed thermal pad EP has no pin number in the cited table and is not modeled; no synthetic numbered terminal is assigned to it.",
+      "Physical REFIO pin 2 uses the abstract VREF role and net label. No internal or external reference mode is selected; REFCAP remains a separate net without invented support circuitry.",
+      "REFGND pin 3 explicitly shares AGND with pin 1. AGND and DGND are distinct only in this abstract topology, not a recommendation to isolate grounds or a board layout instruction.",
+      "Analog and digital supply and ground roles are fixture metadata, not electrical validation. Voltages, decoupling, reference configuration, signal timing, geometry, and a SPICE model are unspecified."
+    ]
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "mixed_signal.adc",
+      "value": "ADS8681W",
+      "device_kind": "adc",
+      "device_class": "independently_powered_ic",
+      "terminals": {
+        "2": "VREF",
+        "4": "REFCAP",
+        "5": "AIN_P",
+        "6": "AIN_M",
+        "7": "RST",
+        "8": "SDI",
+        "9": "CONVST_CS",
+        "10": "SCLK",
+        "11": "SDO_0",
+        "12": "ALARM_SDO_1_GPO",
+        "13": "RVS"
+      },
+      "power_terminals": { "1": "AGND", "3": "AGND", "14": "DVDD", "15": "DGND", "16": "AVDD" },
+      "required_supply_pins": ["1", "3", "14", "15", "16"],
+      "terminal_roles": {
+        "1": "AGND",
+        "2": "VREF",
+        "3": "REFGND",
+        "4": "REFCAP",
+        "14": "DVDD",
+        "15": "DGND",
+        "16": "AVDD"
+      }
+    }
+  ],
+  "nets": {
+    "AGND": { "origin": "generated", "spice_ground": true, "ground_role": "analog_ground" },
+    "VREF": { "origin": "generated" },
+    "REFCAP": { "origin": "generated" },
+    "AIN_P": { "origin": "generated" },
+    "AIN_M": { "origin": "generated" },
+    "RST": { "origin": "generated" },
+    "SDI": { "origin": "generated" },
+    "CONVST_CS": { "origin": "generated" },
+    "SCLK": { "origin": "generated" },
+    "SDO_0": { "origin": "generated" },
+    "ALARM_SDO_1_GPO": { "origin": "generated" },
+    "RVS": { "origin": "generated" },
+    "DVDD": { "origin": "generated" },
+    "DGND": { "origin": "generated", "ground_role": "digital_ground" },
+    "AVDD": { "origin": "generated" }
+  },
+  "observations": {
+    "wires": [
+      { "id": "w_agnd", "pins": ["U1.1", "U1.3"], "net_labels": ["AGND"] },
+      { "id": "w_vref", "pins": ["U1.2"], "net_labels": ["VREF"] },
+      { "id": "w_refcap", "pins": ["U1.4"], "net_labels": ["REFCAP"] },
+      { "id": "w_ain_p", "pins": ["U1.5"], "net_labels": ["AIN_P"] },
+      { "id": "w_ain_m", "pins": ["U1.6"], "net_labels": ["AIN_M"] },
+      { "id": "w_rst", "pins": ["U1.7"], "net_labels": ["RST"] },
+      { "id": "w_sdi", "pins": ["U1.8"], "net_labels": ["SDI"] },
+      { "id": "w_convst_cs", "pins": ["U1.9"], "net_labels": ["CONVST_CS"] },
+      { "id": "w_sclk", "pins": ["U1.10"], "net_labels": ["SCLK"] },
+      { "id": "w_sdo_0", "pins": ["U1.11"], "net_labels": ["SDO_0"] },
+      { "id": "w_alarm_sdo_1_gpo", "pins": ["U1.12"], "net_labels": ["ALARM_SDO_1_GPO"] },
+      { "id": "w_rvs", "pins": ["U1.13"], "net_labels": ["RVS"] },
+      { "id": "w_dvdd", "pins": ["U1.14"], "net_labels": ["DVDD"] },
+      { "id": "w_dgnd", "pins": ["U1.15"], "net_labels": ["DGND"] },
+      { "id": "w_avdd", "pins": ["U1.16"], "net_labels": ["AVDD"] }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [],
+  "render_request": { "preset": "default", "backend": "auto", "crossing_compatibility": "standard" }
+}
