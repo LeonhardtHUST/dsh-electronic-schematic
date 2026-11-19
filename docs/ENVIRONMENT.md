@@ -54,6 +54,22 @@ python -B -m unittest discover -s tests -v
 
 `voidzero-dev/setup-vp@v1.22.0`、vp 1.6.0、Node 26.13.1 已固定。接口依据 [vp CI 指南](https://viteplus.dev/guide/ci) 和 [v1.22.0 action 输入](https://github.com/voidzero-dev/setup-vp/blob/v1.22.0/action.yml) 核对；`vp install --frozen-lockfile` 已由本机 CLI help 确认。CI 配置存在不代表远端执行成功。本轮未推送。
 
+## 第 41 轮：安装归档与宿主观察
+
+2026-11-19，在源码提交 `fe77cd2` 上构建 Client，并将包写入独立临时目录。可用以下命令复查归档内容（`$dir` 指向新建的独立临时目录）：
+
+```powershell
+vp run verify:client
+vp pm pack --pack-destination $dir
+$pkg = Join-Path $dir 'dsh-electronic-schematic-0.1.0.tgz'
+tar.exe -tf $pkg
+Get-FileHash -LiteralPath $pkg -Algorithm SHA256
+```
+
+- 实测归档 171,467 字节、93 个普通文件；SHA-256 为 `11f259a1a09cf431eba1e7c60c6836320d7e15ce5978f8a6b632d70c6870ff8b`。该摘要只对应本次归档；更新文档或重新打包后的摘要可能不同。
+- 清单包含 Host 入口、patch、Client、双语 locale、图标、详情页和运行时 schema、registry、Reader prompt。未见重复或越界路径，也未打入 `node_modules`、Git 元数据或 Python 缓存。归档中的 Client 与本地构建字节一致（44,779 字节，SHA-256 `f9a743be6f7e4f494c82fc183a8113d765c5e62cec06fd81f0ed93e697365366`）。
+- Plugin Manager 只读清单显示 `include:dsh-electronic-schematic` 已启用且 Fiber 为 `active`；该信息不能识别已加载的源码版本。本轮未安装归档、未重启、未改 profile；当前归档在 DSH 的命令、面板和卸载验收仍未执行。
+
 ## 渲染环境复查
 
 2026-11-19：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 无法连接 Docker Desktop 的 Linux engine 命名管道。未启动 Docker、未拉取镜像或安装 Schemdraw；客户端存在不能证明隔离执行环境可用。
