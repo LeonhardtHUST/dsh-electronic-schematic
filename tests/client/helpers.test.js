@@ -21,6 +21,7 @@ import {
   pickDefaultSessionId,
   pickSessionRows,
   resultDownload,
+  resultDownloads,
   settingsConfigOf,
   stripDataUrlPrefix,
   summarizeResult,
@@ -213,6 +214,81 @@ test('resultDownload 为各动作选择产物', () => {
   assert.equal(resultDownload('simulate', { netlist: '* rc' }).filename, 'simulation-request.json');
   assert.equal(resultDownload('validate', { valid: true }).filename, 'validate.json');
   assert.equal(resultDownload('status', undefined), undefined);
+});
+
+test('渲染预览和机械源码可分别下载', () => {
+  for (const format of ['tex', 'py']) {
+    assert.deepEqual(resultDownloads('render', { svg: '<svg/>', source: 'fixture', format }), [
+      { kind: 'preview', filename: 'schematic.svg', mimeType: 'image/svg+xml', text: '<svg/>' },
+      { kind: 'source', filename: `schematic.${format}`, mimeType: 'text/plain', text: 'fixture' },
+    ]);
+  }
+  assert.deepEqual(
+    resultDownloads('render', { svg: '<svg/>', format: 'svg' }).map((file) => file.kind),
+    ['preview'],
+  );
+  assert.deepEqual(resultDownloads('netlist', { netlist: '* fixture' }), [
+    { kind: 'result', filename: 'schematic.cir', mimeType: 'text/plain', text: '* fixture' },
+  ]);
+});
+
+const mockRendered = {
+  backend: 'schemdraw',
+  format: 'svg',
+  source_format: 'py',
+  source: '# fixture',
+  source_execution: 'executed',
+  bytes: 4,
+  artifact_base64: 'AH+A/w==',
+};
+
+test('执行回执分别下载原始产物字节和对应源码', () => {
+  for (const [backend, format, source_format, mimeType] of [
+    ['schemdraw', 'svg', 'py', 'image/svg+xml'],
+    ['schemdraw', 'png', 'py', 'image/png'],
+    ['circuitikz', 'pdf', 'tex', 'application/pdf'],
+  ]) {
+    const [artifact, source] = resultDownloads('render_execute', {
+      ...mockRendered,
+      backend,
+      format,
+      source_format,
+    });
+    assert.deepEqual(artifact, {
+      kind: 'artifact',
+      filename: `schematic-rendered.${format}`,
+      mimeType,
+      bytes: new Uint8Array([0, 127, 128, 255]),
+    });
+    assert.deepEqual(source, {
+      kind: 'source',
+      filename: `schematic.${source_format}`,
+      mimeType: 'text/plain',
+      text: '# fixture',
+    });
+  }
+});
+
+test('不完整或不一致的执行回执不提供下载', () => {
+  for (const patch of [
+    { source_execution: 'not-executed' },
+    { source: '' },
+    { source_format: 'tex' },
+    { format: 'pdf' },
+    { backend: 'svg' },
+    { bytes: 5 },
+    { bytes: 0 },
+    { bytes: 8 * 1024 * 1024 + 1 },
+    { artifact_base64: '' },
+    { artifact_base64: 'AH+A/x==' },
+    { artifact_base64: 'not-data' },
+  ]) {
+    assert.deepEqual(
+      resultDownloads('render_execute', { ...mockRendered, ...patch }),
+      [],
+      JSON.stringify(patch),
+    );
+  }
 });
 
 test('buildPresetOptions 只发送已选预设', () => {

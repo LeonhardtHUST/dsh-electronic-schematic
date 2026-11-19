@@ -42,6 +42,10 @@
 
 `vp exec node --test tests/host/host.test.js tests/render/executor.test.js` 验证相同设置的源码预览与执行输入一致，执行须由内部 runner 和逐次授权共同放行，取消或停用时不派发。授权与回执源码摘要一致。模型工具不提供执行动作；默认安装仍拒绝执行。测试使用模拟产物，不证明真实 DSH 授权界面、隔离、SVG 或连通性回读。
 
+## T01/T18 工作台下载
+
+`vp exec node --test tests/client/helpers.test.js` 验证预览和机械源码可分别下载；对模拟执行回执，校验后端、输出格式、配套源码、Base64 和字节数，解码后的字节与夹具一致。工作台接线只提供下载，不内联打开真实后端产物。本轮未点击已安装页面的下载按钮，未验证自动归档或真实产物回读，T01/T18 仍为 `BLOCKED`。
+
 ## T01/T18 Schemdraw 源码模板
 
 `vp exec node --test tests/render/render.test.js tests/render/rlc-golden.test.js` 核对 Schemdraw 模板固定指定 SVG 画布、`diagram.svg` 和 `show=False`，同时保留 RLC 金标准的端子标注。参数依据 [Schemdraw 0.23 Drawing API](https://schemdraw.readthedocs.io/en/stable/classes/drawing.html#schemdraw.Drawing)。这是源码层校验；未调用 Schemdraw，未取得该后端的 SVG 或连通性回读。T01/T18 保持 `BLOCKED`。

@@ -321,6 +321,72 @@ export function unwrapRemoteResult(remote) {
   return fail(String(error.code ?? 'UNKNOWN_ERROR'), String(error.message ?? 'The command failed'));
 }
 
+const RENDER_MIME_TYPES = Object.freeze({
+  svg: 'image/svg+xml',
+  pdf: 'application/pdf',
+  png: 'image/png',
+});
+const RENDER_BACKENDS = Object.freeze({
+  circuitikz: { sourceFormat: 'tex', formats: ['pdf', 'svg', 'png'] },
+  schemdraw: { sourceFormat: 'py', formats: ['svg', 'png'] },
+});
+const MAX_RENDER_ARTIFACT_BYTES = 8 * 1024 * 1024;
+
+function sourceDownload(source, format) {
+  if (typeof source !== 'string' || source.trim() === '' || !['tex', 'py'].includes(format))
+    return undefined;
+  return { kind: 'source', filename: `schematic.${format}`, mimeType: 'text/plain', text: source };
+}
+
+/** List downloads for one Host result without executing or displaying backend output. */
+export function resultDownloads(action, data) {
+  if (data === null || typeof data !== 'object') return [];
+  if (action === 'render') {
+    const preview =
+      typeof data.svg === 'string' && data.svg.trim() !== ''
+        ? { kind: 'preview', filename: 'schematic.svg', mimeType: 'image/svg+xml', text: data.svg }
+        : undefined;
+    return [preview, sourceDownload(data.source, data.format)].filter(Boolean);
+  }
+  if (action === 'render_execute') {
+    const { backend, format, source_format, artifact_base64, bytes } = data;
+    const spec =
+      typeof backend === 'string' && Object.hasOwn(RENDER_BACKENDS, backend)
+        ? RENDER_BACKENDS[backend]
+        : undefined;
+    if (
+      data.source_execution !== 'executed' ||
+      !spec?.formats.includes(format) ||
+      spec.sourceFormat !== source_format ||
+      !Number.isSafeInteger(bytes) ||
+      bytes < 1 ||
+      bytes > MAX_RENDER_ARTIFACT_BYTES ||
+      typeof artifact_base64 !== 'string' ||
+      artifact_base64.length !== 4 * Math.ceil(bytes / 3)
+    )
+      return [];
+    const source = sourceDownload(data.source, source_format);
+    if (!source) return [];
+    try {
+      const raw = atob(artifact_base64);
+      if (raw.length !== bytes || btoa(raw) !== artifact_base64) return [];
+      return [
+        {
+          kind: 'artifact',
+          filename: `schematic-rendered.${format}`,
+          mimeType: RENDER_MIME_TYPES[format],
+          bytes: Uint8Array.from(raw, (char) => char.charCodeAt(0)),
+        },
+        source,
+      ];
+    } catch {
+      return [];
+    }
+  }
+  const result = resultDownload(action, data);
+  return result ? [{ kind: 'result', ...result }] : [];
+}
+
 /**
  * Extract a downloadable artifact from an action result.
  * @param {string} action

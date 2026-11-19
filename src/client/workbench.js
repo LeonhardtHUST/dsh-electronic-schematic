@@ -29,7 +29,7 @@ import {
   parseIrText,
   pickDefaultSessionId,
   pickSessionRows,
-  resultDownload,
+  resultDownloads,
   settingsConfigOf,
 } from './helpers.js';
 
@@ -109,16 +109,20 @@ function readFileAsDataUrl(file) {
   });
 }
 
-function downloadText({ filename, mimeType, text }) {
-  const blob = new Blob([text], { type: mimeType });
+function downloadResult({ filename, mimeType, text, bytes }) {
+  const blob = new Blob([bytes ?? text], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
   document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+    // Let the browser consume the download URL before releasing it.
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
 }
 
 function errorText(t, error) {
@@ -456,7 +460,16 @@ export function createWorkbench({ React, commands }) {
           ? t('persistedJobLocal')
           : t('notLoaded');
 
-    const artifact = result?.ok ? resultDownload(result.action, result.data) : undefined;
+    const downloads = React.useMemo(
+      () => (result?.ok ? resultDownloads(result.action, result.data) : []),
+      [result],
+    );
+    const downloadLabels = {
+      preview: 'downloadPreview',
+      source: 'downloadSource',
+      artifact: 'downloadArtifact',
+      result: 'download',
+    };
     const svgPreview =
       result?.ok &&
       result.action === 'render' &&
@@ -513,10 +526,6 @@ export function createWorkbench({ React, commands }) {
           error: { code: 'IMAGE_EMPTY', message: String(error?.message ?? error) },
         });
       }
-    };
-
-    const onDownload = () => {
-      if (artifact !== undefined) downloadText(artifact);
     };
 
     const onCopy = async () => {
@@ -719,15 +728,17 @@ export function createWorkbench({ React, commands }) {
             h(
               'div',
               { className: 'ses-row' },
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'ses-btn',
-                  onClick: onDownload,
-                  disabled: artifact === undefined,
-                },
-                t('download'),
+              ...downloads.map((file) =>
+                h(
+                  'button',
+                  {
+                    key: file.kind,
+                    type: 'button',
+                    className: 'ses-btn',
+                    onClick: () => downloadResult(file),
+                  },
+                  t(downloadLabels[file.kind]),
+                ),
               ),
               h(
                 'button',
