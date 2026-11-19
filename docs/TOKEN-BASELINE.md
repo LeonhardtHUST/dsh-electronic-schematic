@@ -36,7 +36,24 @@
 | `schematic_prompt_present, reader_prompt_present, schematic_skill_present, symbol_inventory_present` | 基于该次请求已组装的内容，分别记本插件段落、Reader、重型 skill 与符号表的布尔值或 `null`                                             |
 | `input_tokens, cached_input_tokens, output_tokens`                                                   | 按 provider 实际回执记录；缓存及总输入是否包含关系以该路由口径为准，不能把缓存读量加到总输入上                                       |
 | `schematic_tool_schema_tokens, schematic_prompt_tokens`                                              | 只有宿主提供可验证的分项计数，或可在本地对实际组装段落使用同一路由确认的 tokenizer 复算时才填写，并注明测量或复算方法；否则填 `null` |
-| `measurement_source, missing_reason`                                                                 | 给出允许复核的脱敏来源和未观测原因。`null` 不是 `0`                                                                                  |
+| `measurement_source, missing_reason`                                                                 | 使用下文的来源和缺测枚举；详细取证说明另存。`null` 表示未测，`0` 表示观测为零                                                        |
+
+## 离线汇总脱敏记录
+
+从仓库根目录运行：
+
+```powershell
+vp exec node scripts/summarize-token-baseline.mjs observations.json
+```
+
+输入是 UTF-8 无 BOM JSON，最多 1 MiB，顶层仅有 `schema_version: "schematic-token-observations/1.0"` 和 `requests`（最多 1024 条）。每条记录必须包含上表列出的全部字段，不接受正文、凭据或会话标识等额外字段。取值约束：
+
+- `mode` 为 `idle`、`auto` 或 `always`；`turn` 为 1–10，`step` 和 `attempt` 为 1–1024。四字段组合必须唯一，同一组 `mode/turn/step` 的 `attempt` 从 1 连续编号。
+- `outcome` 为 `ok`、`error`、`tool`、`compacted` 或 `route-changed`。任选一项作为该行的主要结果；涉及多个变化时在受信的外部验收记录中说明，不要另造请求行。
+- `schematic_tools` 为 `null` 或无重复的工作台工具子集：`schematic_status`、`schematic_activate`、`schematic_deactivate`、`schematic`。四个可见性字段为布尔值或 `null`。工具列表 `[]` 表示已观察且未出现工作台工具，`null` 表示未观察。
+- 五项 Token 计数均为 0–1,000,000,000 的整数或 `null`。`measurement_source` 为 `host-observation`、`provider-usage`、`tokenizer-recount` 或 `mixed`。有缺测值时，`missing_reason` 为 `not-observed`、`provider-omitted`、`not-attributable` 或 `multiple`；没有缺测时填 `null`。
+
+输出 `scope: supplied-observations-only`，按模式列出已有请求的轮次、缺轮、可见性和结果计数；分别汇总每个步骤的首请求（`attempt: 1`）与包含重试的所有请求。每项 Token 分别给出 `known`、`missing` 和 `sum`，没有任何已知计数时 `sum` 为 `null`；若有缺测，非空 `sum` 只是已知值之和。缺轮只表示没有提供该轮记录，不保证其他轮的数据齐全。脚本只读给定文件，不访问宿主或模型，不计算跨模式差值，不认证样本来源，也不输出验收结论。不合法输入退出码为 `1`，仅报告固定错误码。
 
 ## 判定
 
