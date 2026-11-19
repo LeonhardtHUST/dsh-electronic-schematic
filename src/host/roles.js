@@ -8,7 +8,7 @@
 import { readSpec } from '../core/data.js';
 import { resolveRole } from '../core/routing.js';
 import { ProtocolError } from './protocol.js';
-import { currentSelection, loadCatalog } from './catalog.js';
+import { assertSelectionUnchanged, currentSelection, loadCatalog } from './catalog.js';
 import { authorizeChildRoute, collectImages } from './reader.js';
 import { childText, parseModelJson, runSpawn } from './spawn.js';
 
@@ -21,6 +21,20 @@ export const ROLE_TEMPLATES = Object.freeze({
 
 const IMAGE_ROLES = new Set(['crossing_verifier', 'render_reviewer']);
 const MAX_IR_CHARS = 200_000;
+
+export function requireEnabledRole(routing, role) {
+  if (!Object.hasOwn(ROLE_TEMPLATES, role)) {
+    throw new ProtocolError('INVALID_REQUEST', `unknown role: ${role}`);
+  }
+  if (!routing.subagents?.enabled) {
+    throw new ProtocolError('ROLE_DISABLED', 'optional subagent roles are disabled');
+  }
+  const spec = routing.subagents.roles?.[role];
+  if (!spec || spec.enabled === false) {
+    throw new ProtocolError('ROLE_DISABLED', `role is disabled: ${role}`);
+  }
+  return spec;
+}
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -50,22 +64,14 @@ function proposalOf(text) {
  * @param {{
  *   agent: object, signal?: AbortSignal, attachments?: unknown[], routing: object,
  *   maxImages?: number, job: object, role: string, goal?: string, ir?: object,
- *   images?: unknown[],
+ *   images?: unknown[], assertRoleAllowed?: () => void,
  * }} env
  */
 export async function runRole(ctx, env) {
   const { agent, signal, routing, job, role } = env;
   if (!agent) throw new ProtocolError('ROLE_UNAVAILABLE', 'role execution requires a live Agent');
-  if (!routing.subagents?.enabled) {
-    throw new ProtocolError('ROLE_DISABLED', 'optional subagent roles are disabled');
-  }
-  if (!Object.hasOwn(ROLE_TEMPLATES, role)) {
-    throw new ProtocolError('INVALID_REQUEST', `unknown role: ${role}`);
-  }
-  const spec = routing.subagents.roles?.[role];
-  if (!spec || spec.enabled === false) {
-    throw new ProtocolError('ROLE_DISABLED', `role is disabled: ${role}`);
-  }
+  const spec = requireEnabledRole(routing, role);
+  env.assertRoleAllowed?.();
   if (!isRecord(env.ir))
     throw new ProtocolError('INVALID_REQUEST', 'role execution requires an IR object');
   const irJson = JSON.stringify(env.ir);
@@ -76,8 +82,13 @@ export async function runRole(ctx, env) {
     );
   }
 
+  signal?.throwIfAborted?.();
+  const initialSelection = currentSelection(agent);
   const catalog = await loadCatalog(ctx, { signal });
-  const main = currentSelection(agent, catalog);
+  signal?.throwIfAborted?.();
+  env.assertRoleAllowed?.();
+  assertSelectionUnchanged(agent, initialSelection, 'ROLE_ROUTE_CHANGED');
+  const main = initialSelection ?? catalog.main;
   if (!main)
     throw new ProtocolError('CATALOG_UNAVAILABLE', 'no current model selection is available');
   const route = resolveRole(routing, role, { main, catalog: catalog.models });
@@ -108,6 +119,10 @@ export async function runRole(ctx, env) {
   ];
   const presetId =
     typeof spec.preset_id === 'string' && spec.preset_id.length > 0 ? spec.preset_id : null;
+  signal?.throwIfAborted?.();
+  env.assertRoleAllowed?.();
+  assertSelectionUnchanged(agent, initialSelection, 'ROLE_ROUTE_CHANGED');
+  const authorization = authorizeChildRoute(agent, route, main);
   const result = await runSpawn(ctx, {
     agent,
     signal,
@@ -143,6 +158,7 @@ export async function runRole(ctx, env) {
         provider: route.provider,
         model: route.model,
         reasoning_effort: route.reasoning_effort,
+        authorization: authorization.source,
       },
       stopReason: result.stopReason,
     },

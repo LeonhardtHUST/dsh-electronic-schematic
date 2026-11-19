@@ -165,6 +165,7 @@ export const zh = {
   'error.ROLE_DISABLED': '子代理角色未启用',
   'error.ROLE_UNAVAILABLE': '子代理角色不可用',
   'error.ROLE_FAILED': '子代理角色执行失败',
+  'error.ROLE_ROUTE_CHANGED': '角色派发前会话模型或推理强度已变化，请重新开始任务',
   'error.SPAWN_UNAVAILABLE': '无法创建子代理',
 };
 
@@ -339,5 +340,7 @@ export const en = {
   'error.ROLE_DISABLED': 'Subagent roles are disabled',
   'error.ROLE_UNAVAILABLE': 'The subagent role is unavailable',
   'error.ROLE_FAILED': 'The subagent role failed',
+  'error.ROLE_ROUTE_CHANGED':
+    'The session model or reasoning effort changed before the role started. Start a new job.',
   'error.SPAWN_UNAVAILABLE': 'The subagent could not be spawned',
 };

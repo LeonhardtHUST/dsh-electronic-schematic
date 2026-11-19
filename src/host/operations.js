@@ -30,7 +30,7 @@ import {
 import { renderSchematic, rendererAvailable } from './render.js';
 import { executeGeneratedSource } from '../render/executor.js';
 import { runReader } from './reader.js';
-import { runRole } from './roles.js';
+import { requireEnabledRole, runRole } from './roles.js';
 import { ProtocolError, ACTIONS, ok, fail, requireRequest, actionOptions } from './protocol.js';
 import { activationState } from './activation.js';
 import {
@@ -534,6 +534,12 @@ export function createOperations(runtime) {
         maxImages: Number.isInteger(options.maxImages) ? options.maxImages : config.maxImages,
         job,
         role: roleName,
+        assertRoleAllowed: () => {
+          const current = readConfig();
+          if (!activationState(current, active, agent).enabled)
+            throw new ProtocolError('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
+          requireEnabledRole(routingConfig(current), roleName);
+        },
         goal: request.prompt ?? options.goal,
         ir: request.ir ?? options.ir,
         images: options.images,

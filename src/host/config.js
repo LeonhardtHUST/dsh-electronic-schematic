@@ -180,11 +180,8 @@ export function adaptReaderConfig(input) {
   if (input === undefined || input === null) return undefined;
   if (!isRecord(input))
     throw new ProtocolError('INVALID_REQUEST', 'reader config must be an object');
-  if (
-    isRecord(input.reader_model) ||
-    isRecord(input.subagents) ||
-    input.schema_version !== undefined
-  ) {
+  rejectJobSubagents(input);
+  if (isRecord(input.reader_model) || input.schema_version !== undefined) {
     return input;
   }
   const provider = input.provider;
@@ -385,12 +382,22 @@ function mergeRouting(base, patch) {
   };
 }
 
+function rejectJobSubagents(jobPatch) {
+  if (isRecord(jobPatch) && Object.hasOwn(jobPatch, 'subagents')) {
+    throw new ProtocolError(
+      'INVALID_REQUEST',
+      'subagent settings must come from the host configuration',
+    );
+  }
+}
+
 /**
  * Build the routing configuration for one job.
  * @param {unknown} pluginConfig raw bundle config supplied at activation.
  * @param {unknown} jobPatch optional per-request routing override.
  */
 export function routingConfig(pluginConfig, jobPatch) {
+  rejectJobSubagents(jobPatch);
   const base = defaultModelRouting();
   let merged = mergeRouting(base, pluginConfig?.reader);
   merged = mergeRouting(merged, jobPatch);
