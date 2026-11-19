@@ -221,7 +221,37 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="${height}" viewBox="0 0 760 ${height}" role="img" aria-labelledby="schematic-title schematic-desc"><title id="schematic-title">${xml(title)}</title><desc id="schematic-desc">${xml(warnings.join(' '))}</desc><rect width="760" height="${height}" fill="white"/><g font-family="sans-serif" fill="${COLORS.line}">${content}</g></svg>`;
 }
+function texOpamp(row, index, y) {
+  // CircuiTikZ names anchors by electrical role, even when the inputs are flipped.
+  const name = `oa${index}`;
+  const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+  const lines = [
+    `\\draw (2,${y}) node[op amp, noinv input up](${name}) {};`,
+    `\\node[right] at (3,${y + 0.55}) {${caption}};`,
+  ];
+  const lead = (anchor, offset, position, net) =>
+    `\\draw (${name}.${anchor}) -- ++(${offset}) node[${position}]{${tex(net)}};`;
+  lines.push(
+    lead('+', '-0.6,0', 'left', row.terminals.IN_PLUS),
+    lead('-', '-0.6,0', 'left', row.terminals.IN_MINUS),
+    lead('out', '0.6,0', 'right', row.terminals.OUT),
+  );
+  const display = row.power_presentation.display;
+  if (display.supply_pins === 'show') {
+    lines.push(
+      lead('up', '0,0.55', 'above', row.power_terminals.V_PLUS),
+      lead('down', '0,-0.55', 'below', row.power_terminals.V_MINUS),
+    );
+  } else if (display.hidden_power_annotation === 'show') {
+    lines.push(
+      `\\node[below] at (2,${y - 1.35}) {Supply pins hidden (connections retained in IR)};`,
+    );
+  }
+  return lines;
+}
+
 function texSource(rows) {
+  const pitch = rows.some(({ kind }) => kind === 'opamp') ? 4 : 2.4;
   const lines = [
     '% Candidate schematic only; not standards certification.',
     '% Repeated net labels represent the same electrical net. No source execution occurs in this plugin.',
@@ -231,8 +261,12 @@ function texSource(rows) {
     '\\begin{circuitikz}',
   ];
   for (const [index, row] of rows.entries()) {
-    const y = -index * 2.4,
-      style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
+    const y = -index * pitch;
+    if (row.kind === 'opamp') {
+      lines.push(...texOpamp(row, index, y));
+      continue;
+    }
+    const style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
     const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
     const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
     lines.push(
@@ -344,8 +378,7 @@ export function renderSchematic(ir, options = {}) {
     'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
   ];
   const rows = ir.components.map((component) => {
-    const opamp =
-      component.type === 'analog.opamp' && (backend === 'svg' || backend === 'schemdraw');
+    const opamp = component.type === 'analog.opamp';
     if (!opamp && !SUPPORTED.has(component.type))
       throw unsupported(
         `unsupported render component/model: ${component.id} type=${component.type}`,

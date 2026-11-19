@@ -299,13 +299,69 @@ for (const [name, expected] of Object.entries(circuits)) {
     assert.doesNotMatch(result.source, /elm\.Label\(\)[^\n]*Supply pins hidden/);
   });
 
+  test(`T02 ${name} CircuiTikZ source maps polarity and supply anchors without execution`, () => {
+    const ir = load(name),
+      original = structuredClone(ir);
+    const fingerprint = topologyFingerprint(ir);
+    for (const supply_pins of ['show', 'hide']) {
+      const result = renderSchematic(ir, {
+        backend: 'circuitikz',
+        preset: 'default',
+        powerPresentation: {
+          diagram_context: 'analog_analysis',
+          user_settings: { supply_pins, hidden_power_annotation: 'show' },
+        },
+      });
+      assert.equal(result.format, 'tex');
+      assert.equal(result.report.source_execution, 'not-executed');
+      const source = result.source;
+      assert.ok(source.includes('\\draw (2,0) node[op amp, noinv input up](oa0) {};'));
+      const positive = name === 'inverting' ? 'GND' : 'VIN';
+      assert.ok(source.includes(`\\draw (oa0.+) -- ++(-0.6,0) node[left]{${positive}};`));
+      assert.ok(source.includes('\\draw (oa0.-) -- ++(-0.6,0) node[left]{FB};'));
+      assert.ok(source.includes('\\draw (oa0.out) -- ++(0.6,0) node[right]{VOUT};'));
+      if (supply_pins === 'show') {
+        assert.ok(source.includes('\\draw (oa0.up) -- ++(0,0.55) node[above]{VCC};'));
+        assert.ok(source.includes('\\draw (oa0.down) -- ++(0,-0.55) node[below]{VEE};'));
+        assert.doesNotMatch(source, /\\node\[below\][^\n]*Supply pins hidden/);
+      } else {
+        assert.doesNotMatch(source, /oa0\.up|oa0\.down/);
+        assert.match(
+          source,
+          /\\node\[below\] at \(2,-?[\d.]+\) \{Supply pins hidden \(connections retained in IR\)\};/,
+        );
+      }
+      assert.doesNotMatch(source, /Ω|\\write18|pdflatex|dvisvgm/);
+      assert.ok(
+        source.includes(`${name === 'inverting' ? 'RIN' : 'RG'}: 10 k\\ensuremath{\\Omega}`),
+      );
+      assert.ok(source.includes('RF: 20 k\\ensuremath{\\Omega}'));
+      const component = result.report.components.find(({ id }) => id === 'U1');
+      assert.deepEqual(component.terminals, original.components[0].terminals);
+      assert.deepEqual(component.power_terminals, { V_PLUS: 'VCC', V_MINUS: 'VEE' });
+      assert.equal(result.report.claim_strict_compliance, false);
+      assert.equal(result.report.requires_standards_audit, true);
+      assert.equal(topologyFingerprint(ir), fingerprint);
+      assert.deepEqual(ir, original);
+    }
+  });
+
+  test(`T02 ${name} CircuiTikZ hidden-supply annotation can be omitted`, () => {
+    const result = renderSchematic(load(name), {
+      backend: 'circuitikz',
+      preset: 'default',
+      powerPresentation: {
+        diagram_context: 'analog_analysis',
+        user_settings: { supply_pins: 'hide', hidden_power_annotation: 'hide' },
+      },
+    });
+    assert.doesNotMatch(result.source, /oa0\.up|oa0\.down/);
+    assert.doesNotMatch(result.source, /\\node\[below\][^\n]*Supply pins hidden/);
+  });
+
   test(`T02 ${name} does not substitute an unsupported glyph or SPICE model`, () => {
     const ir = load(name);
     for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-      if (backend === 'circuitikz')
-        assert.throws(() => renderSchematic(ir, { backend, preset: 'default' }), {
-          code: 'RENDER_UNSUPPORTED',
-        });
       assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
         code: 'SYMBOL_UNVERIFIED',
       });

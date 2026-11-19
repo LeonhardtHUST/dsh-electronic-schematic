@@ -45,7 +45,8 @@ export function tex(value) {
           '~': '\\textasciitilde{}',
         })[char],
     )
-    .replace(/[\r\n\t]+/g, ' ');
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/Ω/g, '\\ensuremath{\\Omega}');
 }
 // JSON string escapes form a valid Python string literal for this subset. Escape
 // Unicode line separators explicitly rather than inserting physical source lines.

@@ -224,7 +224,8 @@ test('both mechanical sources keep the golden terminal labels and are not execut
   assert.equal(tex.format, 'tex');
   assert.equal(tex.report.source_execution, 'not-executed');
   assert.equal(tex.report.claim_strict_compliance, false);
-  assert.doesNotMatch(tex.source, /<svg/);
+  assert.doesNotMatch(tex.source, /<svg|Ω/);
+  assert.ok(tex.source.includes('R1: 100 \\ensuremath{\\Omega}'));
   assert.match(tex.source, /\\begin\{circuitikz\}/);
   assert.doesNotMatch(tex.source, /\\write18|pdflatex|dvisvgm|child_process/);
   const texRows = tex.source
@@ -232,7 +233,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
     .filter((line) => line.startsWith('\\draw['))
     .map((line) => {
       const match =
-        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{([^}]*)\},\*-\*\] \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
+        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\] \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
           line,
         );
       assert.ok(match, `unexpected TeX draw line: ${line}`);
@@ -257,7 +258,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
       {
         left: expected.pin1,
         primitive: TEX_PRIMITIVES[expected.id],
-        caption: `${expected.id}: ${expected.label}`,
+        caption: `${expected.id}: ${expected.label.replaceAll('Ω', '\\ensuremath{\\Omega}')}`,
         right: expected.pin2,
       },
       `TeX row ${index} for ${expected.id}`,

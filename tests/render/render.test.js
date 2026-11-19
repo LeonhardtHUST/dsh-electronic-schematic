@@ -92,7 +92,7 @@ test('unresolved crossings remain visible in SVG but block source export', () =>
 });
 test('unsupported components and backends fail closed with stable codes', () => {
   const ir = load('rc-verified');
-  ir.components.push({ id: 'U1', type: 'analog.opamp', terminals: { 1: 'VIN', 2: 'VOUT' } });
+  ir.components.push({ id: 'U1', type: 'analog.comparator', terminals: { 1: 'VIN', 2: 'VOUT' } });
   assert.throws(
     () => renderSchematic(ir),
     (error) =>
