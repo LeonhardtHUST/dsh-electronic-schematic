@@ -242,7 +242,38 @@ function texSource(rows) {
   lines.push('\\end{circuitikz}', '\\end{document}');
   return `${lines.join('\n')}\n`;
 }
+function pythonOpamp(row, index, y) {
+  // Schemdraw 0.23: in2 is non-inverting, in1 is inverting; vd/vs are supply anchors.
+  const opamp = `opamp_${index}`;
+  const caption = py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+  const lines = [
+    `    ${opamp} = elm.Opamp(sign=True, leads=True).at((0, ${y})).right().label(${caption})`,
+    `    drawing += ${opamp}`,
+    `    drawing += elm.Dot().at(${opamp}.in2).label(${py(row.terminals.IN_PLUS)}, loc='left')`,
+    `    drawing += elm.Dot().at(${opamp}.in1).label(${py(row.terminals.IN_MINUS)}, loc='left')`,
+    `    drawing += elm.Dot().at(${opamp}.out).label(${py(row.terminals.OUT)}, loc='right')`,
+  ];
+  if (row.power_presentation.display.supply_pins === 'show') {
+    for (const [pin, anchor, direction, loc, variable] of [
+      ['V_PLUS', 'vd', 'up', 'top', `supply_plus_${index}`],
+      ['V_MINUS', 'vs', 'down', 'bottom', `supply_minus_${index}`],
+    ]) {
+      lines.push(
+        `    ${variable} = elm.Line().at(${opamp}.${anchor}).${direction}().length(0.55)`,
+        `    drawing += ${variable}`,
+        `    drawing += elm.Dot().at(${variable}.end).label(${py(row.power_terminals[pin])}, loc='${loc}')`,
+      );
+    }
+  } else if (row.power_presentation.display.hidden_power_annotation === 'show') {
+    lines.push(
+      `    drawing += elm.Label().at((1.5, ${y - 1.4})).label('Supply pins hidden (connections retained in IR)')`,
+    );
+  }
+  return lines;
+}
+
 function pythonSource(rows) {
+  const pitch = rows.some(({ kind }) => kind === 'opamp') ? 4 : 2.4;
   const lines = [
     '# Candidate schematic only; not standards certification.',
     '# Repeated net labels represent the same electrical net.',
@@ -254,6 +285,11 @@ function pythonSource(rows) {
     "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False) as drawing:",
   ];
   for (const [index, row] of rows.entries()) {
+    const y = -index * pitch;
+    if (row.kind === 'opamp') {
+      lines.push(...pythonOpamp(row, index, y));
+      continue;
+    }
     const primitive = {
       R: row.origin.system === 'IEEE' ? 'ResistorIEEE' : 'ResistorIEC',
       C: 'Capacitor',
@@ -262,10 +298,10 @@ function pythonSource(rows) {
       I: 'SourceI',
     }[row.kind];
     lines.push(
-      `    drawing += elm.Dot().at((0, ${-index * 2.4})).label(${py(row.terminals['1'])}, loc='left')`,
+      `    drawing += elm.Dot().at((0, ${y})).label(${py(row.terminals['1'])}, loc='left')`,
     );
     lines.push(
-      `    drawing += elm.${primitive}().at((0, ${-index * 2.4})).right().length(4).label(${py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
+      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4).label(${py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
     );
     lines.push(`    drawing += elm.Dot().label(${py(row.terminals['2'])}, loc='right')`);
   }
@@ -308,7 +344,8 @@ export function renderSchematic(ir, options = {}) {
     'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
   ];
   const rows = ir.components.map((component) => {
-    const opamp = component.type === 'analog.opamp' && backend === 'svg';
+    const opamp =
+      component.type === 'analog.opamp' && (backend === 'svg' || backend === 'schemdraw');
     if (!opamp && !SUPPORTED.has(component.type))
       throw unsupported(
         `unsupported render component/model: ${component.id} type=${component.type}`,

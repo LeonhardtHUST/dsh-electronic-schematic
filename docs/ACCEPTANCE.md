@@ -20,7 +20,7 @@
 | ID                 | 状态            | 已有证据                                                                                                                                                                                                     | 缺少的最终证据 / 下一步                                                                                                                                                          |
 | ------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | T01 RLC串并联      | BLOCKED         | RLC 金标准对照导出的 SPICE 元件值、编号端子、3 个网络和参考地；Chromium 实际打开内置 SVG 并核对四组左右端子与数值；两种机械源码的逐元件标注已检查                                                            | 尚未用真实后端生成并打开 SVG，也未回读后端产物的连通性；内置预览的标签检查不覆盖这两项                                                                                           |
-| T02反相/同相运放   | NOT_IMPLEMENTED | 反相与同相夹具验证端子、反馈和独立供电；内置 SVG 检查引线、端子标注与供电显示；切换显示不改 IR                                                                                                               | 运放仅支持内置 SVG 预览；缺机械后端出图、浏览器验证和产物几何连通性回读                                                                                                          |
+| T02反相/同相运放   | NOT_IMPLEMENTED | 反相与同相夹具验证端子、反馈和独立供电；内置 SVG 检查引线、端子标注与供电显示；切换显示不改 IR                                                                                                               | 运放已有内置 SVG 与 Schemdraw 源码；缺后端执行、浏览器验证和产物几何连通性回读                                                                                                   |
 | T03同图混合标准    | BLOCKED         | 输入允许多个candidate families，输出preset与Reader分离                                                                                                                                                       | 未运行真实vision混合图片，未完成logic gate renderer；strict图库无verified资产                                                                                                    |
 | T04 dot_plain      | PASS            | C2确定性规则：已确认约定下点连、无点X断；无确认则ambiguous                                                                                                                                                   | 此PASS仅为观测→拓扑，不含视觉识别圆点精度                                                                                                                                        |
 | T05 dot_bridge     | PASS            | C2点连、弧桥断、裸X待定，冲突不合并                                                                                                                                                                          | 同上，真实低清输入另见T07                                                                                                                                                        |
@@ -42,7 +42,9 @@
 
 `vp exec node --test tests/core/opamp-golden.test.js tests/core/connectivity-readback.test.js` 核对[反相](../tests/fixtures/opamp-inverting.ir.json)和[同相](../tests/fixtures/opamp-noninverting.ir.json)两套通用运放 IR。每套按独立期望比对 9 个逻辑端子、6 个网络，覆盖正负输入、反馈支路和独立双电源。本地测试检查所生成 SVG 的引线和网络标签，以及供电脚显示、隐藏和提示；供电映射在报告中保留，IR 和拓扑指纹不变。供电连接缺失或工程图试图隐去供电脚时拒绝输出。
 
-预览使用未核验的通用图元。本轮未做浏览器视觉检查或图形连通性回读，也未执行机械后端。CircuiTikZ、Schemdraw 和 SPICE 仍拒绝运放，严格预设仍拒绝未核验图元。T02 整体保持 `NOT_IMPLEMENTED`。
+Schemdraw 源码遵循 0.23 的[运放锚点](https://schemdraw.readthedocs.io/en/0.23/elements/electrical.html#operational-amplifiers)和[放置契约](https://schemdraw.readthedocs.io/en/0.23/usage/placement.html)：同相、反相、输出分别绑定 `in2`、`in1`、`out`；显示供电脚时从 `vd`、`vs` 引出网标，隐藏时省略这两条引线但保留报告和 IR 的供电映射。
+
+图元未核验，本轮仅检查源码，未执行 Python 或检查实际产物。CircuiTikZ 和 SPICE 仍拒绝运放，严格预设仍拒绝未核验图元。运放的机械后端出图和几何连通性回读尚未验收，T02 整体保持 `NOT_IMPLEMENTED`。
 
 ## T01/T18 绘图执行授权
 

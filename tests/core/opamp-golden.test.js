@@ -232,10 +232,77 @@ for (const [name, expected] of Object.entries(circuits)) {
     });
   }
 
+  test(`T02 ${name} Schemdraw source maps real Opamp anchors and separate supply leads`, () => {
+    const ir = load(name),
+      original = structuredClone(ir);
+    const fingerprint = topologyFingerprint(ir);
+    for (const supply_pins of ['show', 'hide']) {
+      const result = renderSchematic(ir, {
+        backend: 'schemdraw',
+        preset: 'default',
+        powerPresentation: {
+          diagram_context: 'analog_analysis',
+          user_settings: { supply_pins, hidden_power_annotation: 'show' },
+        },
+      });
+      assert.equal(result.format, 'py');
+      const source = result.source;
+      assert.match(
+        source,
+        /opamp_0 = elm\.Opamp\(sign=True, leads=True\)\.at\([^\n]+\)\.right\(\)\.label\(/,
+      );
+      assert.match(source, /drawing \+= opamp_0\b/);
+      // Schemdraw 0.23 in2 is positive and in1 is negative. These literal
+      // expectations are independent of input metadata and renderer reports.
+      const positive = name === 'inverting' ? 'GND' : 'VIN';
+      assert.ok(source.includes(`elm.Dot().at(opamp_0.in2).label("${positive}", loc='left')`));
+      assert.ok(source.includes(`elm.Dot().at(opamp_0.in1).label("FB", loc='left')`));
+      assert.ok(source.includes(`elm.Dot().at(opamp_0.out).label("VOUT", loc='right')`));
+      if (supply_pins === 'show') {
+        assert.match(
+          source,
+          /supply_plus_0 = elm\.Line\(\)\.at\(opamp_0\.vd\)\.up\(\)\.length\(0\.55\)/,
+        );
+        assert.match(
+          source,
+          /supply_minus_0 = elm\.Line\(\)\.at\(opamp_0\.vs\)\.down\(\)\.length\(0\.55\)/,
+        );
+        assert.match(source, /drawing \+= supply_plus_0\b/);
+        assert.match(source, /drawing \+= supply_minus_0\b/);
+        assert.ok(source.includes(`elm.Dot().at(supply_plus_0.end).label("VCC", loc='top')`));
+        assert.ok(source.includes(`elm.Dot().at(supply_minus_0.end).label("VEE", loc='bottom')`));
+        assert.doesNotMatch(source, /elm\.Label\(\)[^\n]*Supply pins hidden/);
+      } else {
+        assert.doesNotMatch(source, /supply_plus_0|supply_minus_0|opamp_0\.vd|opamp_0\.vs/);
+        assert.match(source, /elm\.Label\(\)[^\n]*\.label\(['"]Supply pins hidden/);
+      }
+      const component = result.report.components.find(({ id }) => id === 'U1');
+      assert.deepEqual(component.terminals, original.components[0].terminals);
+      assert.deepEqual(component.power_terminals, { V_PLUS: 'VCC', V_MINUS: 'VEE' });
+      assert.equal(result.report.claim_strict_compliance, false);
+      assert.equal(result.report.requires_standards_audit, true);
+      assert.equal(topologyFingerprint(ir), fingerprint);
+      assert.deepEqual(ir, original);
+    }
+  });
+
+  test(`T02 ${name} Schemdraw hidden-supply annotation is optional`, () => {
+    const result = renderSchematic(load(name), {
+      backend: 'schemdraw',
+      preset: 'default',
+      powerPresentation: {
+        diagram_context: 'analog_analysis',
+        user_settings: { supply_pins: 'hide', hidden_power_annotation: 'hide' },
+      },
+    });
+    assert.doesNotMatch(result.source, /supply_plus_0|supply_minus_0|opamp_0\.vd|opamp_0\.vs/);
+    assert.doesNotMatch(result.source, /elm\.Label\(\)[^\n]*Supply pins hidden/);
+  });
+
   test(`T02 ${name} does not substitute an unsupported glyph or SPICE model`, () => {
     const ir = load(name);
     for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-      if (backend !== 'svg')
+      if (backend === 'circuitikz')
         assert.throws(() => renderSchematic(ir, { backend, preset: 'default' }), {
           code: 'RENDER_UNSUPPORTED',
         });
