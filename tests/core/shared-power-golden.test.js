@@ -140,10 +140,169 @@ test('T08 a swapped shared supply or omitted supply terminal does not match', ()
   assert.deepEqual(omitted.missingTerminals, [['U1', '14']]);
 });
 
-test('T08 fixture remains outside supported render and SPICE models', () => {
+const renderPreview = (
+  ir,
+  supply_pins,
+  shared_power_unit,
+  hidden_power_annotation = 'show',
+  diagram_context = 'analog_analysis',
+) =>
+  renderSchematic(ir, {
+    backend: 'svg',
+    preset: 'default',
+    powerPresentation: {
+      diagram_context,
+      user_settings: { supply_pins, shared_power_unit, hidden_power_annotation },
+    },
+  });
+function assertVisiblePin(svg, pin, net) {
+  const matches = [
+    ...svg.matchAll(
+      new RegExp(`<g data-pin="${pin}" data-net="([^"]+)"[^>]*>([\\s\\S]*?)</g>`, 'g'),
+    ),
+  ];
+  assert.equal(matches.length, 1, `physical pin ${pin} appears once`);
+  assert.equal(matches[0][1], net);
+  assert.match(matches[0][2], /<line\b/);
+  const texts = [...matches[0][2].matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(
+    (match) => match[1],
+  );
+  assert.ok(texts.includes(net), `pin ${pin} actual net label`);
+  assert.ok(
+    texts.some((text) => text !== net && text.includes(pin)),
+    `pin ${pin} physical label`,
+  );
+}
+for (const shared_power_unit of ['inline', 'separate']) {
+  for (const supply_pins of ['show', 'hide']) {
+    test(`T08 SVG four units ${shared_power_unit}/${supply_pins} preserve one package and its real pins`, () => {
+      const ir = fixture(),
+        before = structuredClone(ir),
+        fingerprint = topologyFingerprint(ir);
+      const result = renderPreview(ir, supply_pins, shared_power_unit);
+      assert.equal(result.format, 'svg');
+      const unitTags = [...result.svg.matchAll(/<g data-component="U1" data-unit="([^"]+)"/g)].map(
+        (match) => match[1],
+      );
+      assert.deepEqual(unitTags, ['A', 'B', 'C', 'D']);
+      // Slice between top-level unit openings, not at the first nested </g>.
+      for (const [index, unit] of Object.keys(units).entries()) {
+        const start = result.svg.indexOf(`<g data-component="U1" data-unit="${unit}"`);
+        const end =
+          index < 3
+            ? result.svg.indexOf(
+                `<g data-component="U1" data-unit="${Object.keys(units)[index + 1]}"`,
+              )
+            : result.svg.indexOf('<g data-component="U1" data-package-power=');
+        const body = result.svg.slice(start, end < start ? undefined : end);
+        for (const pin of Object.values(units[unit])) {
+          const net = Object.entries(expectedNets).find(([, pins]) => pins.includes(pin))[0];
+          assertVisiblePin(body, pin, net);
+        }
+      }
+      const powerGroups = [
+        ...result.svg.matchAll(/<g data-component="U1" data-package-power="([^"]+)"/g),
+      ].map((match) => match[1]);
+      if (supply_pins === 'show') {
+        assert.deepEqual(powerGroups, [shared_power_unit]);
+        assertVisiblePin(result.svg, '7', 'GND');
+        assertVisiblePin(result.svg, '14', 'VCC');
+        assert.doesNotMatch(result.svg, />(?:U1: )?Supply pins hidden/);
+      } else {
+        assert.deepEqual(powerGroups, []);
+        assert.doesNotMatch(result.svg, /data-pin="(?:7|14)"/);
+        assert.match(result.svg, />(?:U1: )?Supply pins hidden[^<]*</);
+      }
+      assert.equal(result.report.components.length, 1);
+      const [component] = result.report.components;
+      assert.equal(component.id, 'U1');
+      assert.deepEqual(component.terminals, before.components[0].terminals);
+      assert.deepEqual(component.power_unit_connections, { 7: 'GND', 14: 'VCC' });
+      assert.deepEqual(component.package_units, units);
+      assert.equal(component.supply_pins_rendered, supply_pins === 'show');
+      assert.equal(result.report.topology_fingerprint, fingerprint);
+      assert.equal(result.report.claim_strict_compliance, false);
+      assert.equal(result.report.requires_standards_audit, true);
+      assert.equal(topologyFingerprint(ir), fingerprint);
+      assert.deepEqual(ir, before);
+    });
+  }
+  test(`T08 SVG ${shared_power_unit} hidden annotation can be omitted`, () => {
+    const result = renderPreview(fixture(), 'hide', shared_power_unit, 'hide');
+    assert.doesNotMatch(
+      result.svg,
+      />(?:U1: )?Supply pins hidden|data-pin="(?:7|14)"|data-package-power=/,
+    );
+  });
+}
+test('T08 engineering hide requires an explicitly separate rendered power unit', () => {
+  const result = renderPreview(fixture(), 'hide', 'separate', 'show', 'engineering_schematic');
+  assert.match(result.svg, /data-component="U1" data-package-power="separate"/);
+  assertVisiblePin(result.svg, '7', 'GND');
+  assertVisiblePin(result.svg, '14', 'VCC');
+  assert.equal(result.report.components[0].power_presentation.display.supply_pins, 'hide');
+  assert.equal(result.report.components[0].supply_pins_rendered, true);
+  assert.throws(() => renderPreview(fixture(), 'hide', 'inline', 'show', 'engineering_schematic'), {
+    code: 'RENDER_UNSUPPORTED',
+  });
+});
+for (const [name, mutate] of [
+  [
+    'missing units',
+    (ic) => {
+      delete ic.package_units;
+    },
+  ],
+  [
+    'swapped input mapping',
+    (ic) => {
+      ic.package_units.A.A = '2';
+      ic.package_units.A.B = '1';
+    },
+  ],
+  [
+    'wrong output',
+    (ic) => {
+      ic.package_units.C.Y = '9';
+    },
+  ],
+  [
+    'extra unit',
+    (ic) => {
+      ic.package_units.E = { A: '1', B: '2', Y: '3' };
+    },
+  ],
+  [
+    'wrong package value',
+    (ic) => {
+      ic.value = 'SN74HC00D';
+    },
+  ],
+  [
+    'missing supply',
+    (ic) => {
+      delete ic.power_unit_connections['14'];
+    },
+  ],
+  [
+    'conflicting supply',
+    (ic) => {
+      ic.power_terminals = { 14: 'GND' };
+    },
+  ],
+]) {
+  test(`T08 SVG refuses ${name} instead of guessing physical package connectivity`, () => {
+    const ir = fixture();
+    mutate(ir.components[0]);
+    assert.throws(() => renderPreview(ir, 'show', 'separate'));
+  });
+}
+
+test('T08 fixture remains outside mechanical render and SPICE models', () => {
   const ir = fixture();
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+    if (backend !== 'svg')
+      assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
     assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
       code: 'SYMBOL_UNVERIFIED',
     });

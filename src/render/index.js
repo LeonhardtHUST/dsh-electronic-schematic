@@ -8,6 +8,7 @@ import {
 import { requireRecord, has } from '../core/data.js';
 import { text, xml, tex, py } from './escape.js';
 import { assertRenderVerification } from './verification.js';
+import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
 
 const SUPPORTED = new Map([
   ['passive.resistor', 'R'],
@@ -154,9 +155,12 @@ function crossingSvg(cross, index, y, preset, compatibility) {
 }
 function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
   const hasOpamp = rows.some((row) => row.kind === 'opamp');
+  const visualRows = rows.flatMap((row) =>
+    row.kind === 'quad-nand' ? quadNandSvgRows(row) : [row],
+  );
   const rowStart = hasOpamp ? 206 : 166,
     rowHeight = hasOpamp ? 168 : 118,
-    crossStart = rowStart + rows.length * rowHeight + 45;
+    crossStart = rowStart + visualRows.length * rowHeight + 45;
   const height = crossStart + crossings.length * 84 + 58;
   const title = `${ir.document_id} — ${preset}`;
   let content =
@@ -180,8 +184,12 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings) {
       'UNRESOLVED CONNECTIVITY — provisional view; do not use as a netlist.',
       'fill="#b45309" font-size="12" font-weight="700"',
     );
-  for (const [index, row] of rows.entries()) {
+  for (const [index, row] of visualRows.entries()) {
     const y = rowStart + index * rowHeight;
+    if (typeof row === 'function') {
+      content += row(y);
+      continue;
+    }
     if (row.kind === 'opamp') {
       content += opampSvg(row, y);
       continue;
@@ -378,6 +386,25 @@ export function renderSchematic(ir, options = {}) {
     'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
   ];
   const rows = ir.components.map((component) => {
+    if (
+      backend === 'svg' &&
+      component.type === 'logic_basic.nand' &&
+      component.value === 'SN74HC00N'
+    ) {
+      return {
+        ...prepareQuadNand(component, ir, powerPresentation),
+        origin: {
+          element: component.type,
+          system: null,
+          standard: null,
+          style: 'generic-unregistered',
+          audit: 'not-registered',
+          compliance: profile.compliance,
+          claim_strict_compliance: false,
+          requires_standards_audit: true,
+        },
+      };
+    }
     const opamp = component.type === 'analog.opamp';
     if (!opamp && !SUPPORTED.has(component.type))
       throw unsupported(
@@ -461,6 +488,10 @@ export function renderSchematic(ir, options = {}) {
     };
   });
   for (const row of rows) {
+    if (row.kind === 'quad-nand')
+      warnings.push(
+        `${row.component.id}: candidate NAND preview with one shared power pair; no standards compliance claim.`,
+      );
     if (row.kind === 'opamp')
       warnings.push(
         `${row.component.id}: generic op amp preview; no standards mapping or compliance claim.`,
@@ -498,6 +529,13 @@ export function renderSchematic(ir, options = {}) {
       type: row.component.type,
       terminals: row.terminals,
       ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
+      ...(row.kind === 'quad-nand'
+        ? {
+            package_units: row.package_units,
+            power_unit_connections: row.power_unit_connections,
+            supply_pins_rendered: row.supply_pins_rendered,
+          }
+        : {}),
       symbol_origin: row.origin,
       power_presentation: row.power_presentation,
     })),
