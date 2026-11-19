@@ -1,5 +1,6 @@
 export { validateIR, validateRoutingConfig, defaultModelRouting } from './data.js';
 export { analyzeIR, extractTopology, validateTerminalNets, UnionFind } from './topology.js';
+export { compareTerminalReadback } from './connectivity-readback.js';
 export {
   resolvePreset,
   resolveProfile,

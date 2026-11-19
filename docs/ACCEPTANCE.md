@@ -42,6 +42,10 @@
 
 `vp exec node --test tests/host/host.test.js tests/render/executor.test.js` 验证相同设置的源码预览与执行输入一致，执行须由内部 runner 和逐次授权共同放行，取消或停用时不派发。授权与回执源码摘要一致。模型工具不提供执行动作；默认安装仍拒绝执行。测试使用模拟产物，不证明真实 DSH 授权界面、隔离、SVG 或连通性回读。
 
+## T01/T18 端子分组比较
+
+`vp exec node --test tests/core/connectivity-readback.test.js` 使用独立录入的 RLC 端子分组，验证改名与重排不影响比较；断线、短接、端子交换、缺失或多余端子及参考地变化均不匹配。比较器不解析 SVG，不能从输入 IR 或源码标签推得真实几何连通性。T01/T18 保持 `BLOCKED`，后续需独立提取两后端实际产物的端子分组及参考地。
+
 ## T01/T18 工作台下载
 
 `vp exec node --test tests/client/helpers.test.js` 验证预览和机械源码可分别下载；对模拟执行回执，校验后端、输出格式、配套源码、Base64 和字节数，解码后的字节与夹具一致。工作台接线只提供下载，不内联打开真实后端产物。本轮未点击已安装页面的下载按钮，未验证自动归档或真实产物回读，T01/T18 仍为 `BLOCKED`。
