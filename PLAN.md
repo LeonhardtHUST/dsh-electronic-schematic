@@ -53,6 +53,8 @@
 - [第 50 轮归档](docs/ENVIRONMENT.md#第-50-轮当前运行时代码归档)已检查，未安装。验收仍为 6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`；[PRD 完成定义](spec/delivery-v1.0/DSH-Schematic-PRD.md#15-开发-agent-交付清单与完成定义)未达到，不能结项。P1/P2 范围保留。
 - 恢复后的第一项实测：在获授权的锁定 DSH 中验证归档安装、命令、面板和卸载。并行准备受信 runner 与逐次授权，先执行 RLC 单后端并独立回读，再执行第二后端。之后按[交付交接](docs/DELIVERY-HANDOFF.md)推进真实视觉、Token 和受控仿真。
 
+- T16 已固定[十轮采集规程](docs/TOKEN-BASELINE.md)：idle/auto/always 各用空会话，记录实际请求的工具、提示段与用量。宿主能否提供所需请求级指标、真实对照数据均待确认。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。
