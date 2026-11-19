@@ -27,14 +27,15 @@
 
 - P0-0：环境/SDK探测、delivery manifest复核、vp CI配置和基线提交已完成；真实目标Host smoke与远端CI仍待运行。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：275/275；`vp check` 无错误或告警；`vp run verify:client` 通过；IIFE 约 42.4 kB。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：279/279；`vp check` 无错误或告警；`vp run verify:client` 通过；IIFE 约 42.4 kB。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；Client已提供人工复核字段和确认按钮，但真实图片仍未接入。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 仅使用内部注入的受信 runner；默认安装没有该能力，返回 `SANDBOX_DENIED`。普通 `render` 保留预览与源码导出。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
 - P0-4：`auto`、`explicit`、`always`、`off` 共用有效激活状态；已覆盖同一实例切换到 `off` 后拒绝旧工具调用、保留设置恢复入口。`auto` 仍靠轻量工具启用，释放由命令、模型工具或 Agent 销毁触发；尚无消息预路由、自动释放与十轮真实 Token 数据。
 - 本地 bundle 曾由 Plugin Manager 重新安装并显示 `enabled: true`、`fiberPhase: active`（安装前快照 `20261119-014711-86b5`）。本轮激活逻辑未在真实宿主复测；装载状态不等于命令、页面或模型 E2E。
 - P1-2：工作台和模型工具均可从已校验 IR 导出元件 CSV，保留信号与电源端子映射。`simulate_execute` 默认拒绝；模拟证明有显式直流源的 `op` 分析须先获逐次授权，且返回带摘要的结构化回执。`tran`/`ac` 仍只准备请求，真实 ngspice 执行及金标准波形验收未完成。
-- 下一步：在隔离、许可明确的环境验证至少一个真实渲染后端，取得 T01/T18 产物与连通性回读证据。T17 现有证据仅是本地 Host 模拟；总体目标保持 active。
+- T01：RLC 串并联金标准已覆盖 SPICE 网表回读、内置 SVG 标注和两种机械源码的逐元件端子标注。
+- 下一步：用已授权的隔离 runner 渲染同一个 RLC 夹具，验证 SVG 可打开并从产物回读端子网络；T01/T18 仍缺这类证据。T17 现有证据仅是本地 Host 模拟；总体目标保持 active。
 
 ## 验收 type:goal
 

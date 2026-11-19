@@ -1,0 +1,52 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "rlc-series-parallel-golden",
+  "read_status": "born-digital",
+  "source": { "kind": "generated" },
+  "interpretation": {
+    "detected_families": ["GB/T"],
+    "crossing_convention": "dot_plain",
+    "convention_verified": true
+  },
+  "components": [
+    {
+      "id": "V1",
+      "type": "energy.dc_voltage_source",
+      "terminals": { "1": "VIN", "2": "GND" },
+      "spice_value": "DC 10"
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "terminals": { "1": "VIN", "2": "VOUT" },
+      "value": "100 Ω",
+      "spice_value": "100"
+    },
+    {
+      "id": "L1",
+      "type": "passive.inductor",
+      "terminals": { "1": "VOUT", "2": "GND" },
+      "value": "10 mH",
+      "spice_value": "10m"
+    },
+    {
+      "id": "C1",
+      "type": "passive.capacitor",
+      "terminals": { "1": "VOUT", "2": "GND" },
+      "value": "100 nF",
+      "spice_value": "100n"
+    }
+  ],
+  "nets": {
+    "VIN": {},
+    "VOUT": {},
+    "GND": { "spice_ground": true }
+  },
+  "observations": { "wires": [], "crossings": [] },
+  "uncertainties": [],
+  "render_request": {
+    "preset": "default",
+    "backend": "circuitikz",
+    "crossing_compatibility": "standard"
+  }
+}

@@ -19,7 +19,7 @@
 
 | ID                 | 状态            | 已有证据                                                                                                                                                                                                     | 缺少的最终证据 / 下一步                                                                                          |
 | ------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| T01 RLC串并联      | BLOCKED         | C1/C4可生成有限SVG、TeX/Python源码；受控executor策略和缺依赖门禁通过；RC fixture网表通过                                                                                                                     | 当前pdflatex/Schemdraw缺失且executor未接入普通render；仍需RLC串并联金标准和SVG回读连通                           |
+| T01 RLC串并联      | BLOCKED         | RLC 金标准对照导出的 SPICE 元件值、编号端子、3 个网络和参考地；核对内置 SVG 的端子标注和图元，以及两种未执行源码的端子标注                                                                                   | 尚未用真实后端生成并打开 SVG，也未回读后端产物的连通性；内置预览的标签检查不覆盖这两项                           |
 | T02反相/同相运放   | NOT_IMPLEMENTED | C2有独立电源显示策略                                                                                                                                                                                         | renderer不支持analog.opamp，未建立完整极性/反馈/电源金标准                                                       |
 | T03同图混合标准    | BLOCKED         | 输入允许多个candidate families，输出preset与Reader分离                                                                                                                                                       | 未运行真实vision混合图片，未完成logic gate renderer；strict图库无verified资产                                    |
 | T04 dot_plain      | PASS            | C2确定性规则：已确认约定下点连、无点X断；无确认则ambiguous                                                                                                                                                   | 此PASS仅为观测→拓扑，不含视觉识别圆点精度                                                                        |
@@ -37,6 +37,10 @@
 | T16十轮普通会话    | BLOCKED         | C3 Host 模拟验证 auto/explicit/always/off 下工具可见性、提示词和状态一致；测试覆盖会话隔离、显式释放、Agent 销毁和切换到 off 后拒绝旧调用                                                                    | 未收集十轮真实请求schema/prompt token及idle/auto/always baseline                                                 |
 | T17中途配置切换    | PASS            | startJob会克隆config；render/netlist/reader/role/execute返回job id/start/configHash receipt；Host 回归覆盖已派发旧作业保持 route/configHash、新作业读取新设置，以及 catalog/admission await 中途变更拒绝派发 | 证据为本地 Host 模拟 catalog/attachment/spawn（tests/host/host.test.js:688-830），尚未替代真实 DSH 模型/网络 E2E |
 | T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；注入 runner 的模拟回执（源码/产物摘要、版本、大小）与无 runner `SANDBOX_DENIED` 拒绝路径通过                                                                               | 无真实 CircuiTikZ/Schemdraw 执行、SVG 回读、后端版本和最终端子网络比对                                           |
+
+## T01 RLC 金标准复现
+
+`vp exec node --test tests/render/rlc-golden.test.js` 使用 [RLC 串并联夹具](../tests/fixtures/rlc-series-parallel.ir.json)，与测试中独立录入的元件值、极性和端子网络对照。核对 SPICE 输出的实际文本及其解析结果；内置 SVG 按元件检查端子与标注，两种机械源码逐元件检查端子标注。测试不启动外部绘图后端或 ngspice，不证明真实后端生成的 SVG 可打开。
 
 ## P1-2 元件表补充证据
 
