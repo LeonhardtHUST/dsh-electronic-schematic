@@ -15,6 +15,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { prepareSimulation } from '../src/core/simulation.js';
+import { executeSimulation } from '../src/core/simulation-runner.js';
 
 const script = fileURLToPath(new URL('./verify-rlc-op.mjs', import.meta.url));
 const prefix = 'dsh-rlc-op-test-';
@@ -106,6 +107,52 @@ function invalid(result) {
 test('matches the fixed primitive RLC netlist and four hand-entered ideal DC values', (t) => {
   check(run(fixture(t)));
 });
+
+for (const reversedSourceCurrent of [false, true]) {
+  test(`prepared RLC op → in-memory mock receipt → CLI ${reversedSourceCurrent ? 'rejects reversed source current despite executor-generated hashes' : 'accepts four hand-entered ideal values'}`, async (t) => {
+    const f = fixture(t);
+    const prepared = prepareSimulation(ir, { analysis: 'op' });
+    const fixedNetlist = [
+      '* dsh-schematic generated from verified IR; models limited to R/C/L/V/I',
+      'V1 VIN 0 DC 10',
+      'R1 VIN VOUT 100',
+      'L1 VOUT 0 10m',
+      'C1 VOUT 0 100n',
+      '.end',
+      '',
+    ].join('\n');
+    assert.equal(prepared.netlist, fixedNetlist);
+    const before = structuredClone(prepared);
+    const signals = [
+      { name: 'v(vin)', values: [10] },
+      { name: 'v(vout)', values: [0] },
+      { name: 'i(v1)', values: [reversedSourceCurrent ? 0.1 : -0.1] },
+      { name: 'i(l1)', values: [0.1] },
+    ];
+    let calls = 0;
+    // This injected runner returns literal numbers only: no Host, solver, or external process.
+    const receipt = await executeSimulation(prepared, {
+      runner: async (request) => {
+        calls++;
+        assert.equal(request.netlist, fixedNetlist);
+        assert.deepEqual(request.analysis, { analysis: 'op' });
+        assert.equal(request.netlist_sha256, digest(fixedNetlist));
+        assert.equal(request.netlist_sha256, prepared.reproducibility.netlist_sha256);
+        assert.ok(Object.isFrozen(request));
+        return { status: 'completed', version: 'in-memory mock only', signals };
+      },
+    });
+    assert.equal(calls, 1);
+    assert.deepEqual(prepared, before);
+    assert.equal(receipt.netlist_sha256, digest(fixedNetlist));
+    assert.equal(receipt.waveform_sha256, waveformHash(signals));
+    assert.deepEqual(receipt.signals, signals);
+    assert.equal(receipt.analysis, 'op');
+    assert.equal(receipt.source_execution, 'executed');
+    assert.equal(readFileSync(f.paths[0], 'utf8'), prepared.netlist);
+    check(run(f, receipt), reversedSourceCurrent ? 'op-value-mismatch' : null);
+  });
+}
 
 test('case-insensitive lookups preserve original spelling and order in the waveform digest', (t) => {
   const f = fixture(t);

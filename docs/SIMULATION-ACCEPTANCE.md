@@ -29,4 +29,8 @@
 
 4. 独立对照原始求解器输出、实际执行输入及信号名映射，再归档解析值与核验结果。自行填入正确数值并重算摘要也能通过脚本，不能据此断言执行过 ngspice、确认版本真实性、授权或从求解器输出回读了电气连通性。
 
+## 本地回执串联回归
+
+运行 `vp exec node --test scripts/verify-rlc-op.test.mjs tests/core/simulation-runner.test.js`。固定 RLC 的 `op` 请求经过执行器的内存模拟 runner 生成回执，再交给离线命令。金标准数值可通过；若 `i(v1)` 反向，即使执行器生成的网表和波形摘要均有效，离线命令仍返回 `op-value-mismatch`。测试未调用或模拟宿主授权界面，未运行 ngspice；`source_execution: executed` 来自测试回调的成功返回，不是求解器证据。
+
 `simulate` 仍只准备请求。只有受信 runner 和逐次授权同时具备时，`simulate_execute` 才可执行；取消或停用要在派发前生效。本次离线校验不改变上述边界，也不将 T15 或 P1-2 扩大为仿真验收通过。
