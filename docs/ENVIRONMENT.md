@@ -100,6 +100,12 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 
 对照本地源码或构建核验了 8 个文件，包含 Host、patch、Client、ERC、ADC 角色模块、渲染入口、ADC 预览和回读证据模块。独立复核检查了全部 100 个条目的归档结构，并核对 8 个关键文件与固定提交的字节一致性，以及归档 Client 与本地构建的字节一致性；未逐一比对全部文件。此包未安装、未执行，包内文档以固定提交为准。
 
+## 第 63 轮：包含执行回执下载的候选归档
+
+从干净的 `cb03e8dfc708a9d2a04c3d691a1037bf4b3c4468` 执行 `vp run verify:client` 和 `vp pm pack --pack-destination $dir`。候选包 `dsh-electronic-schematic-0.1.0.tgz` 含 100 个普通文件，共 196,071 字节；SHA-256 为 `da01df5650bdf13d7783f67b5be05e26ddf6985e9ea2ac032c9e18f6b34570a2`。
+
+Client 为 45,600 字节，SHA-256 为 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81edd6f46d75226a4af26b3d085`。对照本地构建核验 Client，另核验 Host 入口、patch、渲染入口及三个 Client 源文件。独立复核检查了 100 个条目的归档结构、9 个关键源码与固定提交的字节，以及生成 Client 与本地构建的字节，还确认了中英文回执下载文案与固定文件名已打入。未逐一比对所有文件。此包未安装；仓库的离线核验脚本未打包。包内文档以固定提交为准。
+
 ## 渲染环境复查
 
 2026-11-19（第 51 轮及第 60 轮只读复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
