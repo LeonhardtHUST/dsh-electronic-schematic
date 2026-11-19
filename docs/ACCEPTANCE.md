@@ -33,7 +33,7 @@
 | T12不支持image     | BLOCKED         | C3对无image能力的catalog项fail-closed，explicit fallback需授权路由                                                                                                                                           | 当前Host真实catalog与受限模型场景待运行，不能只靠fixture标全流程PASS                                             |
 | T13输出preset切换  | PASS            | C4规范化带标签IR指纹忽略render_request，实际default/ieee-classic SVG报告附相同指纹；strict未核验统一拒绝                                                                                                     | PASS限IR输出风格不改语义；不含net重命名同构或渲染几何回读                                                        |
 | T14恶意图内文字    | BLOCKED         | C3 Prompt规定图片文字是数据；C4源码/XML转义与注入白名单通过                                                                                                                                                  | 缺恶意图片真实模型、工具权限和沙箱E2E；不能宣称仅靠提示词拒绝所有注入                                            |
-| T15不完整SPICE     | PASS            | C1/C2不完整端子/未知模型/地缺失/歧义/指令注入稳定拒绝；`simulate` 仅接受显式 op/tran/ac 配置，输出未执行 receipt、netlist SHA-256 和 `SIMULATION_*` 错误码                                                   | PASS限受限netlist exporter与请求准备；没有ngspice执行，模型/激励配置和波形比较仍待runner                         |
+| T15不完整SPICE     | PASS            | C1/C2不完整端子/未知模型/地缺失/歧义/指令注入稳定拒绝；`simulate` 仅接受显式 op/tran/ac 配置，输出未执行 receipt、netlist SHA-256 和 `SIMULATION_*` 错误码                                                   | PASS 仅限本地拒绝与请求准备；授权和波形回执仅有模拟测试。未运行 ngspice；缺实际激励模型、求解结果及金标准比较    |
 | T16十轮普通会话    | BLOCKED         | C3 Host 模拟验证 auto/explicit/always/off 下工具可见性、提示词和状态一致；测试覆盖会话隔离、显式释放、Agent 销毁和切换到 off 后拒绝旧调用                                                                    | 未收集十轮真实请求schema/prompt token及idle/auto/always baseline                                                 |
 | T17中途配置切换    | PASS            | startJob会克隆config；render/netlist/reader/role/execute返回job id/start/configHash receipt；Host 回归覆盖已派发旧作业保持 route/configHash、新作业读取新设置，以及 catalog/admission await 中途变更拒绝派发 | 证据为本地 Host 模拟 catalog/attachment/spawn（tests/host/host.test.js:688-830），尚未替代真实 DSH 模型/网络 E2E |
 | T18双后端同IR      | BLOCKED         | C4两种源码、候选报告与IR指纹可用；注入 runner 的模拟回执（源码/产物摘要、版本、大小）与无 runner `SANDBOX_DENIED` 拒绝路径通过                                                                               | 无真实 CircuiTikZ/Schemdraw 执行、SVG 回读、后端版本和最终端子网络比对                                           |
@@ -41,6 +41,10 @@
 ## P1-2 元件表补充证据
 
 `vp exec node --test tests/core/components-csv.test.js tests/host/host.test.js tests/client/helpers.test.js`：验证 RC 金标准元件值及端子映射、电源映射、CSV 转义与公式前缀防护，以及 `/schematic` 命令和模型工具返回一致的结果与错误、Client 选择 `components.csv` 下载。CSV 只列出 IR 已有映射，不确认歧义、不生成全网表，也不证明真实 DSH 页面下载或 ngspice 执行通过。打开不可信来源的 CSV 时，建议将各列按文本导入。
+
+## P1-2 仿真执行边界
+
+`vp exec node --test tests/core/simulation.test.js tests/core/simulation-runner.test.js tests/host/simulation.test.js` 验证：`simulate` 只准备 `op`、`tran`、`ac`；`simulate_execute` 默认拒绝，不向模型工具公开。有受信 runner 时仍须逐次授权，只允许带显式直流源的 `op`。用模拟回执验证版本、采样边界及网表和波形摘要。回执中的拓扑指纹来自输入 IR，不是对求解器输出的连通性回读。尚未运行 ngspice 或取得可复现的真实求解结果。真实接入前，宿主须提供逐次授权及受控 runner，并实测文件根、网络、CPU、内存、超时与产物上限；取消信号不证明进程已终止。
 
 ## 待补证据
 

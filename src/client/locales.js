@@ -133,6 +133,12 @@ export const zh = {
   'error.SCHEMATIC_DISABLED': '原理图工作台已停用，可在设置中重新启用',
   'error.SCHEMATIC_INACTIVE': '请先启用原理图工作台',
   'error.SCHEMATIC_ACTIVATION_UNAVAILABLE': '当前状态不支持此激活操作',
+  'error.SIMULATION_AUTH_REQUIRED': '未授权仿真执行，请提供受控 runner',
+  'error.SIMULATION_REQUEST_INVALID': '仿真请求不符合受控执行契约',
+  'error.SIMULATION_STIMULUS_REQUIRED': '当前执行仅支持具有显式直流源的工作点分析',
+  'error.SIMULATION_RESULT_INVALID': '仿真回执或波形数据无效',
+  'error.SIMULATION_ABORTED': '仿真执行已取消',
+  'error.SIMULATION_FAILED': '仿真 runner 执行失败',
   'error.CORE_ERROR': '核心计算失败',
   'error.CATALOG_UNAVAILABLE': '模型目录不可用',
   'error.ROUTE_ERROR': '模型路由失败',
@@ -298,6 +304,14 @@ export const en = {
   'error.SCHEMATIC_INACTIVE': 'Enable the schematic workbench first',
   'error.SCHEMATIC_ACTIVATION_UNAVAILABLE':
     'This activation control is unavailable in the current state',
+  'error.SIMULATION_AUTH_REQUIRED': 'Simulation execution requires authorization',
+  'error.SIMULATION_REQUEST_INVALID':
+    'Simulation request violates the controlled execution contract',
+  'error.SIMULATION_STIMULUS_REQUIRED':
+    'Execution currently requires an explicit DC source and operating-point analysis',
+  'error.SIMULATION_RESULT_INVALID': 'Simulation receipt or waveform is invalid',
+  'error.SIMULATION_ABORTED': 'Simulation execution was canceled',
+  'error.SIMULATION_FAILED': 'Simulation runner failed',
   'error.CORE_ERROR': 'Core computation failed',
   'error.CATALOG_UNAVAILABLE': 'The model catalog is unavailable',
   'error.ROUTE_ERROR': 'Model routing failed',

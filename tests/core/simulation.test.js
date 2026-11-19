@@ -32,4 +32,45 @@ test('simulation preparation exports a reproducible but unexecuted request', () 
     authorization: 'explicit-controlled-runner-required',
   });
   assert.match(result.netlist, /\.end\n$/);
+  for (const value of [
+    result,
+    result.analysis,
+    result.reproducibility,
+    result.reproducibility.runner,
+  ])
+    assert.ok(Object.isFrozen(value));
+  assert.throws(() => {
+    result.analysis.analysis = 'tran';
+  }, TypeError);
+});
+
+test('simulation config rejects out-of-range controls and fields for another analysis', () => {
+  const ac = { analysis: 'ac', sweep: 'dec', points: 10, start: 1, stop: 100 };
+  const cases = [
+    null,
+    [],
+    'op',
+    { analysis: 'op', stop: 1 },
+    { analysis: 'tran', step: 2, stop: 1 },
+    { analysis: 'tran', step: '0.1', stop: 1 },
+    { analysis: 'tran', step: 0.1, stop: Infinity },
+    { analysis: 'tran', step: 0.1, stop: 1, sweep: 'lin' },
+    { ...ac, points: 1.5 },
+    { ...ac, points: 0 },
+    { ...ac, points: 1_000_001 },
+    { ...ac, points: '10' },
+    { ...ac, start: 101 },
+    { ...ac, start: 0 },
+    { ...ac, stop: NaN },
+    { ...ac, sweep: 'other' },
+    { ...ac, step: 0.1 },
+  ];
+  for (const config of cases)
+    assert.throws(() => validateSimulationConfig(config), { code: 'SIMULATION_CONFIG_INVALID' });
+  assert.deepEqual(validateSimulationConfig(), { analysis: 'op' });
+  assert.equal(validateSimulationConfig({ analysis: 'tran', step: 1, stop: 1 }).stop, 1);
+  assert.equal(
+    validateSimulationConfig({ ...ac, points: 1_000_000, start: 100 }).points,
+    1_000_000,
+  );
 });

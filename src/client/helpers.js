@@ -27,6 +27,7 @@ export const ACTIONS = Object.freeze([
   'components_csv',
   'erc',
   'simulate',
+  'simulate_execute',
   'preset',
   'power',
   'catalog',
@@ -50,6 +51,7 @@ export const IR_ACTIONS = Object.freeze([
   'render',
   'render_execute',
   'simulate',
+  'simulate_execute',
 ]);
 
 /** Image media types accepted by the command attachment contract. */

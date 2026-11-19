@@ -15,6 +15,7 @@ export const ACTIONS = Object.freeze([
   'components_csv',
   'erc',
   'simulate',
+  'simulate_execute',
   'preset',
   'power',
   'catalog',
@@ -65,6 +66,15 @@ export function requireRequest(value) {
     throw new ProtocolError('UNKNOWN_ACTION', `action must be one of: ${ACTIONS.join(', ')}`);
   }
   if (
+    action === 'simulate_execute' &&
+    Object.keys(value).some((key) => !['action', 'ir', 'options'].includes(key))
+  ) {
+    throw new ProtocolError(
+      'INVALID_REQUEST',
+      'simulation execution accepts only an IR and analysis options',
+    );
+  }
+  if (
     value.ir !== undefined &&
     (value.ir === null || typeof value.ir !== 'object' || Array.isArray(value.ir))
   ) {
@@ -76,6 +86,7 @@ export function requireRequest(value) {
   ) {
     throw new ProtocolError('INVALID_REQUEST', 'options must be a JSON object');
   }
+  if (action === 'simulate_execute') return { action, ir: value.ir, options: value.options ?? {} };
   if (value.prompt !== undefined && typeof value.prompt !== 'string') {
     throw new ProtocolError('INVALID_REQUEST', 'prompt must be a string');
   }

@@ -51,6 +51,7 @@ export function apply(ctx, rawConfig) {
   }
   const readConfig = () => readEntryConfig(ctx, initial);
   const active = new Set();
+  // The default bundle provides neither simulation execution nor per-job authorization.
   const operations = createOperations({ ctx, readConfig, active });
 
   const commands =

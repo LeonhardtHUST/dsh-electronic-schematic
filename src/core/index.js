@@ -20,6 +20,7 @@ export { exportSpice } from './spice.js';
 export { runERC } from './erc.js';
 export { exportComponentsCsv } from './components-csv.js';
 export { prepareSimulation, validateSimulationConfig } from './simulation.js';
+export { executeSimulation } from './simulation-runner.js';
 export {
   IR_VERSION,
   IRLifecycleError,

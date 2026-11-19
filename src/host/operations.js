@@ -15,7 +15,8 @@ import {
 } from '../core/ir-lifecycle.js';
 import { runERC } from '../core/erc.js';
 import { exportComponentsCsv } from '../core/components-csv.js';
-import { prepareSimulation } from '../core/simulation.js';
+import { isSimulationExecutionEligible, prepareSimulation } from '../core/simulation.js';
+import { executeSimulation } from '../core/simulation-runner.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { resolveReader, resolveRole, asAgentOptions } from '../core/routing.js';
 import { exportSpice } from '../core/spice.js';
@@ -45,6 +46,12 @@ import {
 } from './config.js';
 
 const OFF_ACTIONS = new Set(['status', 'settings', 'save_settings', 'deactivate']);
+const SIMULATION_OPTIONS = ['analysis', 'step', 'stop', 'sweep', 'points', 'start'];
+const simulationDenied = () =>
+  new ProtocolError(
+    'SIMULATION_AUTH_REQUIRED',
+    'simulation requires a trusted runner and explicit authorization for this request',
+  );
 
 function json(value) {
   // Every canonical result crosses the command/tool boundary as JSON data.
@@ -61,7 +68,10 @@ function errorCode(error) {
     return new ProtocolError(error.code, error.message, error.details);
   if (error?.code === 'RENDER_UNAVAILABLE')
     return new ProtocolError('RENDER_UNAVAILABLE', error.message);
-  if (error?.name === 'SimulationConfigError' && typeof error.code === 'string')
+  if (
+    (error?.name === 'SimulationConfigError' || error?.name === 'SimulationRunnerError') &&
+    typeof error.code === 'string'
+  )
     return new ProtocolError(error.code, error.message);
   if (
     error?.code === 'SANDBOX_DENIED' ||
@@ -143,11 +153,11 @@ function normalizePowerPresentation(value, defaultContext) {
 
 /**
  * Build the operation facade.
- * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function }} runtime
+ * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function, simulationRunner?: Function, authorizeSimulation?: Function }} runtime
  */
 export function createOperations(runtime) {
   // Only trusted internal wiring may supply a runner; never read it from config or a request.
-  const { ctx, readConfig, active, renderRunner } = runtime;
+  const { ctx, readConfig, active, renderRunner, simulationRunner, authorizeSimulation } = runtime;
 
   const handlers = {
     async status(request, env) {
@@ -279,16 +289,55 @@ export function createOperations(runtime) {
     },
 
     async simulate(request) {
+      return prepareSimulation(requireIr(request), actionOptions(request, SIMULATION_OPTIONS));
+    },
+
+    async simulate_execute(request, { agent, signal }) {
       const ir = requireIr(request);
-      const options = actionOptions(request, [
-        'analysis',
-        'step',
-        'stop',
-        'sweep',
-        'points',
-        'start',
-      ]);
-      return prepareSimulation(ir, options);
+      const options = actionOptions(request, SIMULATION_OPTIONS);
+      if (typeof simulationRunner !== 'function' || typeof authorizeSimulation !== 'function')
+        throw simulationDenied();
+      requireAgent({ agent });
+      const checkCanceled = () => {
+        if (signal?.aborted)
+          throw new ProtocolError('SIMULATION_ABORTED', 'simulation was canceled');
+      };
+      checkCanceled();
+      validateIRLifecycle(ir);
+      const prepared = prepareSimulation(ir, options);
+      if (!isSimulationExecutionEligible(prepared))
+        throw new ProtocolError(
+          'SIMULATION_STIMULUS_REQUIRED',
+          'execution currently requires an explicit DC source and operating-point analysis; transient and AC excitation are not supported',
+        );
+      const fingerprint = topologyFingerprint(ir);
+      const job = startJob(readConfig(), { action: 'simulate_execute' });
+      let allowed = false;
+      try {
+        allowed = await authorizeSimulation(
+          Object.freeze({
+            agent,
+            signal,
+            analysis: prepared.analysis,
+            netlist_sha256: prepared.reproducibility.netlist_sha256,
+            topology_fingerprint: fingerprint,
+          }),
+        );
+      } catch (error) {
+        if (error?.name === 'AbortError' || error?.code === 'ABORT_ERR')
+          throw new ProtocolError('SIMULATION_ABORTED', 'simulation was canceled');
+        // A failed authorization check never grants access or exposes backend diagnostics.
+      }
+      checkCanceled();
+      if (!activationState(readConfig(), active, agent).enabled)
+        throw new ProtocolError('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
+      if (allowed !== true) throw simulationDenied();
+      const receipt = await executeSimulation(prepared, { runner: simulationRunner, signal });
+      return {
+        ...receipt,
+        topology_fingerprint: fingerprint,
+        job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
+      };
     },
 
     async preset(request) {
