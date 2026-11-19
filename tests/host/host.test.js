@@ -496,6 +496,67 @@ test('reader stays provisional, omits same-route agentOptions and passes image b
   assert.ok(result.data.warnings.some((warning) => /provisional/.test(warning)));
 });
 
+for (const [label, marker] of [
+  ['boolean marker', { no_diagram: true }],
+  ['status marker', { status: 'no-diagram' }],
+]) {
+  test(`mock Reader ${label} returns only a provisional no-diagram result and Host job`, async () => {
+    const forgedJob = {
+      id: 'model-forged-id',
+      startedAt: 'model-forged-time',
+      configHash: 'model-forged-hash',
+      image: 'model-forged-image',
+    };
+    const response = {
+      ...marker,
+      reason: 'The supplied synthetic sample contains no circuit.',
+      ir: clone(RC),
+      revision: 'model-forged-revision',
+      diagram: '<svg>model-forged-diagram</svg>',
+      netlist: 'model-forged-netlist',
+      image: 'model-forged-image',
+      job: forgedJob,
+    };
+    const { ctx, startCalls } = makeContext({
+      spawnResult: {
+        stopReason: 'completed',
+        output: [{ type: 'text', text: JSON.stringify(response) }],
+      },
+    });
+    const operations = apply(ctx, {});
+    const agent = makeAgent();
+    const run = () => operations.operate({ action: 'reader' }, { agent, attachments: [IMAGE] });
+    const first = await run();
+    const second = await run();
+    for (const result of [first, second]) {
+      assert.equal(result.ok, true);
+      assert.deepEqual(Object.keys(result.data).sort(), [
+        'job',
+        'noDiagram',
+        'provisional',
+        'reason',
+      ]);
+      assert.equal(result.data.noDiagram, true);
+      assert.equal(result.data.provisional, true);
+      // A synthetic reason checks passthrough only; model text is not a privacy guarantee.
+      assert.equal(result.data.reason, response.reason);
+      assert.deepEqual(Object.keys(result.data.job).sort(), ['configHash', 'id', 'startedAt']);
+      assert.match(
+        result.data.job.id,
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+      assert.match(result.data.job.configHash, /^[0-9a-f]{16}$/);
+      assert.ok(Number.isFinite(Date.parse(result.data.job.startedAt)));
+      for (const value of ['model-forged', IMAGE.attachment.attachmentId, IMAGE.attachment.name])
+        assert.equal(JSON.stringify(result.data).includes(value), false);
+    }
+    assert.notEqual(first.data.job.id, second.data.job.id);
+    assert.equal(first.data.job.configHash, second.data.job.configHash);
+    assert.equal(startCalls.length, 2);
+    assert.ok(startCalls.every((call) => call.prompt.some((block) => block.type === 'image')));
+  });
+}
+
 test('reader rejects invalid model IR instead of accepting a failed validation report', async () => {
   const conflict = clone(RC);
   conflict.components[0].terminals['1'] = 'UNKNOWN_NET';
