@@ -96,7 +96,7 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 
 ## 渲染环境复查
 
-2026-11-19（第 51 轮复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
+2026-11-19（第 51 轮及第 60 轮只读复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
 
 ## 后续依赖与权限
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { validateIR } from '../../src/core/data.js';
+import { topologyFingerprint, validateIRLifecycle } from '../../src/core/index.js';
 import { exportSpice } from '../../src/core/spice.js';
 import { renderSchematic } from '../../src/render/index.js';
 
@@ -49,6 +50,17 @@ const COMPONENTS = [
 const NET_COUNT = 3;
 const GROUND_NET = 'GND';
 const SPICE_GROUND_NODE = '0';
+const GROUND_LEGEND = 'Reference ground (SPICE node 0): ';
+function legends(result) {
+  const pattern =
+    result.format === 'tex'
+      ? /^\\node\[anchor=west\] at \(0,(-?[\d.]+)\) \{Reference ground \(SPICE node 0\): ([^{}]*)\};$/gm
+      : /^ {4}drawing \+= elm\.Label\(\)\.at\(\(0, (-?[\d.]+)\)\)\.label\("Reference ground \(SPICE node 0\): ([^"]*)", loc='right'\)$/gm;
+  return [...result.source.matchAll(pattern)].map((match) => ({
+    y: Number(match[1]),
+    net: match[2],
+  }));
+}
 const TEX_PRIMITIVES = { V1: 'V', R1: 'R', L1: 'L', C1: 'C' };
 const PY_PRIMITIVES = {
   V1: 'SourceV',
@@ -279,7 +291,15 @@ test('both mechanical sources keep the golden terminal labels and are not execut
   );
   assert.match(py.source, /^# Execution requires an independent authorized runner/m);
 
-  const pyRows = py.source.split('\n').filter((line) => line.startsWith('    drawing += '));
+  const pyRows = py.source
+    .split('\n')
+    .filter(
+      (line) =>
+        line.startsWith('    drawing += ') &&
+        !/^ {4}drawing \+= elm\.Label\(\)\.at\(\(0, -?[\d.]+\)\)\.label\("Reference ground \(SPICE node 0\): GND", loc='right'\)$/.test(
+          line,
+        ),
+    );
   assert.equal(pyRows.length, COMPONENTS.length * 3, 'schemdraw left/element/right triples');
   for (const [index, expected] of COMPONENTS.entries()) {
     const left =
@@ -313,3 +333,72 @@ test('both mechanical sources keep the golden terminal labels and are not execut
     );
   }
 });
+
+for (const backend of ['circuitikz', 'schemdraw']) {
+  for (const mode of ['explicit', 'unmarked', 'renamed', 'hidden', 'multiple']) {
+    test(`${backend} reference-ground legend respects ${mode} declarations without changing topology`, () => {
+      const ir = clone();
+      if (mode === 'unmarked') delete ir.nets.GND.spice_ground;
+      if (mode === 'multiple') ir.nets.VIN.spice_ground = true;
+      if (mode === 'renamed') {
+        ir.nets.RETURN = ir.nets.GND;
+        ir.nets.GND = ir.nets.VIN;
+        delete ir.nets.VIN;
+        for (const component of ir.components) {
+          for (const [pin, net] of Object.entries(component.terminals)) {
+            component.terminals[pin] = net === 'GND' ? 'RETURN' : net === 'VIN' ? 'GND' : net;
+          }
+        }
+        for (const wire of ir.observations.wires) {
+          wire.net_labels = wire.net_labels.map((net) =>
+            net === 'GND' ? 'RETURN' : net === 'VIN' ? 'GND' : net,
+          );
+        }
+      }
+      assert.equal(validateIRLifecycle(ir).valid, true);
+      const before = structuredClone(ir),
+        fingerprint = topologyFingerprint(ir);
+      const result = renderSchematic(ir, {
+        backend,
+        preset: 'default',
+        powerPresentation: {
+          diagram_context: 'analog_analysis',
+          user_settings: { ground_references: mode === 'hidden' ? 'hide' : 'show' },
+        },
+      });
+      const expected = mode === 'explicit' ? ['GND'] : mode === 'renamed' ? ['RETURN'] : [];
+      assert.deepEqual(
+        legends(result).map(({ net }) => net),
+        expected,
+      );
+      assert.equal(
+        result.source.split(GROUND_LEGEND).length - 1,
+        expected.length,
+        'no duplicate or malformed ground legend',
+      );
+      for (const { y } of legends(result)) assert.ok(Number.isFinite(y));
+      if (mode === 'multiple')
+        assert.ok(
+          result.warnings.some(
+            (warning) => /multiple|ambiguous/i.test(warning) && /ground|reference/i.test(warning),
+          ),
+        );
+      assert.equal(result.report.source_execution, 'not-executed');
+      assert.equal(result.report.electrical_netlist_unchanged, true);
+      assert.equal(result.report.topology_fingerprint, fingerprint);
+      assert.equal(topologyFingerprint(ir), fingerprint);
+      assert.deepEqual(ir, before);
+      assert.equal(
+        result.source
+          .split('\n')
+          .filter((line) =>
+            backend === 'circuitikz'
+              ? line.startsWith('\\draw[')
+              : line.startsWith('    drawing += elm.Dot'),
+          ).length,
+        backend === 'circuitikz' ? 4 : 8,
+        'all original terminal rows retained',
+      );
+    });
+  }
+}

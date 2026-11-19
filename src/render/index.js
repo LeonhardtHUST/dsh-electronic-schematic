@@ -285,7 +285,26 @@ function texOpamp(row, index, y) {
   return lines;
 }
 
-function texSource(rows) {
+function referenceGroundLegend(rows, nets, warnings) {
+  const references = Object.keys(nets).filter((net) => nets[net].spice_ground === true);
+  if (references.length > 1) {
+    warnings.push('Multiple explicit reference grounds; no SPICE node 0 legend was generated.');
+    return null;
+  }
+  const [net] = references;
+  if (net === undefined) return null;
+  const visible = rows.some(({ terminals, power_terminals, power_presentation }) => {
+    const { ground_references, supply_pins } = power_presentation.display;
+    return (
+      ground_references === 'show' &&
+      (Object.values(terminals).includes(net) ||
+        (supply_pins === 'show' && Object.values(power_terminals ?? {}).includes(net)))
+    );
+  });
+  return visible ? `Reference ground (SPICE node 0): ${net}` : null;
+}
+
+function texSource(rows, referenceLegend) {
   const pitch = rows.some(({ kind }) => kind === 'opamp') ? 4 : 2.4;
   const lines = [
     '% Candidate schematic only; not standards certification.',
@@ -308,6 +327,8 @@ function texSource(rows) {
       `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}},*-*] (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
     );
   }
+  if (referenceLegend)
+    lines.push(`\\node[anchor=west] at (0,${-rows.length * pitch}) {${tex(referenceLegend)}};`);
   lines.push('\\end{circuitikz}', '\\end{document}');
   return `${lines.join('\n')}\n`;
 }
@@ -341,7 +362,7 @@ function pythonOpamp(row, index, y) {
   return lines;
 }
 
-function pythonSource(rows) {
+function pythonSource(rows, referenceLegend) {
   const pitch = rows.some(({ kind }) => kind === 'opamp') ? 4 : 2.4;
   const lines = [
     '# Candidate schematic only; not standards certification.',
@@ -374,6 +395,10 @@ function pythonSource(rows) {
     );
     lines.push(`    drawing += elm.Dot().label(${py(row.terminals['2'])}, loc='right')`);
   }
+  if (referenceLegend)
+    lines.push(
+      `    drawing += elm.Label().at((0, ${-rows.length * pitch})).label(${py(referenceLegend)}, loc='right')`,
+    );
   return `${lines.join('\n')}\n`;
 }
 export function renderSchematic(ir, options = {}) {
@@ -553,6 +578,7 @@ export function renderSchematic(ir, options = {}) {
       `Connectivity status is ${ir.read_status}; verify source evidence before engineering use.`,
     );
   for (const row of rows) warnings.push(...row.power_presentation.warnings);
+  const referenceLegend = backend === 'svg' ? null : referenceGroundLegend(rows, ir.nets, warnings);
   const report = {
     limited: true,
     preset,
@@ -593,7 +619,10 @@ export function renderSchematic(ir, options = {}) {
   if (backend === 'svg') return { svg, format: 'svg', report, warnings };
   return {
     svg,
-    source: backend === 'circuitikz' ? texSource(rows) : pythonSource(rows),
+    source:
+      backend === 'circuitikz'
+        ? texSource(rows, referenceLegend)
+        : pythonSource(rows, referenceLegend),
     format: backend === 'circuitikz' ? 'tex' : 'py',
     report,
     warnings,
