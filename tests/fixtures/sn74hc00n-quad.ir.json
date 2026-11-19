@@ -1,0 +1,82 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "sn74hc00n-quad-shared-supply-golden",
+  "read_status": "born-digital",
+  "source": {
+    "kind": "generated",
+    "url": "https://www.ti.com/document-viewer/ja-jp/SN74HC00/datasheet/GUID-D57CCD52-85C8-4FA9-97A7-F983EE15EC92#GUID-5A2ABFE8-9F9E-4051-881B-53EFFDC30E0B",
+    "reference": "Texas Instruments SN74HC00 datasheet SCLS181H (Japanese viewer JAJSL59H), section 5, PDIP (N), 14 pins: pin functions only. Interconnection is an author-defined demonstration, not a TI application circuit or glyph certification."
+  },
+  "interpretation": {
+    "detected_families": ["unknown"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "notes": [
+      "A single physical SN74HC00N package contains four NAND units and one shared supply pair.",
+      "package_units is fixture metadata mapping logical A/B/Y names to physical pins; no renderer support or standard compliance is asserted.",
+      "Wire observations describe author-defined net membership, not extracted geometry. Supply voltage and SPICE model are unspecified."
+    ]
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "logic_basic.nand",
+      "value": "SN74HC00N",
+      "device_kind": "logic_gate_ic",
+      "device_class": "independently_powered_ic",
+      "terminals": {
+        "1": "IN_A",
+        "2": "IN_B",
+        "3": "Y1",
+        "4": "Y1",
+        "5": "IN_C",
+        "6": "Y2",
+        "8": "Y3",
+        "9": "Y2",
+        "10": "IN_D",
+        "11": "OUT",
+        "12": "Y3",
+        "13": "IN_E"
+      },
+      "power_unit_connections": { "7": "GND", "14": "VCC" },
+      "required_supply_pins": ["7", "14"],
+      "package_units": {
+        "A": { "A": "1", "B": "2", "Y": "3" },
+        "B": { "A": "4", "B": "5", "Y": "6" },
+        "C": { "A": "9", "B": "10", "Y": "8" },
+        "D": { "A": "12", "B": "13", "Y": "11" }
+      }
+    }
+  ],
+  "nets": {
+    "IN_A": { "origin": "generated" },
+    "IN_B": { "origin": "generated" },
+    "IN_C": { "origin": "generated" },
+    "IN_D": { "origin": "generated" },
+    "IN_E": { "origin": "generated" },
+    "Y1": { "origin": "generated" },
+    "Y2": { "origin": "generated" },
+    "Y3": { "origin": "generated" },
+    "OUT": { "origin": "generated" },
+    "GND": { "origin": "generated", "spice_ground": true },
+    "VCC": { "origin": "generated" }
+  },
+  "observations": {
+    "wires": [
+      { "id": "w_in_a", "pins": ["U1.1"], "net_labels": ["IN_A"] },
+      { "id": "w_in_b", "pins": ["U1.2"], "net_labels": ["IN_B"] },
+      { "id": "w_in_c", "pins": ["U1.5"], "net_labels": ["IN_C"] },
+      { "id": "w_in_d", "pins": ["U1.10"], "net_labels": ["IN_D"] },
+      { "id": "w_in_e", "pins": ["U1.13"], "net_labels": ["IN_E"] },
+      { "id": "w_y1", "pins": ["U1.3", "U1.4"], "net_labels": ["Y1"] },
+      { "id": "w_y2", "pins": ["U1.6", "U1.9"], "net_labels": ["Y2"] },
+      { "id": "w_y3", "pins": ["U1.8", "U1.12"], "net_labels": ["Y3"] },
+      { "id": "w_out", "pins": ["U1.11"], "net_labels": ["OUT"] },
+      { "id": "w_gnd", "pins": ["U1.7"], "net_labels": ["GND"] },
+      { "id": "w_vcc", "pins": ["U1.14"], "net_labels": ["VCC"] }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [],
+  "render_request": { "preset": "default", "backend": "auto", "crossing_compatibility": "standard" }
+}
