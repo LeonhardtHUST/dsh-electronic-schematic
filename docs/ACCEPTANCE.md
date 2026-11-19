@@ -176,6 +176,8 @@ agent-browser --session $session close
 
 `vp exec node --test tests/core/simulation.test.js tests/core/simulation-runner.test.js tests/host/simulation.test.js` 验证：`simulate` 只准备 `op`、`tran`、`ac`；`simulate_execute` 默认拒绝，不向模型工具公开。有受信 runner 时仍须逐次授权，只允许带显式直流源的 `op`。用模拟回执验证版本、采样边界及网表和波形摘要。回执中的拓扑指纹来自输入 IR，不是对求解器输出的连通性回读。尚未运行 ngspice 或取得可复现的真实求解结果。真实接入前，宿主须提供逐次授权及受控 runner，并实测文件根、网络、CPU、内存、超时与产物上限；取消信号不证明进程已终止。
 
+[固定 RLC 工作点验收规程](SIMULATION-ACCEPTANCE.md)给出独立解析值、方向、容差与网表及回执核验命令。`vp exec node --test scripts/verify-rlc-op.test.mjs` 使用本地准备网表和手写回执，覆盖双摘要、极性、容差和缺测；未执行 ngspice，不扩充 T15 的限定通过范围。
+
 ## P1-3 角色派发边界
 
 `vp exec node --test tests/host/roles.test.js` 使用本地 Host 模拟验证：任务不能覆写角色权限；模型目录加载和图片准入后检查父模型及推理强度；派发前重读会话允许列表及启用状态。检查不通过时不启动子代理；成功仅返回临时提案及授权来源，不改写 IR。此证据不覆盖真实 DSH 核准、模型调用、深度与并行上限、费用统计，或已派发任务的取消行为。
