@@ -70,6 +70,8 @@ CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texliv
 
 `vp exec node --test tests/render/readback-evidence.test.js tests/core/connectivity-readback.test.js` 验证：源码或产物的字节摘要不符时拒绝回执；两份摘要相符后仍需比较端子分组，开路、短路或漏端子返回不匹配。测试使用本地字节夹具和手录分组，不证明分组来自实际产物。T01/T18 保持 `BLOCKED`。
 
+固定 RLC 夹具也可用[离线命令](RENDER-EXECUTION.md#固定-rlc-离线命令)核对落盘源码、产物和回执。命令测试使用本地文件验证匹配、不匹配与无效输入的退出码，没有运行后端或提取 SVG 几何。
+
 ## T01/T18 端子分组比较
 
 `vp exec node --test tests/core/connectivity-readback.test.js` 使用独立录入的 RLC 端子分组，验证改名与重排不影响比较；断线、短接、端子交换、缺失或多余端子及参考地变化均不匹配。比较器不解析 SVG，不能从输入 IR 或源码标签推得真实几何连通性。T01/T18 保持 `BLOCKED`，后续需独立提取两后端实际产物的端子分组及参考地。

@@ -20,6 +20,17 @@ T01/T18 实测时须从实际生成的矢量产物独立提取端子分组及参
 
 [离线回执校验器](../src/render/readback-evidence.js) 接受 `verifyReadbackEvidence({ ir, backend, source, artifact, evidence })`。`source` 是原始 UTF-8 源码字符串，`artifact` 是原始产物字节；`evidence` 包含且只包含 `schema_version: 'schematic-readback/1.0'`、`backend`、`source_sha256`、`artifact_sha256` 和 `groups`。校验器先核对后端和两个小写 SHA-256 摘要，再比较端子分组；摘要不符与分组不符分别报告。它不打开文件、不执行后端，不验证摘要或分组的来源。当前仍缺从后端产物独立提取分组的步骤。
 
+### 固定 RLC 离线命令
+
+在仓库根目录执行（将路径替换成同一次实际执行留下的文件）：
+
+```powershell
+vp exec node scripts/verify-rlc-readback.mjs circuitikz diagram.tex diagram.svg readback.json
+vp exec node scripts/verify-rlc-readback.mjs schemdraw diagram.py diagram.svg readback.json
+```
+
+建议将两次执行分别归档。`readback.json` 是上述 `schematic-readback/1.0` 回执，`groups` 必须来自各自的产物。CLI 以仓库的 RLC 夹具为比较目标，只读源码、产物及回执；回执最大 64 KiB，源码和回执须为有效 UTF-8，回执使用不带 BOM 的 JSON。退出码 `0` 表示供给的分组匹配，`2` 表示分组不匹配（均输出 JSON）；`1` 表示用法、文件或回执无效（错误输出）。`scope: supplied-groups-only` 不证明产物格式、授权或回读来源。
+
 ## 复现与剩余验收
 
 `vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。T01/T18 仍缺经授权的真实后端执行、产物与端子连通性回读证据。
