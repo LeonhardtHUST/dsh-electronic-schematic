@@ -853,6 +853,77 @@ test('confirm_crossing returns a revision state and preserves observed marks', a
   assert.equal(confirmed.data.ir.observations.crossings[0].resolution, 'connected');
 });
 
+test('mock Reader → user command confirmation → redraw preserves evidence and export gates', async () => {
+  const fixture = clone(AMBIGUOUS);
+  fixture.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const { ctx, registrations } = makeContext({
+    spawnResult: {
+      stopReason: 'completed',
+      output: [{ type: 'text', text: JSON.stringify(fixture) }],
+    },
+  });
+  apply(ctx, {});
+  const agent = makeAgent();
+  const run = async (request, attachments) =>
+    JSON.parse((await invokeCommand(command(registrations), request, { agent, attachments })).text);
+  assert.equal((await run({ action: 'activate' })).ok, true);
+  const read = await run({ action: 'reader' }, [IMAGE]);
+  assert.equal(read.ok, true, read.error?.message);
+  assert.equal(read.data.provisional, true);
+  const ir = read.data.ir;
+  const preview = await run({ action: 'render', ir, options: { backend: 'svg' } });
+  assert.equal(preview.ok, true, preview.error?.message);
+  assert.match(preview.data.svg, /x1: ambiguous/);
+  const validated = await run({ action: 'validate', ir });
+  assert.equal(validated.data.valid, true);
+  const state = validated.data.revision_state;
+  const request = {
+    action: 'confirm_crossing',
+    ir: { ...ir, revision_state: state },
+    options: {
+      crossingConfirmation: {
+        crossingId: 'x1',
+        resolution: 'connected',
+        expectedRevision: state.revision,
+        expectedHash: state.hash,
+        note: '人工复核模拟交点',
+        evidence: { kind: 'user-confirmation', note: '人工复核模拟交点' },
+      },
+    },
+  };
+  const model = tool(registrations, 'schematic').definition;
+  assert.equal(model.parameters.properties.action.enum.includes('confirm_crossing'), false);
+  const refused = await model.execute(request, { agent });
+  assert.equal(refused.error?.code, 'UNKNOWN_ACTION');
+  const outdated = await run({
+    ...request,
+    ir: { ...request.ir, title: 'Edited after validation' },
+  });
+  assert.equal(outdated.ok, false);
+  assert.equal(outdated.error?.code, 'IR_HASH_MISMATCH');
+  const confirmed = await run(request);
+  assert.equal(confirmed.ok, true, confirmed.error?.message);
+  const next = confirmed.data.revision_state;
+  assert.equal(next.revision, 1);
+  assert.equal(next.history[0].previousHash, state.hash);
+  assert.equal(next.ir.read_status, ir.read_status);
+  assert.deepEqual(next.ir.components, ir.components);
+  const observed = ir.observations.crossings[0];
+  assert.equal(next.ir.observations.crossings[0].dot, observed.dot);
+  assert.equal(next.ir.observations.crossings[0].bridge, observed.bridge);
+  const revalidated = await run({ action: 'validate', ir: { ...next.ir, revision_state: next } });
+  assert.deepEqual(revalidated.data.revision_state, next);
+  const redrawn = await run({ action: 'render', ir: next.ir, options: { backend: 'svg' } });
+  assert.equal(redrawn.ok, true, redrawn.error?.message);
+  assert.match(redrawn.data.svg, /x1: connected/);
+  assert.doesNotMatch(redrawn.data.svg, /x1: ambiguous/);
+  const source = await run({ action: 'render', ir: next.ir, options: { backend: 'schemdraw' } });
+  assert.equal(source.ok, false);
+  const netlist = await run({ action: 'netlist', ir: next.ir });
+  assert.equal(netlist.ok, false);
+  assert.match(netlist.error.message, /requires verified\/author-confirmed connectivity/);
+});
+
 test('reader rejects a route outside the parent route without an allowlist', async () => {
   const { ctx, startCalls } = makeContext();
   const operations = apply(ctx, {});

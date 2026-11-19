@@ -10,7 +10,7 @@ import { activationState } from './activation.js';
 
 const PROMPT_SECTION = [
   'A schematic workbench is active for this Session.',
-  'Call the `schematic` tool with a JSON action (validate, report, components_csv, erc, simulate, preset, power, catalog, route, netlist, render, confirm_crossing, examples, reader, role, settings).',
+  'Call the `schematic` tool with a JSON action (validate, report, components_csv, erc, simulate, preset, power, catalog, route, netlist, render, examples, reader, role, settings).',
   'Never claim a Reader result is verified; image-derived IR stays provisional until the user explicitly confirms it.',
   'Use `/schematic` with the same JSON request for direct UI actions.',
   'If `schematic_deactivate` is available, call it when the schematic task is finished.',

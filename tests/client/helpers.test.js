@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   POWER_OVERRIDES,
   ROLE_NAMES,
+  buildCrossingConfirmation,
   buildPowerOptions,
   buildPowerPresentation,
   buildPresetOptions,
@@ -45,6 +46,30 @@ test('buildSchematicRequest 只保留传入的字段', () => {
     buildSchematicRequest({ action: 'reader', prompt: '读取', options: { goal: 'x' } }),
     { action: 'reader', prompt: '读取', options: { goal: 'x' } },
   );
+});
+
+test('交点确认使用当前修订号和用户填写的复核说明', () => {
+  const draft = { crossingId: ' x1 ', resolution: 'connected', note: ' 人工复核 ' };
+  const state = { revision: 2, hash: 'hash-2' };
+  assert.deepEqual(buildCrossingConfirmation(state, draft), {
+    ok: true,
+    value: {
+      crossingId: 'x1',
+      resolution: 'connected',
+      note: '人工复核',
+      evidence: { kind: 'user-confirmation', note: '人工复核' },
+      expectedRevision: 2,
+      expectedHash: 'hash-2',
+    },
+  });
+  assert.deepEqual(buildCrossingConfirmation(null, draft), {
+    ok: false,
+    code: 'IR_REVISION_REQUIRED',
+  });
+  assert.deepEqual(buildCrossingConfirmation(state, { ...draft, note: ' ' }), {
+    ok: false,
+    code: 'IR_EVIDENCE_REQUIRED',
+  });
 });
 
 test('parseIrText 接受对象并拒绝无效内容', () => {

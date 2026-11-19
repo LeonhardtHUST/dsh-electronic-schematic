@@ -244,7 +244,7 @@ export function createOperations(runtime) {
     },
 
     async validate(request) {
-      const ir = requireIr(request);
+      const { revision_state: previous, ...ir } = requireIr(request);
       const options = actionOptions(request, [
         'includePreset',
         'preset',
@@ -258,7 +258,15 @@ export function createOperations(runtime) {
         validateIRLifecycle(ir);
         result.topology_fingerprint = topologyFingerprint(ir);
         result.ir = json(ir);
-        result.revision_state = createIRRevision(ir);
+        const fresh = createIRRevision(ir);
+        result.revision_state =
+          previous?.hash === fresh.hash &&
+          Number.isSafeInteger(previous.revision) &&
+          previous.revision >= 0 &&
+          Array.isArray(previous.history) &&
+          previous.history.length === previous.revision
+            ? { ...fresh, revision: previous.revision, history: previous.history }
+            : fresh;
       } catch (error) {
         result.valid = false;
         result.errors = [...new Set([...result.errors, error.message])];
@@ -461,11 +469,14 @@ export function createOperations(runtime) {
     },
 
     async confirm_crossing(request) {
-      const ir = requireIr(request);
+      const { revision_state: state, ...ir } = requireIr(request);
       const options = actionOptions(request, ['crossingConfirmation']);
       const confirmation = options.crossingConfirmation;
-      const state = ir.revision_state ?? createIRRevision(ir);
-      const next = applyCrossingConfirmation(state, confirmation);
+      // Apply to the current editable document, not the embedded snapshot of its prior contents.
+      const next = applyCrossingConfirmation(
+        state ? { ...state, ir } : createIRRevision(ir),
+        confirmation,
+      );
       return { ...next, revision_state: next };
     },
 

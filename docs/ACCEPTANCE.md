@@ -101,6 +101,10 @@ agent-browser --session $session close
 
 `vp exec node --test tests/host/reader-admission.test.js tests/host/host.test.js tests/host/roles.test.js`：Host 模拟验证，Reader 在向附件服务提交编码图片前检查目标模型的图像能力和会话授权，并合计已有图片与待准入图片数量。请求只能收紧配置上限；附件服务返回缺项或无效图片时拒绝整批继续派发。准入等待后重新检查父路由、会话授权、取消和停用状态。检查不撤销宿主已经接收的命令附件或已完成的存储；图片字节验证由宿主负责。未发送真实图片，T12 仍为 `BLOCKED`，T17 的证据仍限于本地模拟。
 
+## P0-3 人工确认与重绘
+
+`vp exec node --test tests/host/host.test.js tests/client/helpers.test.js`：用模拟 Reader 和命令执行器验证从临时 IR 预览、人工确认到重绘。模型工具不提供 `confirm_crossing`；命令按当前 IR 检查修订摘要，保留交点原始观测，单次确认不提升整图状态，不能解锁机械源码或网表。修订摘要用于发现编辑冲突，不是身份签名。工作台请求构造有单测，未在真实 DSH 页面点击确认，未调用真实视觉模型。
+
 ## 待补证据
 
 - Windows/Linux CI目前仅有配置，未推送/远端执行。不能替代安装E2E。

@@ -40,6 +40,27 @@ export const ACTIONS = Object.freeze([
   'reader',
 ]);
 
+/** Build the user-only confirmation from an explicit review note and revision. */
+export function buildCrossingConfirmation(state, draft) {
+  if (!Number.isSafeInteger(state?.revision) || typeof state?.hash !== 'string')
+    return { ok: false, code: 'IR_REVISION_REQUIRED' };
+  const crossingId = typeof draft?.crossingId === 'string' ? draft.crossingId.trim() : '';
+  const note = typeof draft?.note === 'string' ? draft.note.trim() : '';
+  if (!crossingId || !note || !['connected', 'disconnected'].includes(draft.resolution))
+    return { ok: false, code: 'IR_EVIDENCE_REQUIRED' };
+  return {
+    ok: true,
+    value: {
+      crossingId,
+      resolution: draft.resolution,
+      note,
+      evidence: { kind: 'user-confirmation', note },
+      expectedRevision: state.revision,
+      expectedHash: state.hash,
+    },
+  };
+}
+
 /** Actions whose request must carry an IR document. */
 export const IR_ACTIONS = Object.freeze([
   'validate',

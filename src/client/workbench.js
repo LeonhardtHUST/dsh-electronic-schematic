@@ -15,6 +15,7 @@ import {
   READER_THINKING_VALUES,
   ROLE_IMAGE_ROLES,
   ROLE_NAMES,
+  buildCrossingConfirmation,
   buildPowerOptions,
   buildPowerPresentation,
   buildPresetOptions,
@@ -252,7 +253,9 @@ export function createWorkbench({ React, commands }) {
           setIrText(JSON.stringify(response.data.ir, null, 2));
         }
         if (action === 'confirm_crossing' && response.data.revision_state !== undefined) {
-          setIrText(JSON.stringify(response.data.revision_state.ir, null, 2));
+          const state = response.data.revision_state;
+          setIrText(JSON.stringify({ ...state.ir, revision_state: state }, null, 2));
+          setCrossingDraft({ crossingId: '', resolution: 'connected', note: '' });
         }
         if (action === 'validate' && response.data.revision_state !== undefined) {
           const nextIr = {
@@ -301,13 +304,13 @@ export function createWorkbench({ React, commands }) {
         setResult({ action: 'validate', ok: false, error: parsed.error });
         return;
       }
-      const state = parsed.ir.revision_state;
-      if (
-        state === undefined ||
-        !Number.isSafeInteger(state.revision) ||
-        typeof state.hash !== 'string'
-      ) {
-        failLocal('validate', 'IR_REVISION_REQUIRED', t('crossingRevisionRequired'));
+      const confirmation = buildCrossingConfirmation(parsed.ir.revision_state, crossingDraft);
+      if (!confirmation.ok) {
+        const messageKey =
+          confirmation.code === 'IR_REVISION_REQUIRED'
+            ? 'crossingRevisionRequired'
+            : 'crossingEvidenceRequired';
+        failLocal('confirm_crossing', confirmation.code, t(messageKey));
         return;
       }
       void run(
@@ -315,13 +318,7 @@ export function createWorkbench({ React, commands }) {
         buildSchematicRequest({
           action: 'confirm_crossing',
           ir: parsed.ir,
-          options: {
-            crossingConfirmation: {
-              ...crossingDraft,
-              expectedRevision: state.revision,
-              expectedHash: state.hash,
-            },
-          },
+          options: { crossingConfirmation: confirmation.value },
         }),
       );
     };
