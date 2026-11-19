@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('./verify-rlc-run.mjs', import.meta.url));
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const prefix = 'dsh-rlc-run-test-';
+const groups = () => [
+  {
+    terminals: [
+      ['V1', '1'],
+      ['R1', '1'],
+    ],
+    referenceGround: false,
+  },
+  {
+    terminals: [
+      ['R1', '2'],
+      ['L1', '1'],
+      ['C1', '1'],
+    ],
+    referenceGround: false,
+  },
+  {
+    terminals: [
+      ['V1', '2'],
+      ['L1', '2'],
+      ['C1', '2'],
+    ],
+    referenceGround: true,
+  },
+];
+
+function fixture(t, backend = 'circuitikz') {
+  const root = realpathSync(tmpdir());
+  const directory = realpathSync(mkdtempSync(join(root, prefix)));
+  t.after(() => {
+    assert.equal(dirname(directory), root);
+    assert.ok(basename(directory).startsWith(prefix));
+    rmSync(directory, { recursive: true });
+  });
+  const paths = ['execution.json', 'source.txt', 'artifact.bin', 'readback.json'].map((name) =>
+    join(directory, name),
+  );
+  const source = Buffer.from('\uFEFFprivate-fixture-text Ω\r\n');
+  // Deliberately not SVG: the combined command checks supplied files, not syntax or origin.
+  const artifact = Buffer.from([0, 17, 255, 128]);
+  const execution = {
+    backend,
+    format: 'svg',
+    source_format: backend === 'circuitikz' ? 'tex' : 'py',
+    version: 'mock renderer',
+    source_execution: 'executed',
+    source: source.toString('utf8'),
+    source_bytes: source.length,
+    source_sha256: digest(source),
+    artifact_base64: artifact.toString('base64'),
+    bytes: artifact.length,
+    sha256: digest(artifact),
+    report: { session: 'private-fixture-text' },
+  };
+  const evidence = {
+    schema_version: 'schematic-readback/1.0',
+    backend,
+    source_sha256: digest(source),
+    artifact_sha256: digest(artifact),
+    groups: groups(),
+  };
+  writeFileSync(paths[1], source, { flag: 'wx' });
+  writeFileSync(paths[2], artifact, { flag: 'wx' });
+  return { directory, paths, backend, execution, evidence };
+}
+
+function run(f, args = [f.backend, ...f.paths]) {
+  writeFileSync(f.paths[0], JSON.stringify(f.execution));
+  writeFileSync(f.paths[3], JSON.stringify(f.evidence));
+  const before = f.paths.map((path) => readFileSync(path));
+  const result = spawnSync(process.execPath, [script, ...args], {
+    encoding: 'utf8',
+    cwd: f.directory,
+    timeout: 15000,
+  });
+  assert.ifError(result.error);
+  for (const sensitive of [f.directory, 'private-fixture-text']) {
+    assert.ok(!result.stdout.includes(sensitive));
+    assert.ok(!result.stderr.includes(sensitive));
+  }
+  assert.equal(readdirSync(f.directory).length, 4);
+  assert.deepEqual(
+    f.paths.map((path) => readFileSync(path)),
+    before,
+  );
+  return result;
+}
+
+function report(result, backend, matches, reason) {
+  assert.equal(result.status, matches ? 0 : 2, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(JSON.parse(result.stdout), {
+    schema_version: 'rlc-run-check/1.0',
+    scope: 'supplied-receipt-and-groups-only',
+    backend,
+    matches,
+    reason,
+  });
+}
+
+for (const backend of ['circuitikz', 'schemdraw']) {
+  test(`${backend} jointly checks supplied execution bytes and caller groups, not SVG provenance`, (t) => {
+    const f = fixture(t, backend);
+    report(run(f), backend, true, null);
+  });
+}
+
+for (const [name, reason, change] of [
+  [
+    'execution from a different run',
+    'execution-bytes-mismatch',
+    (f) => {
+      f.execution.sha256 = '0'.repeat(64);
+    },
+  ],
+  [
+    'different backend in execution',
+    'backend-mismatch',
+    (f) => {
+      f.execution.backend = 'schemdraw';
+      f.execution.source_format = 'py';
+    },
+  ],
+  [
+    'non-SVG execution format',
+    'format-not-svg',
+    (f) => {
+      f.execution.format = 'pdf';
+    },
+  ],
+  [
+    'different backend in readback',
+    'readback-mismatch',
+    (f) => {
+      f.evidence.backend = 'schemdraw';
+    },
+  ],
+  [
+    'different source digest in readback',
+    'readback-mismatch',
+    (f) => {
+      f.evidence.source_sha256 = '0'.repeat(64);
+    },
+  ],
+  [
+    'different artifact digest in readback',
+    'readback-mismatch',
+    (f) => {
+      f.evidence.artifact_sha256 = '0'.repeat(64);
+    },
+  ],
+  [
+    'reference ground not observed',
+    'readback-mismatch',
+    (f) => {
+      f.evidence.groups[2].referenceGround = false;
+    },
+  ],
+  [
+    'open terminal despite matching digests',
+    'readback-mismatch',
+    (f) => {
+      f.evidence.groups[1].terminals.pop();
+    },
+  ],
+]) {
+  test(`joint report refuses ${name}`, (t) => {
+    const f = fixture(t);
+    change(f);
+    report(run(f), f.backend, false, reason);
+  });
+}
+
+for (const [name, change] of [
+  [
+    'bad execution envelope',
+    (f) => {
+      f.execution.source_execution = 'not-executed';
+    },
+  ],
+  [
+    'bad readback envelope',
+    (f) => {
+      f.evidence.note = 'private-fixture-text';
+    },
+  ],
+  [
+    'invalid observed groups',
+    (f) => {
+      f.evidence.groups[2].referenceGround = null;
+    },
+  ],
+]) {
+  test(`joint command rejects ${name} without disclosing input`, (t) => {
+    const f = fixture(t);
+    change(f);
+    const result = run(f);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /RLC_RUN_INVALID/);
+  });
+}
+
+test('invalid backend and missing files produce no success report', (t) => {
+  const f = fixture(t);
+  for (const args of [
+    [],
+    ['private-fixture-text', ...f.paths],
+    [f.backend, ...f.paths.slice(0, 3), join(f.directory, 'missing')],
+  ]) {
+    const result = run(f, args);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /RLC_RUN_INVALID/);
+  }
+});

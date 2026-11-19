@@ -15,6 +15,6 @@
 ## 继续顺序（type:progress）
 
 1. 核对[第 66 轮候选包](ENVIRONMENT.md#第-66-轮包含候选逻辑门预览的归档)的 SHA-256。该包基于 `d093774`，包含两输入 AND/OR 候选预览及此前的回执下载，尚未安装。取得授权后，通过宿主支持的安装入口验证锁定 DSH 中的加载版本、`/schematic`、工作台和卸载清理。不得直接修改 DSH profile；历史 Fiber 状态不能证明新包已加载。
-2. 用 `vp exec node scripts/export-rlc-sources.mjs` 从 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 准备两种源码和摘要回执。配置获授权的隔离 runner 后，先跑单后端，再跑第二后端；保存实际产物、工具版本与原执行回执，先[离线核对回执与落盘文件](RENDER-EXECUTION.md#离线核对执行回执)。从产物独立提取端子组与参考地，用 [固定 RLC 离线命令](RENDER-EXECUTION.md#固定-rlc-离线命令) 核对源码和产物摘要并比较分组。按[证据采集规程](RENDER-EXECUTION.md#真实-rlc-证据采集)先从各自的实际产物独立记录，再比对固定夹具。检查实际产物可打开且提取证据独立后，才更新 T01/T18。
+2. 用 `vp exec node scripts/export-rlc-sources.mjs` 从 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 准备两种源码和摘要回执。配置获授权的隔离 runner 后，先跑单后端，再跑第二后端；保存实际产物、工具版本与原执行回执，先[离线核对回执与落盘文件](RENDER-EXECUTION.md#离线核对执行回执)。按[证据采集规程](RENDER-EXECUTION.md#真实-rlc-证据采集)从各自的实际产物独立记录端子组与参考地，再用[联合核对命令](RENDER-EXECUTION.md#联合核对执行回执与回读记录)比对两份回执和实际文件。检查实际产物可打开且提取证据独立后，才更新 T01/T18。
 3. 选择已注册且获授权的视觉路由，确认图片接收方后实测 Reader、人工确认和重绘。按 [T16 采集规程](TOKEN-BASELINE.md)采集十轮真实 Token 对照，再用离线命令汇总脱敏记录；受控 ngspice 先验显式直流源 `op`，不将请求准备或模拟回执当作求解结果。
 4. 更新证据后再判定 DoD。未完成前保留总体目标；自动续跑额度耗尽不等于验收完成。仅提交已验证增量，不推送。

@@ -27,7 +27,7 @@
 
 - P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。Plugin Manager 当前列出已启用的 active Fiber，但未确认它加载的是本次构建；当前包的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：756/756；`vp check` 无错误或告警；`vp run verify:client` 通过；Client 包含手动执行回执下载，尚未装载验证。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：770/770；`vp check` 无错误或告警；`vp run verify:client` 通过；Client 包含手动执行回执下载，尚未装载验证。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
@@ -42,7 +42,7 @@
 - T02：反相与同相运放夹具已有内置 SVG、CircuiTikZ 和 Schemdraw 源码。测试核对输入极性、输出与供电脚映射；隐藏供电脚不改 IR，工程图没有独立供电单元时拒绝隐藏。下一步是在获授权的隔离环境中执行源码，检查产物可读性并独立回读端子网络。
 - T01：RLC 金标准覆盖 SPICE 网表回读、两种机械源码的逐元件端子标注。Chromium 已打开内置 SVG 并核对四个元件的左右端子与数值；复现命令与产物摘要见 `docs/ACCEPTANCE.md`。
 - Schemdraw 源码已指定无窗口 SVG 输出及固定相对文件名 `diagram.svg`；仅完成模板检查。Docker 客户端在 PATH，但本机 Linux engine 不可达，未启动或下载依赖。
-- T01/T18：固定 RLC 离线命令已验证文件限额、双摘要及端子分组；另有[只读命令](docs/RENDER-EXECUTION.md#离线核对执行回执)核对执行回执中的源码和产物字节与落盘文件一致。下一步是用获授权的隔离 runner 渲染该夹具，从实际 SVG 独立提取端子分组和参考地，再运行 `vp exec node scripts/verify-rlc-readback.mjs` 比对。T01/T18 仍为 BLOCKED；T17 证据仅为本地 Host 模拟。总体 DoD 未达到，第 40 轮交接见 [交付交接](docs/DELIVERY-HANDOFF.md)。
+- T01/T18：固定 RLC 离线命令已验证文件限额、双摘要及端子分组；另有[只读命令](docs/RENDER-EXECUTION.md#离线核对执行回执)核对执行回执中的源码和产物字节与落盘文件一致。下一步是用获授权的隔离 runner 渲染该夹具，从实际 SVG 独立提取端子分组和参考地，再用[联合核对命令](docs/RENDER-EXECUTION.md#联合核对执行回执与回读记录)比对两份回执和实际文件。T01/T18 仍为 BLOCKED；T17 证据仅为本地 Host 模拟。总体 DoD 未达到，第 40 轮交接见 [交付交接](docs/DELIVERY-HANDOFF.md)。
 
 ## 第 40 轮中期评估 type:progress
 
