@@ -14,7 +14,7 @@
 
 ## 继续顺序（type:progress）
 
-1. 核对[第 50 轮归档](ENVIRONMENT.md#第-50-轮当前运行时代码归档)的 SHA-256。在获授权的锁定 DSH 环境中安装该归档，确认实际加载的模块版本，然后验证 `/schematic`、工作台和卸载清理。不直接修改 DSH profile；历史 Fiber 状态不能证明新包已加载。
+1. 从当前验证基线 `e1ab7fd` 或后续已验证提交重新构建并打包，记录提交和归档 SHA-256。[第 50 轮归档](ENVIRONMENT.md#第-50-轮当前运行时代码归档)只对应 `64ee8ed`，不含后续 NAND 预览。获得授权后在锁定 DSH 环境安装新包，确认实际加载的版本，再验证 `/schematic`、工作台和卸载清理。不直接修改 DSH profile；历史 Fiber 状态不能证明新包已加载。
 2. 用 `vp exec node scripts/export-rlc-sources.mjs` 从 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 准备两种源码和摘要回执。配置获授权的隔离 runner 后，先跑单后端，再跑第二后端；保存实际产物、工具版本与双摘要。从产物独立提取端子组与参考地，用 [固定 RLC 离线命令](RENDER-EXECUTION.md#固定-rlc-离线命令) 核对源码和产物摘要并比较分组。检查实际产物可打开且提取证据独立后，才更新 T01/T18。
 3. 选择已注册且获授权的视觉路由，确认图片接收方后实测 Reader、人工确认和重绘。按 [T16 采集规程](TOKEN-BASELINE.md)采集十轮真实 Token 对照；受控 ngspice 先验显式直流源 `op`，不将请求准备或模拟回执当作求解结果。
 4. 更新证据后再判定 DoD。未完成前保留总体目标；自动续跑额度耗尽不等于验收完成。仅提交已验证增量，不推送。
