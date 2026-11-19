@@ -42,6 +42,20 @@
 
 `vp exec node --test tests/host/host.test.js tests/render/executor.test.js` 验证相同设置的源码预览与执行输入一致，执行须由内部 runner 和逐次授权共同放行，取消或停用时不派发。授权与回执源码摘要一致。模型工具不提供执行动作；默认安装仍拒绝执行。测试使用模拟产物，不证明真实 DSH 授权界面、隔离、SVG 或连通性回读。
 
+## T01/T18 固定源码回执
+
+在仓库根目录执行 `vp exec node scripts/export-rlc-sources.mjs`，将 RLC 夹具按 Default 预设导出为 `diagram.tex`、`diagram.py` 和 `receipt.json`。脚本只生成源码，回执标记 `source_execution: not-executed`，并记录固定输入和两个源码文件的字节数与 SHA-256。
+
+2026-11-19 实跑后用 `Get-FileHash -Algorithm SHA256` 重算落盘文件，结果与回执一致：
+
+| 文件                                                      | 字节数 | SHA-256                                                            |
+| --------------------------------------------------------- | -----: | ------------------------------------------------------------------ |
+| [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) |   1238 | `6426fc6e5867f8105c97a227c18fbbb6094de71f3b009406078df1a9696f6a08` |
+| `diagram.tex`                                             |    728 | `5e52dd375a7f8a93da3c94c120b9594e081579755cb384d25806582387144c3e` |
+| `diagram.py`                                              |   1224 | `577adae96dfdca92644b6e4d759314f303641023ea0e8cab289d02abf5a417dc` |
+
+这些摘要用于追踪待执行源码，不证明渲染、图形或连通性。T01/T18 状态不变。
+
 ## T01/T18 端子分组比较
 
 `vp exec node --test tests/core/connectivity-readback.test.js` 使用独立录入的 RLC 端子分组，验证改名与重排不影响比较；断线、短接、端子交换、缺失或多余端子及参考地变化均不匹配。比较器不解析 SVG，不能从输入 IR 或源码标签推得真实几何连通性。T01/T18 保持 `BLOCKED`，后续需独立提取两后端实际产物的端子分组及参考地。

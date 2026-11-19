@@ -27,7 +27,7 @@
 
 - P0-0：环境/SDK探测、delivery manifest复核、vp CI配置和基线提交已完成；真实目标Host smoke与远端CI仍待运行。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：346/346；`vp check` 无错误或告警；`vp run verify:client` 通过；IIFE 约 44.8 kB。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：355/355；`vp check` 无错误或告警；`vp run verify:client` 通过；IIFE 约 44.8 kB。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
@@ -39,6 +39,12 @@
 - Schemdraw 源码已指定无窗口 SVG 输出及固定相对文件名 `diagram.svg`；仅完成模板检查。Docker 客户端在 PATH，但本机 Linux engine 不可达，未启动或下载依赖。
 - T01/T18：端子分组比较器已用独立 RLC 夹具验证；下一步是用获授权的隔离 runner 渲染该夹具，从实际 SVG 独立提取端子分组和参考地，再用比较器比对。T01/T18 仍为 BLOCKED；T17 证据仅为本地 Host 模拟。总体 DoD 未达到，第 40 轮交接见 [交付交接](docs/DELIVERY-HANDOFF.md)。
 
+## 第 40 轮中期评估 type:progress
+
+- 基线 `771c5ea`：本地 346 项测试通过，包含 RLC 端子分组比较、Host 模拟读图与人工复核，以及受信执行边界。已有历史安装记录和内置 SVG 浏览器证据，但当前提交未做已安装 DSH 验收。
+- 验收表有 6 项 `PASS`（均按表中证据范围）、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`。真实后端回读、视觉闭环与十轮 Token 对照是优先证据缺口；运放、共享供电、开集/开漏与 ADC 场景仍缺实现。P1/P2 范围不变。
+- 目标已恢复，累计第 50 轮为下一检查点。优先取得当前 bundle 的安装、命令和面板证据，并完成至少一条获授权的 RLC 渲染与独立回读；随后补齐第二后端及其余验收。Docker daemon 复查仍不可达，未启动服务。已生成并核对固定 RLC 夹具的两份源码及摘要回执；下一步仍需取得隔离 runner 的执行授权。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。
@@ -49,4 +55,4 @@
 ## 已知工具限制 type:dead-end
 
 当前会话未暴露 memory_* 工具，不能更新记忆插件白板、日志或技能库。本文件与后续交接文档是仓库记录，不冒充插件记忆。
-任务板列表接口要求 owner/unowned 不可同时出现，而工具 schema 将两字段一并提交，列表调用失败；逐项 get/claim/complete 可继续使用，任务记录保留。
+任务板曾因同时提交 `owner` 和 `unowned` 拒绝查询；当前分开筛选已验证可用。

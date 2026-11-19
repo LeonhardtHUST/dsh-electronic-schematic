@@ -15,6 +15,6 @@
 ## 继续顺序（type:progress）
 
 1. 用 `vp run test`、`vp run check` 和 `vp run verify:client` 确认基线；在用户授权的目标环境验证当前 bundle 的安装、命令、面板及卸载，不直接修改 DSH profile。
-2. 配置获授权的隔离 runner，先用 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 跑单后端，再跑同 IR 的第二后端；保存源文件、实际产物、工具版本与双摘要。从产物独立提取端子组与参考地，用 [比较器](../src/core/connectivity-readback.js) 检查后才更新 T01/T18。
+2. 用 `vp exec node scripts/export-rlc-sources.mjs` 从 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 准备两种源码和摘要回执。配置获授权的隔离 runner 后，先跑单后端，再跑第二后端；保存实际产物、工具版本与双摘要。从产物独立提取端子组与参考地，用 [比较器](../src/core/connectivity-readback.js) 检查后才更新 T01/T18。
 3. 选择已注册且获授权的视觉路由，确认图片接收方后实测 Reader、人工确认和重绘。另采集 T16 十轮真实 Token 对照；受控 ngspice 先验显式直流源 `op`，不将请求准备或模拟回执当作求解结果。
 4. 更新证据后再判定 DoD。未完成前保留总体目标；自动续跑额度耗尽不等于验收完成。仅提交已验证增量，不推送。
