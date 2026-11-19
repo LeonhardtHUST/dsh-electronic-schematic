@@ -82,6 +82,12 @@ Get-FileHash -LiteralPath $pkg -Algorithm SHA256
 
 抽查的七个运行时文件与源码或本地构建字节一致，包括 Host 入口、patch、Client、渲染入口、NAND、回读证据与供电策略。`quad-nand.js` 的 SHA-256 为 `9d49a9178fb629545cd5349302bc2339df62f9c44ecba11e1d8737eaac75275b`。归档 manifest 除打包工具移除 `scripts.prepare` 外，与源码解析后的字段一致。归档保留了 manifest 明确纳入的规范树，其中含五个参考 Python 测试；仓库顶层开发测试与夹具、Git 元数据、依赖目录及 Python 缓存未打入。独立复核中，93 个文件与 `ff20a38` 的 Git blob 字节一致；`LICENSE` 仅有工作区换行差异，其余两项为本地生成的 Client 和打包重序列化的 manifest。归档未安装，未修改当前 DSH 配置。
 
+## 包含 LM393P 与上拉注记的候选归档
+
+从干净的 `7d88b1636f4d6a022a2ca850d8d123125155d8b9` 执行 `vp run verify:client` 和 `vp pm pack --pack-destination $dir`。归档 `dsh-electronic-schematic-0.1.0.tgz` 有 98 个普通文件，共 187,376 字节，SHA-256 为 `6fa5b5cdccc21d081d293136430dd0b1df4566db73b6148839a3f9f2af193884`。
+
+主代理对照本地字节核验了 8 个文件：Host 入口、patch、生成的 Client、渲染入口、LM393P、上拉省略、NAND 预览和回读证据模块。归档无重复条目、越界路径、依赖目录、Git 元数据或 Python 缓存；与第 51 轮相同，包内仍有明确纳入的参考规范树。独立复核检查了全部 98 个条目的结构、17 个关键文件与固定提交的字节一致性，以及归档 Client 与本地构建的字节一致性；未逐项比对其他文件。此包尚未安装，也未从归档执行代码。
+
 ## 渲染环境复查
 
 2026-11-19（第 51 轮复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
