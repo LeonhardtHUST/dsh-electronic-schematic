@@ -519,6 +519,59 @@ test('reader rejects invalid model IR instead of accepting a failed validation r
   }
 });
 
+test('Reader rejects human-review fields rather than treating them as observations', async () => {
+  const cases = [
+    ['revision_state', (ir) => (ir.revision_state = {})],
+    ['user_confirmation', (ir) => (ir.observations.crossings[0].user_confirmation = null)],
+    ['resolution_status', (ir) => (ir.uncertainties[0].resolution_status = null)],
+  ];
+  for (const [field, setField] of cases) {
+    const ir = clone(AMBIGUOUS);
+    setField(ir);
+    const { ctx } = makeContext({
+      spawnResult: {
+        stopReason: 'completed',
+        output: [{ type: 'text', text: JSON.stringify(ir) }],
+      },
+    });
+    const result = await apply(ctx, {}).operate(
+      { action: 'reader' },
+      { agent: makeAgent(), attachments: [IMAGE] },
+    );
+    assert.equal(result.ok, false, field);
+    assert.equal(result.error.code, 'READER_INVALID_IR', field);
+    assert.match(result.error.message, /human review or revision fields/);
+    assert.equal(result.data, undefined);
+  }
+});
+
+test('Reader preserves original crossing observations and only returns draft or provisional status', async () => {
+  for (const claimed of ['draft', 'provisional', 'born-digital', 'author-confirmed']) {
+    const ir = clone(AMBIGUOUS);
+    ir.read_status = claimed;
+    const { ctx } = makeContext({
+      spawnResult: {
+        stopReason: 'completed',
+        output: [{ type: 'text', text: JSON.stringify(ir) }],
+      },
+    });
+    const result = await apply(ctx, {}).operate(
+      { action: 'reader' },
+      { agent: makeAgent(), attachments: [IMAGE] },
+    );
+    assert.equal(result.ok, true, result.error?.message);
+    const output = result.data.ir;
+    assert.equal(output.read_status, claimed === 'draft' ? 'draft' : 'provisional');
+    assert.equal(
+      output.provenance.reader.downgraded_from,
+      output.read_status === claimed ? undefined : claimed,
+    );
+    assert.deepEqual(output.observations, ir.observations);
+    assert.deepEqual(output.uncertainties, ir.uncertainties);
+    assert.deepEqual(result.data.validation.topology.ambiguous_crossings, ['x1']);
+  }
+});
+
 test('strict rendering returns a localized stable error and component locations', async () => {
   const { ctx } = makeContext();
   const operations = apply(ctx, {});

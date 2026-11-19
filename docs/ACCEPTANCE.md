@@ -105,6 +105,10 @@ agent-browser --session $session close
 
 `vp exec node --test tests/host/host.test.js tests/client/helpers.test.js`：用模拟 Reader 和命令执行器验证从临时 IR 预览、人工确认到重绘。模型工具不提供 `confirm_crossing`；命令按当前 IR 检查修订摘要，保留交点原始观测，单次确认不提升整图状态，不能解锁机械源码或网表。修订摘要用于发现编辑冲突，不是身份签名。工作台请求构造有单测，未在真实 DSH 页面点击确认，未调用真实视觉模型。
 
+## P0-3 Reader 输出与人工证据
+
+`vp exec node --test tests/host/host.test.js tests/host/reader-admission.test.js`：Reader 在校验拓扑前拒绝模型输出中的 `revision_state`、交点 `user_confirmation` 或不确定项 `resolution_status`，返回 `READER_INVALID_IR`，不输出部分 IR。正常读图结果保留交点观测与不确定性，状态只能为 `draft` 或 `provisional`。本地模拟只验证 Reader 的输出边界，不验证通用 IR 的证据真实性；未用真实图片验证 T14，状态仍为 `BLOCKED`。
+
 ## 待补证据
 
 - Windows/Linux CI目前仅有配置，未推送/远端执行。不能替代安装E2E。

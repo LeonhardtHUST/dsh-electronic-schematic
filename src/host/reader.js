@@ -135,16 +135,27 @@ export async function collectImages(ctx, attachments, options, maxImages, signal
 }
 
 function downgradeStatus(ir) {
-  const claimed = typeof ir.read_status === 'string' ? ir.read_status : 'provisional';
-  if (claimed === 'verified' || claimed === 'author-confirmed') {
-    ir.read_status = 'provisional';
-    return { claimed, downgraded: true };
+  const claimed = ir.read_status;
+  if (typeof claimed !== 'string' || claimed === 'draft' || claimed === 'provisional')
+    return { claimed, downgraded: false };
+  ir.read_status = 'provisional';
+  return { claimed, downgraded: true };
+}
+
+/** Reader observations are never a record of the user's review. */
+function rejectReviewFields(ir) {
+  const hasField = (items, field) =>
+    Array.isArray(items) && items.some((item) => isRecord(item) && Object.hasOwn(item, field));
+  if (
+    Object.hasOwn(ir, 'revision_state') ||
+    hasField(ir.observations?.crossings, 'user_confirmation') ||
+    hasField(ir.uncertainties, 'resolution_status')
+  ) {
+    throw new ProtocolError(
+      'READER_INVALID_IR',
+      'Reader output cannot include human review or revision fields',
+    );
   }
-  if (claimed !== 'draft' && claimed !== 'provisional') {
-    ir.read_status = 'provisional';
-    return { claimed, downgraded: true };
-  }
-  return { claimed, downgraded: false };
 }
 
 /** Authorize one resolved route against the parent route and Session policy. */
@@ -210,7 +221,8 @@ export async function runReader(ctx, request, env) {
       type: 'text',
       text:
         'Return one schematic-ir/1.0 JSON object only. Set read_status to "provisional" or "draft". ' +
-        'Preserve every unresolved crossing and uncertainty. Do not claim verification, certification, or simulation.',
+        'Preserve every unresolved crossing and uncertainty. Do not claim verification, certification, or simulation. ' +
+        'Do not include revision_state, user_confirmation, or resolution_status; those belong to human review.',
     },
   ];
   const presetId =
@@ -251,6 +263,7 @@ export async function runReader(ctx, request, env) {
   }
 
   const ir = parsed;
+  rejectReviewFields(ir);
   const status = downgradeStatus(ir);
   let validation;
   try {
