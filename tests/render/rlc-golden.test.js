@@ -245,7 +245,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
     .filter((line) => line.startsWith('\\draw['))
     .map((line) => {
       const match =
-        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\] \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
+        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\]( node\[pos=0\.25,above,font=\\small\]\{\$\+\$\} node\[pos=0\.75,above,font=\\small\]\{\$-\$\})? \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
           line,
         );
       assert.ok(match, `unexpected TeX draw line: ${line}`);
@@ -255,7 +255,8 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         left: match[3],
         primitive: match[4],
         caption: match[5],
-        right: match[6],
+        polarity: Boolean(match[6]),
+        right: match[7],
       };
     });
   assert.equal(texRows.length, COMPONENTS.length);
@@ -265,12 +266,14 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         left: texRows[index].left,
         primitive: texRows[index].primitive,
         caption: texRows[index].caption,
+        polarity: texRows[index].polarity,
         right: texRows[index].right,
       },
       {
         left: expected.pin1,
         primitive: TEX_PRIMITIVES[expected.id],
         caption: `${expected.id}: ${expected.label.replaceAll('Ω', '\\ensuremath{\\Omega}')}`,
+        polarity: expected.id === 'V1',
         right: expected.pin2,
       },
       `TeX row ${index} for ${expected.id}`,

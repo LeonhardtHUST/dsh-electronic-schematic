@@ -325,8 +325,14 @@ function texSource(rows, referenceLegend) {
     const style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
     const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
     const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+    // CircuitiTikZ's IEC voltage source is a plain circle; annotate the
+    // positive/negative terminals explicitly so the polarity is auditable.
+    const polarity =
+      row.kind === 'V'
+        ? ' node[pos=0.25,above,font=\\small]{$+$} node[pos=0.75,above,font=\\small]{$-$}'
+        : '';
     lines.push(
-      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}},*-*] (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
+      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}},*-*]${polarity} (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
     );
   }
   if (referenceLegend)
