@@ -12,7 +12,7 @@
 - 基线已提交：`a601fcc feat: 落地原理图插件首版与验证工具链`；后续检查点见本地 Git 历史，未推送。
 - `src/core/`、Host、Client、有限 renderer、IR 生命周期、strict glyph gate、环境探测、CI、ERC、受控仿真请求、功能矩阵和T01–T18验收表已落地。
 - 本地回归见下方任务进度；delivery manifest 源文件 46 项校验通过（排除 12 项 pycache）；Python 原型发现 52 项、50 项通过、2 项因缺少 jsonschema 出错。
-- 环境：DSH 0.2.2-rc.3、Node 26.13.1、vp 1.6.0；Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice缺失。真实后端执行、视觉模型闭环、GUI DOM和Linux远端CI仍未验收。
+- 环境：首版核实于 Windows，接口依据 DSH 0.2.2-rc.3；2026-11-25 在 Linux/WSL2 复验，当前安装 DSH 0.2.2-rc.5、Node 26.13.1、vp 1.6.0；Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice 缺失。真实后端执行、视觉模型闭环、GUI DOM 和远端 CI 仍未验收。
 - Strict preset在无逐图元核验材料时返回SYMBOL_UNVERIFIED；不宣称标准认证。Reader/validate/render/netlist共用IR生命周期和不确定性门禁。
 
 ## 架构与边界 type:goal
@@ -27,7 +27,7 @@
 
 - P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。Plugin Manager 当前列出已启用的 active Fiber，但未确认它加载的是本次构建；当前包的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：851/851；`vp check` 无错误或告警；`vp run verify:client` 通过；Client 包含手动执行回执下载，尚未装载验证。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：884/884（第 80 轮 851 项基线 + 安装脚本 33 项）；`vp check` 无错误或告警；`vp run verify:client` 通过；Client 包含手动执行回执下载，尚未装载验证。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
@@ -68,6 +68,59 @@
 
 - [检查点记录](docs/CHECKPOINT-80.md)固定本地 851/851、Client 构建、规范校验及第 72 轮候选包身份。第 77 轮已核对归档全部 103 个文件，尚未在锁定 DSH 安装。真实后端、图像闭环和十轮 Token 仍缺实测。
 - 验收计数不变：6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`。自动续跑达到 80 轮上限，总体目标未完成；下一步按[交付交接](docs/DELIVERY-HANDOFF.md)先取得测试 profile 的宿主验收授权。
+
+## 第 81 轮恢复检查点 type:progress
+
+- 第 80 轮检查点后自动续跑额度耗尽而中断。本轮从 `3bd8338`（docs-only 提交）与运行时源码 `4c829ff` 恢复，恢复时工作树干净；`spec/` 两目录与 `771c5ea` 无差异。
+- 原依赖目录建于 Windows，含 Windows 原生绑定，在 Linux/WSL2 下无法运行测试；执行 `vp install --frozen-lockfile` 重装后恢复。复验：`vp run test` 884/884（第 80 轮 851 项基线 + 安装脚本 33 项，0 失败 0 跳过）、`vp run verify:client` 通过（`dist/client.js` 45,600 字节，SHA-256 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81edd6f46d75226a4af26b3d085`）、`vp run check` 129 个文件格式合格且 98 个文件无 lint 告警、delivery manifest 46 项 PASS（排除 12 个生成缓存）。
+- 新增 `scripts/install-plugin.mjs`（829 行）与 `scripts/install-plugin.test.mjs`（869 行，33 项测试）；`package.json` 增加 `install:plugin`，`.gitignore` 忽略 `.dsh-install/`。脚本经官方 `dsh plugin add` 完成构建、打包、安装与组合校验，内容哈希命名的归档使既有安装可被替换；`--profile` 必须显式指定，不从 `$DSH_PROFILE` 推断。
+- 隔离 `DSH_HOME=/tmp/dsh-install-e2e.VTQqSJ/home`（profile `e2e`）实测：空 profile 为 `action=installed`、5/5 校验；覆盖安装为 `action=replaced`，换 `--from` 源后 spec 更新且 bundles 不重复；`--dry-run` 前后 profile 与归档哈希不变（安装与覆盖由执行者回执，本轮复核了清单、bundles、dump-config、Client 摘要与 dry-run）。归档 214,513 字节，SHA-256 `17e2e49a6c66a32c607929e0e9b319a98aeb4b978fede0685ea24f4a13745116`；该归档在随后的文档修改前生成，摘要会随工作树变化，宿主验收应以脚本现场产出的摘要为准。
+- 版本漂移：实际安装为 `@deepseek-ai/dsh 0.2.2-rc.5`（`dsh --version` 与 `probe-environment`），文档此前的 rc.3 是历史核实依据。安装目录升级说明的 rc.3/rc.4 条目只涉及 DeepSeek 拒答错误码与搜索默认值，未见插件 Host/Client API 变更；这不等于 rc.5 已验收，装载、命令、面板与卸载仍未实测。
+- 第 72 轮候选归档摘要 `5ed29f48…` 在本机已不可取得，不再作为当前候选包；需要时由 `install-plugin` 重新打包，摘要以实际产物和脚本输出为准。脚本 E2E 未安装到 `/root/.dsh/profiles/web`；复核期间一次误装已用官方命令回滚并核对清单哈希，见[第 81 轮检查点](docs/CHECKPOINT-81.md)。
+- 验收计数不变：6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`；总体 DoD 未达到，保留总体目标不结项。下一阶段顺序：宿主安装验收 → 真实绘图后端 → Reader 真图 → 生命周期/Token → ngspice → 符号核验与 P2。详见[第 81 轮检查点](docs/CHECKPOINT-81.md)。
+
+## 恢复后的任务分解 type:progress
+
+以下是长期 goal 在仓库内的执行映射：每项按依赖的授权与环境拆分，勾选只表示该项本身完成，不改变 [T01–T18](docs/ACCEPTANCE.md) 的验收状态，也不新增 `PASS`。
+
+### 交付与环境
+
+- [ ] 在获授权的专用测试 profile 用 `vp run install:plugin -- --profile <名>` 安装当前构建并重启，核对加载身份与包目录摘要（依赖：用户授权安装与重启；对应 T01、T18 的宿主前置证据，不改变其 `BLOCKED`）
+- [ ] 在专用会话验证 `/schematic {"action":"status"}`、`examples` 命令与工作台面板，保留脱敏输出（依赖：已连接且获授权的 DSH 页面；对应 T01、T18 宿主证据）
+- [ ] 按[宿主验收规程](docs/HOST-ACCEPTANCE.md)卸载并恢复，记录 bundle、Fiber、命令与工具清理结果（依赖：授权移除与重启；无直接 T 编号，属 P0-4 卸载/升级项）
+- [ ] 在 Linux 远端 CI 触发同一套安装、测试与 Client 校验并留档（依赖：推送或触发授权；无直接 T 编号）
+
+### 真实绘图后端
+
+- [ ] 在隔离环境安装 Schemdraw 或 TeX Live + dvisvgm，记录实际版本（依赖：授权安装依赖；对应 T01、T02、T18）
+- [ ] 注入受信 runner 并取得逐次授权，执行 RLC 单后端，保存源码、产物、工具版本与执行回执（依赖：隔离 runner 与授权执行；对应 T01、T18）
+- [ ] 从实际 SVG 独立回读端子组与参考地，用联合核对命令比对回执与落盘字节（对应 T01、T18）
+- [ ] 对第二后端重复执行与独立回读（依赖：第二套工具链；对应 T02、T18）
+- [ ] 运放、逻辑门、LM393P、ADS8681W、74HC00 的机械后端与浏览器视觉验收（依赖：真实后端与已连接浏览器；对应 T02、T03、T08、T09、T10）
+
+### Reader 真图
+
+- [ ] 固定许可样本、独立标注与已注册 vision 路由，记录实际接收提供商（依赖：授权发送图片与路由选择；对应 T03、T07、T11、T12、T14）
+- [ ] 完成真实图片 → Reader → 人工确认 → Default 重绘闭环，保留源观察与不确定性（依赖：已注册模型、原生子代理与已连接页面；对应 T03、T07）
+- [ ] 实测非电路图片与无 image 能力路由的 fail-closed 行为（对应 T11、T12）
+- [ ] 实测恶意图内文字的提示注入，核对工具权限与系统指令未被改写（对应 T14）
+
+### 生命周期与 Token
+
+- [ ] 在真实宿主观察 auto/explicit/always/off 下工具与提示词的可见性（依赖：已安装候选包与授权会话；对应 T16）
+- [ ] 按[采集规程](docs/TOKEN-BASELINE.md)采集 idle/auto/always 各十轮真实请求并离线汇总（依赖：宿主请求级指标或经批准的观测能力；对应 T16）
+- [ ] 实测原生角色预设、预算与重试统计（依赖：角色与 Spawn 授权；无直接 T 编号，属 P1-3）
+
+### 仿真
+
+- [ ] 安装 ngspice 并记录版本（依赖：授权安装依赖；对应 T15）
+- [ ] 受控 `op` 执行并保存输入、原始输出与回执，核对金标准数值（依赖：隔离执行与逐次授权；对应 T15）
+- [ ] 评估 `tran`/`ac` 从请求准备到执行的门禁与证据要求（对应 T15）
+
+### 符号与 P2
+
+- [ ] 补齐逐图元标准核验元数据与授权审计，严格预设只放行已核验图元（对应 T03；不改变 T13 的限定 `PASS` 范围）
+- [ ] 推进多页解析、复杂模型、指定版本 EDA 回读、端到端性能与扩展图元（依赖：[P2 独立计划](docs/P2-ACCEPTANCE.md)与相应环境；无直接 T 编号）
 
 ## 验收 type:goal
 

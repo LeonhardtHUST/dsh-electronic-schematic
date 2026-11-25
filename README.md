@@ -17,9 +17,16 @@ vp check
 
 ## 安装到 DSH
 
-先完成依赖安装与构建，再在 DSH 的“插件”页面添加本地项目目录。目录中的 [bundle patch](cordis.patch.yml) 注册 Host 插件，Client 构建产物由 DSH 模块加载器加载。
+先在仓库执行 `vp install`，随后任选一种方式：
 
-接口依据 DSH `0.2.2-rc.3` 安装版核实。不要手工编辑 profile 配置，也不需要另起 Vite Web 服务器。安装和实际生效是两个状态；Plugin Manager 要求重启时，重启后再验证。
+- **插件页面**：在 DSH 的“插件”页面添加本地项目目录。目录中的 [bundle patch](cordis.patch.yml) 注册 Host 插件，Client 构建产物由 DSH 模块加载器加载。
+- **一键脚本**：运行 `vp run install:plugin -- --profile <名>`（等价于 `vp exec node scripts/install-plugin.mjs --profile <名>`）。脚本依次执行 `vp run verify:client`（构建并校验 Client）、`vp pm pack`（归档写入 `.dsh-install/`）、`dsh plugin --profile <名> add <tgz>`，然后读取 profile 清单与 `dsh --profile <名> --dump-config`，并比对已安装 `dist/client.js` 与本地构建的 SHA-256。目标 profile 已有同名安装时自动替换（`action=replaced`），不要求先卸载。
+
+`--profile` 必须显式指定；脚本不会从 `$DSH_PROFILE` 推断目标，以免在 DSH 工具环境中误装到当前生产 profile。常用选项：`--dsh-home`、`--dsh`、`--from <tgz>`（安装现有归档，跳过构建与打包，因此不比对 Client 摘要）、`--skip-build`、`--artifacts`、`--dry-run`（只打印计划与 profile 状态，不构建、不打包、不写 profile）、`--json`、`--no-verify`。归档以内容哈希命名；普通失败退出码为 `1`，用法错误为 `2`。脚本只调用官方 `dsh plugin` 与 `--dump-config`，不手工编辑 profile 配置。profile 的依赖规格会记录归档的 `file:` 路径，因此移动仓库或清理 `.dsh-install/` 后需重新运行脚本；需要固定位置时用 `--artifacts` 指定。
+
+隔离或机器验证时请同时显式传 `--dsh-home <mktemp 目录>`：`--dsh-home` 缺省为 `$DSH_HOME` 或 `~/.dsh`，在 DSH 工具环境中就是真实 profile 根。经 `vp run` 调用时 stdout 会先出现 vp banner；需要严格单行 JSON 时用 `vp exec node scripts/install-plugin.mjs ... --json`，或只解析最后一行。安装成功但后续校验失败时脚本不会自动回滚，请用 `dsh plugin --profile <名> remove dsh-electronic-schematic` 移除并保留失败输出，再用 `--dry-run` 或 `--from` 复核。
+
+安装成功不等于已加载：运行中的实例需重启或刷新后才载入新的 JS 模块。当前安装版 DSH 为 `0.2.2-rc.5`；宿主装载、命令、面板与卸载验收尚未完成，规程见[宿主验收](docs/HOST-ACCEPTANCE.md)。接口依据是历史安装版 `0.2.2-rc.3` 的核实结果，`0.2.2-rc.5` 的插件接口尚未逐项复验。不要手工编辑 profile 配置，也不需要另起 Vite Web 服务器。
 
 ## 工作方式
 

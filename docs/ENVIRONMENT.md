@@ -1,8 +1,8 @@
 # 环境与复现记录
 
-测量日期：2026-11-18，Windows 本地。主机属于 DSH Desktop；没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
+首版测量：2026-11-18，Windows 本地；当前环境为 2026-11-25 的 Linux/WSL2，见[第 81 轮环境复验](#第-81-轮linuxwsl2-环境复验)。下文 2026-11-18 的表格与 PowerShell 命令保留为历史记录，不再代表当前环境。测量期间没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
 
-## 当前机器
+## 首版机器（2026-11-18，Windows）
 
 | 能力                       | 实测                        | 证据/边界                                                       |
 | -------------------------- | --------------------------- | --------------------------------------------------------------- |
@@ -19,9 +19,9 @@
 | 模型目录/vision route      | 本轮未实测                  | 不读取凭据、不将图片发往未知路由                                |
 | 受信绘图 runner            | 未注入/未实测               | 执行器不启动进程；默认 `render_execute` 拒绝为 `SANDBOX_DENIED` |
 | 真实 DSH 页面              | 本轮未验收                  | 运行 URL 会改变，使用当前会话提示；历史认证失败不当作新页面证据 |
-| Linux                      | 未运行                      | CI 已配置但尚未推送/触发，不能宣称兼容性验收通过                |
+| Linux                      | 首版未运行                  | 2026-11-25 已在 Linux/WSL2 复验，见下节；远端 CI 仍未触发       |
 
-## 复现命令
+## 复现命令（2026-11-18，Windows）
 
 ```powershell
 vp --version
@@ -36,7 +36,7 @@ vp run verify:client
 
 探测只执行固定版本/模块查询，单次上限 8 秒、64 KiB 捕获、报告输出截断 4 KiB，不安装依赖，不执行来自 IR 的脚本。环境可用性不是外部代码沙箱；此脚本不得用于运行用户提供的 Python/LaTeX。
 
-## 原型测试
+## 原型测试（2026-11-18，Windows）
 
 在 delivery 的原型目录执行：
 
@@ -131,9 +131,65 @@ Client 为 45,600 字节，SHA-256 为 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81e
 
 独立复核使用内存 tar 解析与 `git cat-file --batch`，直接比对 102 个 Git blob 和一份构建产物，分类与上表一致。未发现其他内容差异。核对只针对这一份归档，未复验重新打包、依赖安装或 DSH 加载；没有解包写盘或运行包内代码。
 
-## 渲染环境复查
+## 渲染环境复查（2026-11-19，Windows）
 
 2026-11-19（第 51 轮及第 60 轮只读复查）：`docker.exe` 在 PATH，但 `docker version --format '{{.Server.Version}}'` 仍无法连接 Docker Desktop 的 Linux engine 命名管道。`pdflatex`、`dvisvgm` 和 `ngspice` 不在当前 PATH。未启动 Docker、未拉取镜像或安装依赖；没有真实后端执行证据。
+
+## 第 81 轮：Linux/WSL2 环境复验
+
+2026-11-25 在 Linux/WSL2 复验当前工作树，仓库位于 `/mnt/d`。此前 2026-11-18 的 Windows 测量与 PowerShell 命令是历史记录，不再代表当前环境。
+
+| 能力                       | 实测                                         | 证据/边界                                      |
+| -------------------------- | -------------------------------------------- | ---------------------------------------------- |
+| OS                         | linux x64，6.18.58.1-microsoft-standard-WSL2 | `probe-environment` 与 `os.release()`          |
+| DSH                        | @deepseek-ai/dsh 0.2.2-rc.5                  | `dsh --version` 与 `probe-environment`         |
+| Node                       | v26.13.1                                     | `node --version`                               |
+| vp / vite-plus             | 1.6.0 / 1.6.0                                | 仓库锁文件；`vp exec` 内解析到的本地版本       |
+| Python                     | 3.14.7                                       | `probe-environment`；PyYAML 6.0.3              |
+| schemdraw / jsonschema     | BLOCKED，未安装                              | `find_spec` 返回缺失                           |
+| latex / pdflatex / dvisvgm | BLOCKED                                      | PATH 执行 ENOENT                               |
+| ngspice                    | BLOCKED                                      | PATH 执行 ENOENT                               |
+| 模型目录/vision route      | 本轮未实测                                   | 未发送图片，未读取凭据                         |
+| 受信绘图 runner            | 未注入                                       | `render_execute` 仍默认拒绝为 `SANDBOX_DENIED` |
+| 真实 DSH 页面              | 本轮未验收                                   | 未安装到当前 profile，未重启实例               |
+| 远端 CI                    | 未触发                                       | 未推送；本地复验不能替代远端执行               |
+
+依赖重装：原 `node_modules` 在 Windows 上安装，只含 Windows 原生绑定，在 Linux 下无法运行测试；执行 `vp install --frozen-lockfile` 后恢复。锁文件与 `spec/` 均未改动。
+
+版本说明：仓库外直接执行 `vp --version` 为全局 CLI `1.8.0`；`probe-environment` 在 `vp exec` 环境内解析到仓库 `node_modules/.bin/vp`，即项目锁定的 `1.6.0`。本页表格记录项目本地版本，CI 与 `package.json` 也固定为 `1.6.0`。
+
+### 复验命令与结果
+
+```sh
+vp install --frozen-lockfile
+vp run test
+vp run verify:client
+vp run check
+vp exec node scripts/probe-environment.mjs
+vp exec node scripts/probe-environment.mjs --manifest spec/delivery-v1.0
+```
+
+- `vp run test`：884/884 通过，0 失败 0 跳过（第 80 轮基线 851 项 + 安装脚本 33 项）。
+- `vp run verify:client`：通过，`dist/client.js` 45,600 字节，SHA-256 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81edd6f46d75226a4af26b3d085`。
+- `vp run check`：128 个文件格式合格，98 个文件无 lint 错误或告警（文档编辑前基线；新增第 81 轮检查点文档后为 129 个文件）。
+- 交付清单：`--manifest spec/delivery-v1.0` 核对 46 个源文件通过，排除 12 个生成缓存。
+- `probe-environment`：上表版本与缺失项即本次输出；探测脚本行为与限制同前文。
+
+### 隔离 DSH_HOME 的安装实测
+
+在 `mktemp -d` 创建的隔离 `DSH_HOME=/tmp/dsh-install-e2e.VTQqSJ/home`、profile `e2e` 中验证一键安装脚本，脚本 E2E 未接触 `/root/.dsh/profiles/web` 或运行中的实例；复核期间一次误装已回滚并核对清单哈希（见[第 81 轮检查点](CHECKPOINT-81.md)）。（安装与覆盖步骤见执行者回执；清单、bundles、`--dump-config`、Client 摘要与 `--dry-run` 于本轮复核。）
+
+- 空 profile：`action=installed`，`verified=true`，5/5 组合校验（profile 清单、依赖、bundles、`--dump-config`、Client 摘要）。
+- 覆盖安装：`action=replaced`；换 `--from` 源后 profile 依赖规格更新为新的 `file:` 归档，`dsh.profile.bundles` 不重复。
+- `--dry-run`：只输出计划，`DSH_HOME` 与归档哈希前后不变。
+- 本次归档：`.dsh-install/dsh-electronic-schematic-0.1.0-17e2e49a6c66.tgz`，214,513 字节，SHA-256 `17e2e49a6c66a32c607929e0e9b319a98aeb4b978fede0685ea24f4a13745116`。该归档在随后的文档修改前生成，摘要随工作树变化；宿主验收应以脚本现场产出的摘要为准。
+- 复核时另行确认：隔离 profile 的 `dependencies` 为该归档的 `file:` 规格，`dsh.profile.bundles` 含 `@deepseek-ai/dsh-base` 与 `dsh-electronic-schematic`，`dsh --profile e2e --dump-config` 输出含 `- id: dsh-electronic-schematic`，已安装 `dist/client.js` 与本地构建摘要一致。
+
+已知边界：Windows 的 `ComSpec` 命令解析已实现并有单元测试，但未在 Windows 实机运行该脚本；`--from` 只要求安装后 `dist/client.js` 存在，不比对本地哈希；`--no-verify` 跳过校验；运行中的实例需重启或刷新；重复运行可能在 `.dsh-install/` 同时保留 canonical `dsh-electronic-schematic-0.1.0.tgz` 与内容哈希名文件。`--dsh-home` 缺省为 `$DSH_HOME` 或 `~/.dsh`，隔离复验必须显式指定；经 `vp run` 调用时 stdout 含 vp banner，严格单行 JSON 用 `vp exec node scripts/install-plugin.mjs`；安装成功但校验失败不会自动回滚，用官方 `remove` 命令回退。组合校验只证明 profile 记录与 Client 字节，不证明命令、面板或卸载行为。
+
+### 与历史 rc.3 的版本差异
+
+文档此前的 `0.2.2-rc.3` 是历史接口核实依据；当前实际安装为 `0.2.2-rc.5`。安装目录升级说明中，rc.3 条目只涉及 DeepSeek 拒答错误码，rc.4 条目只涉及搜索默认值，未见插件 Host/Client API 变更；但没有 rc.5 下的装载、命令、面板或卸载实测，不能据此宣称兼容性验收通过。需要按[宿主验收规程](HOST-ACCEPTANCE.md)在 rc.5 上重新取证。
 
 ## 后续依赖与权限
 

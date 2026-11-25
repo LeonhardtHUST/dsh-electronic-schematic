@@ -10,7 +10,7 @@ IR 分为 observations、semantics 和 render_request。读图证据不受输出
 
 ## DSH 接入
 
-接入依据安装版 DSH `0.2.2-rc.3`，不是对未来接口的推测。当前工具面没有 Cordis Inspect，接口依据安装包内的文档和源码核实。
+接入依据为历史安装版 DSH `0.2.2-rc.3` 的核实结果，不是对未来接口的推测。当前安装为 `0.2.2-rc.5`，插件 Host/Client 接口尚未逐项复验；不按推测补充接口。当前工具面没有 Cordis Inspect，接口依据安装包内的文档和源码核实。
 
 - `ctx.commands.register` 注册 `/schematic`。Client 使用现成的 `ctx.remote.commands.execute(sessionId, line, attachments)`。
 - 外部 bundle 没有构建期 Typert Remote 生成链，不新增 Remote namespace。命令的 `text` 携带 JSON envelope。
