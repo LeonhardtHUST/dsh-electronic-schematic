@@ -1,0 +1,60 @@
+{
+  "schema_version": "schematic-label-observations/1.0",
+  "artifact_sha256": "bde92d1543ff671c56f7ec7ff915e1b3071b58fcbe1435d29f40630ce38b4db3",
+  "groups": [
+    {
+      "terminals": [["U1", "1"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "2"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["U1", "3"],
+        ["U1", "4"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "5"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["U1", "6"],
+        ["U1", "9"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "10"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["U1", "8"],
+        ["U1", "12"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "13"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "11"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "14"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "7"]],
+      "referenceGround": true
+    }
+  ],
+  "hidden_power": false
+}

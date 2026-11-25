@@ -6,7 +6,7 @@
 
 第 84 轮另在真实 DSH home 的专用 profile `schematic-acceptance` 完成安装（5/5、归档 417,916 B / `f39e7626…`）、页面工作台/boot entry 与官方卸载清理；未登录模型、未做命令/面板交互，Windows 未测。
 
-候选包没有固定摘要：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包；第 83 轮归档 SHA-256 `18b0debc…` 只对应干净 HEAD 构建的这一份产物，重新构建或打包会变化，用户 profile 安装前仍需现场复算。T01–T18 现为 **9 项限定 `PASS`、6 项 `BLOCKED`、3 项 `NOT_IMPLEMENTED`**，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)、[第 83 轮检查点](CHECKPOINT-83.md)与[第 84 轮检查点](CHECKPOINT-84.md)。
+候选包没有固定摘要：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包；第 83 轮归档 SHA-256 `18b0debc…` 只对应干净 HEAD 构建的这一份产物，重新构建或打包会变化，用户 profile 安装前仍需现场复算。T01–T18 现为 **12 项限定 `PASS`、6 项 `BLOCKED`、0 项 `NOT_IMPLEMENTED`**，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)、[第 83 轮检查点](CHECKPOINT-83.md)与[第 84 轮检查点](CHECKPOINT-84.md)。
 
 ## 验收目标（type:goal）
 

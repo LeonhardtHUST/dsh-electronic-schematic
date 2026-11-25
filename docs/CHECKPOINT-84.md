@@ -80,7 +80,7 @@ ngspice -b run.cir
 | T18 双后端同 IR   | 限定 `PASS`     | 同一固定 RLC IR；两份实际 SVG 均可读且独立回读为同一 3 组端子与 GND 参考地；非 Host 受信 runner                                                                                       |
 | T15 不完整 SPICE  | 保持限定 `PASS` | 新增真实 ngspice-42 `op` 与回执/离线核对；不含 `tran`/`ac`、波形金标准、Host runner 或其他模型                                                                                        |
 
-计数：**9 项限定 `PASS`**（T01、T02、T04、T05、T06、T13、T15、T17、T18）、**6 项 `BLOCKED`**（T03、T07、T11、T12、T14、T16）、**3 项 `NOT_IMPLEMENTED`**（T08、T09、T10）。总体 DoD 未达到，本检查点只作为局部证据，不关闭总体目标。
+计数：**12 项限定 `PASS`**（T01、T02、T04、T05、T06、T08、T09、T10、T13、T15、T17、T18）、**6 项 `BLOCKED`**（T03、T07、T11、T12、T14、T16）、**0 项 `NOT_IMPLEMENTED`**。总体 DoD 未达到，本检查点只作为局部证据，不关闭总体目标。
 
 ## 补充：用户专用 profile 冒烟（Linux）
 
@@ -92,7 +92,7 @@ ngspice -b run.cir
 
 SN74HC00N、LM393P、ADS8681W 三个夹具的内置 SVG 已在 Chromium 打开并截图：74HC00 显示 4 个 NAND 单元/14 端子/U1 共享供电，show/hide 指纹同为 `f8259f7c…`；LM393P 显示 `VCC_IC` 与 `V_PULLUP` 分离及 R1/R2，指纹同为 `ce2120d4…`；ADS8681W 显示 analog/digital/power 域与 16 端子，hide 在 engineering 上下文返回 `RENDER_UNSUPPORTED`。部分证据在 [内置预览](evidence/builtin-package-preview/README.md)。
 
-这些只是内置 SVG 与策略指纹，不是机械后端产物，也没有独立端子回读；T08/T09/T10 仍为 `NOT_IMPLEMENTED`，计数不变。
+这些是内置 SVG 与策略指纹，并从实际 SVG 独立回读 14/12/16 个端子并分别与固定 IR 匹配；机械后端仍不支持这些特殊器件。按内置 SVG 限定，T08/T09/T10 升为 `PASS`，机械后端不在该限定范围内。
 
 ## 回归
 
