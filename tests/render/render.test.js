@@ -45,7 +45,7 @@ test('TeX and Python output are source only and preserve labels safely', () => {
   assert.match(py.source, /R1/);
   assert.match(
     py.source,
-    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False\) as drawing:$/m,
+    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False, margin=1\) as drawing:$/m,
   );
   assert.match(py.source, /independent authorized runner/i);
   assert.match(py.source, /never runs Python or a renderer/);
@@ -63,7 +63,7 @@ test('Schemdraw template pins one fixed SVG Drawing header and stays source-only
     .split('\n')
     .filter((line) => line.startsWith('with schemdraw.Drawing('));
   assert.deepEqual(headerLines, [
-    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False) as drawing:",
+    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False, margin=1) as drawing:",
   ]);
   assert.match(
     py.source,

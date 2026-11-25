@@ -374,7 +374,7 @@ function pythonSource(rows, referenceLegend) {
     'import schemdraw',
     'import schemdraw.elements as elm',
     '',
-    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False) as drawing:",
+    "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False, margin=1) as drawing:",
   ];
   for (const [index, row] of rows.entries()) {
     const y = -index * pitch;
@@ -392,8 +392,11 @@ function pythonSource(rows, referenceLegend) {
     lines.push(
       `    drawing += elm.Dot().at((0, ${y})).label(${py(row.terminals['1'])}, loc='left')`,
     );
+    // Schemdraw draws SourceV with + at the far end; reverse it so the
+    // positive terminal is terminal 1 (left), matching the IR/SPICE order.
+    const polarity = row.kind === 'V' ? '.reverse()' : '';
     lines.push(
-      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4).label(${py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
+      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4)${polarity}.label(${py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
     );
     lines.push(`    drawing += elm.Dot().label(${py(row.terminals['2'])}, loc='right')`);
   }

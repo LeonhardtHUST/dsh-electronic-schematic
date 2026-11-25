@@ -287,7 +287,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
   assert.doesNotMatch(py.source, /subprocess|os\.system|\.save\(|\bdraw\(|\bexec\(/);
   assert.match(
     py.source,
-    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False\) as drawing:$/m,
+    /^with schemdraw\.Drawing\(canvas='svg', file='diagram\.svg', show=False, margin=1\) as drawing:$/m,
   );
   assert.match(py.source, /^# Execution requires an independent authorized runner/m);
 
@@ -307,7 +307,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         pyRows[index * 3],
       );
     const middle =
-      /^ {4}drawing \+= elm\.([A-Za-z]+)\(\)\.at\(\(0, -?[\d.]+\)\)\.right\(\)\.length\(4\)\.label\("([^"]*)"\)$/.exec(
+      /^ {4}drawing \+= elm\.([A-Za-z]+)\(\)\.at\(\(0, -?[\d.]+\)\)\.right\(\)\.length\(4\)(\.reverse\(\))?\.label\("([^"]*)"\)$/.exec(
         pyRows[index * 3 + 1],
       );
     const right = /^ {4}drawing \+= elm\.Dot\(\)\.label\("([^"]*)", loc='right'\)$/.exec(
@@ -320,12 +320,14 @@ test('both mechanical sources keep the golden terminal labels and are not execut
       {
         left: left[1],
         primitive: middle[1],
-        caption: middle[2],
+        reversed: middle[2] === '.reverse()',
+        caption: middle[3],
         right: right[1],
       },
       {
         left: expected.pin1,
         primitive: PY_PRIMITIVES[expected.id],
+        reversed: expected.id === 'V1',
         caption: `${expected.id}: ${expected.label}`,
         right: expected.pin2,
       },
