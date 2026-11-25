@@ -1,0 +1,40 @@
+{
+  "schema_version": "opamp-label-observations/1.0",
+  "backend": "schemdraw",
+  "artifact_sha256": "284ac886af19e856c319d28b805e4e7ecb5df7858f6a010b23093d46f9794630",
+  "opamp": {
+    "id": "U1",
+    "terminals": {
+      "IN_PLUS": "GND",
+      "IN_MINUS": "FB",
+      "OUT": "VOUT"
+    }
+  },
+  "groups": [
+    {
+      "terminals": [["U1", "IN_PLUS"]],
+      "referenceGround": true
+    },
+    {
+      "terminals": [
+        ["U1", "IN_MINUS"],
+        ["RIN", "2"],
+        ["RF", "2"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["U1", "OUT"],
+        ["RF", "1"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["RIN", "1"]],
+      "referenceGround": false
+    }
+  ],
+  "hidden_power": true,
+  "legend": "Reference ground (SPICE node 0): GND"
+}

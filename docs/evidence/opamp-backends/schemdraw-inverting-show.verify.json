@@ -1,0 +1,11 @@
+{
+  "schema_version": "opamp-readback-check/1.0",
+  "scope": "supplied-groups-only",
+  "backend": "schemdraw",
+  "artifact_sha256": "f364f132444b9be105c62839e143b00f2772acde70ca2b5b1d107f057c2d3972",
+  "matches": true,
+  "missingTerminals": [],
+  "extraTerminals": [],
+  "missingGroups": [],
+  "extraGroups": []
+}

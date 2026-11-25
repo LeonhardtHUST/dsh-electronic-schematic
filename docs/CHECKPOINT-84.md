@@ -49,7 +49,7 @@ ngspice -b run.cir
 
 同一隔离环境把 `opamp-inverting.ir.json` 与 `opamp-noninverting.ir.json` 接入 Schemdraw 与 CircuiTikZ，显隐供电各生成一次源码并实际执行；SVG 在 Chromium 打开。反相夹具 `IN−=FB`、`IN+=GND`，同相夹具 `IN+=VIN`、`IN−=FB`；OUT=VOUT，反馈电阻与电源/VEE/VCC 标签可见；show/hide 两态的拓扑指纹分别保持 `9505b7eb…` 与 `b9020a7c…`。Schemdraw 的 hide 图含 “Supply pins hidden” 注解，CircuiTikZ 的 hide 源码省略 `up`/`down` 引线。
 
-部分证据在 [运放双后端](evidence/opamp-backends/README.md)。尚未从 SVG 独立提取 9 个逻辑端子与 6 个网络，也未有交互式浏览器确认，所以 T02 仍为 `NOT_IMPLEMENTED`，本检查点不改变该项。
+运放证据已补齐：从实际 SVG 独立回读 9 个逻辑端子/6 个网络，两个夹具×两个后端共四个 show 产物均 `matches: true`；show/hide 拓扑指纹相同，hide 报告保留 `V_PLUS=VCC`/`V_MINUS=VEE`，hide SVG 不显示供电但保留注解。见 [运放双后端](evidence/opamp-backends/README.md)。据此 T02 升为限定 `PASS`。
 
 ## 双后端一致回读
 
@@ -73,13 +73,14 @@ ngspice -b run.cir
 
 ## T 状态变更
 
-| 项目             | 状态            | 限定范围                                                                                                                                      |
-| ---------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| T01 RLC 串并联   | 限定 `PASS`     | 固定 RLC 夹具；两种后端在隔离环境直接执行；实际 SVG 打开并核对极性/值/图例；从实际 SVG 独立回读端子分组。不含 Host runner、其他器件或标准认证 |
-| T18 双后端同 IR  | 限定 `PASS`     | 同一固定 RLC IR；两份实际 SVG 均可读且独立回读为同一 3 组端子与 GND 参考地；非 Host 受信 runner                                               |
-| T15 不完整 SPICE | 保持限定 `PASS` | 新增真实 ngspice-42 `op` 与回执/离线核对；不含 `tran`/`ac`、波形金标准、Host runner 或其他模型                                                |
+| 项目              | 状态            | 限定范围                                                                                                                                                                              |
+| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T01 RLC 串并联    | 限定 `PASS`     | 固定 RLC 夹具；两种后端在隔离环境直接执行；实际 SVG 打开并核对极性/值/图例；从实际 SVG 独立回读端子分组。不含 Host runner、其他器件或标准认证                                         |
+| T02 反相/同相运放 | 限定 `PASS`     | 两个固定运放夹具；两后端隔离直接执行；实际 SVG 打开并核对极性/反馈/供电显隐；独立回读 9 端子/6 网络；show/hide 拓扑指纹相同且 hide 保留供电映射。不含 Host runner、其他器件或标准认证 |
+| T18 双后端同 IR   | 限定 `PASS`     | 同一固定 RLC IR；两份实际 SVG 均可读且独立回读为同一 3 组端子与 GND 参考地；非 Host 受信 runner                                                                                       |
+| T15 不完整 SPICE  | 保持限定 `PASS` | 新增真实 ngspice-42 `op` 与回执/离线核对；不含 `tran`/`ac`、波形金标准、Host runner 或其他模型                                                                                        |
 
-计数：**8 项限定 `PASS`**（T01、T04、T05、T06、T13、T15、T17、T18）、**6 项 `BLOCKED`**（T03、T07、T11、T12、T14、T16）、**4 项 `NOT_IMPLEMENTED`**（T02、T08、T09、T10）。总体 DoD 未达到，本检查点只作为局部证据，不关闭总体目标。
+计数：**9 项限定 `PASS`**（T01、T02、T04、T05、T06、T13、T15、T17、T18）、**6 项 `BLOCKED`**（T03、T07、T11、T12、T14、T16）、**3 项 `NOT_IMPLEMENTED`**（T08、T09、T10）。总体 DoD 未达到，本检查点只作为局部证据，不关闭总体目标。
 
 ## 回归
 

@@ -1,0 +1,40 @@
+{
+  "schema_version": "opamp-label-observations/1.0",
+  "backend": "circuitikz",
+  "artifact_sha256": "08ca69adb48b6833d4d66a89cef493718b9c54d40af75e59bce96648386d219b",
+  "opamp": {
+    "id": "U1",
+    "terminals": {
+      "IN_PLUS": "GND",
+      "IN_MINUS": "FB",
+      "OUT": "VOUT"
+    }
+  },
+  "groups": [
+    {
+      "terminals": [["U1", "IN_PLUS"]],
+      "referenceGround": true
+    },
+    {
+      "terminals": [
+        ["U1", "IN_MINUS"],
+        ["RIN", "2"],
+        ["RF", "2"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["U1", "OUT"],
+        ["RF", "1"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["RIN", "1"]],
+      "referenceGround": false
+    }
+  ],
+  "hidden_power": true,
+  "legend": "Referenceground(SPICEnode0):GND"
+}

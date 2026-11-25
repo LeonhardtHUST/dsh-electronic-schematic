@@ -1,0 +1,93 @@
+{
+  "schema_version": "opamp-hidden-check/1.0",
+  "checks": [
+    {
+      "fixture": "inverting",
+      "backend": "schemdraw",
+      "show_fingerprint": "9505b7ebb2b0a3f504d45cf0f081a19b45620ba0089f9da2aab2484e75042182",
+      "hide_fingerprint": "9505b7ebb2b0a3f504d45cf0f081a19b45620ba0089f9da2aab2484e75042182",
+      "fingerprint_same": true,
+      "show_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_terminals": {
+        "IN_PLUS": "GND",
+        "IN_MINUS": "FB",
+        "OUT": "VOUT"
+      },
+      "hide_has_annotation": true,
+      "hide_has_power_source_line": false
+    },
+    {
+      "fixture": "inverting",
+      "backend": "circuitikz",
+      "show_fingerprint": "9505b7ebb2b0a3f504d45cf0f081a19b45620ba0089f9da2aab2484e75042182",
+      "hide_fingerprint": "9505b7ebb2b0a3f504d45cf0f081a19b45620ba0089f9da2aab2484e75042182",
+      "fingerprint_same": true,
+      "show_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_terminals": {
+        "IN_PLUS": "GND",
+        "IN_MINUS": "FB",
+        "OUT": "VOUT"
+      },
+      "hide_has_annotation": true,
+      "hide_has_power_source_line": false
+    },
+    {
+      "fixture": "noninverting",
+      "backend": "schemdraw",
+      "show_fingerprint": "b9020a7cd7d5a658c17b49e370e9e7695eed7c5bf66a714f7123a5fbbb44cd7a",
+      "hide_fingerprint": "b9020a7cd7d5a658c17b49e370e9e7695eed7c5bf66a714f7123a5fbbb44cd7a",
+      "fingerprint_same": true,
+      "show_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_terminals": {
+        "IN_PLUS": "VIN",
+        "IN_MINUS": "FB",
+        "OUT": "VOUT"
+      },
+      "hide_has_annotation": true,
+      "hide_has_power_source_line": false
+    },
+    {
+      "fixture": "noninverting",
+      "backend": "circuitikz",
+      "show_fingerprint": "b9020a7cd7d5a658c17b49e370e9e7695eed7c5bf66a714f7123a5fbbb44cd7a",
+      "hide_fingerprint": "b9020a7cd7d5a658c17b49e370e9e7695eed7c5bf66a714f7123a5fbbb44cd7a",
+      "fingerprint_same": true,
+      "show_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_power_terminals": {
+        "V_PLUS": "VCC",
+        "V_MINUS": "VEE"
+      },
+      "hide_terminals": {
+        "IN_PLUS": "VIN",
+        "IN_MINUS": "FB",
+        "OUT": "VOUT"
+      },
+      "hide_has_annotation": true,
+      "hide_has_power_source_line": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": "opamp-readback-check/1.0",
+  "scope": "supplied-groups-only",
+  "backend": "circuitikz",
+  "artifact_sha256": "84f6b551ed2b606634919551e6438ddc2f2533163478477923c6e9db5e1a5f16",
+  "matches": true,
+  "missingTerminals": [],
+  "extraTerminals": [],
+  "missingGroups": [],
+  "extraGroups": []
+}
