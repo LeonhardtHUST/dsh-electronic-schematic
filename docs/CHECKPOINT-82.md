@@ -49,20 +49,22 @@ DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
 
 同一隔离实例的 rc/ambiguous 示例上，工作台各操作经真实 Host Remote 执行，页面状态均为 "Action completed"（明确拒绝项除外）：
 
-| 操作                                   | 结果                                                                                                                                                                        |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Generate validation report             | 返回 report，含 components、nets、`outputs.source_execution=not-executed`；不是标准认证                                                                                     |
-| Export component CSV                   | 3 行 CSV（C1/R1/V1），含端子映射                                                                                                                                            |
-| Run ERC checks                         | `erc_version=dsh-schematic-erc/1.0`、`certified=false`、`valid=true`、`findings=[]`、`checked_context=engineering_schematic`；非认证 ERC                                    |
-| Prepare simulation request             | `source_execution=not-executed`、`status=ready-for-authorized-runner`、`netlist_sha256=0ceb5ea699440cb9d39544bf9a3ae790adc5a549b8c5ebef52f16981579589b9`；明确需受控 runner |
-| Export netlist                         | SPICE 文本 V1/R1/C1 与 `.end`；回执含 `job.id`、`configHash`                                                                                                                |
-| Render SVG                             | data URI SVG 预览；回执含 `job.id`、`configHash`                                                                                                                            |
-| Execute backend render                 | `Action failed`、`SANDBOX_DENIED`（"backend execution requires a trusted runner and explicit authorization for this request"）；fail-closed，不是真实后端执行               |
-| Validate                               | `valid=true`、`errors=[]`，返回拓扑与 fingerprint、IR                                                                                                                       |
-| Preset switch (default → ieee-classic) | 两次 Render SVG 均完成；拓扑指纹均为 `8a224f2f…`                                                                                                                            |
-| Render SVG (gbt-strict)                | `Action failed`、`SYMBOL_UNVERIFIED`；无 bundled verified 图元，严格预设 fail-closed                                                                                        |
-| Confirm crossing (x1 → disconnected)   | `Action completed`；revision 0→1，newHash `a115e49f…`                                                                                                                       |
-| Download result (components.csv)       | 浏览器实际下载 288 字节，3 行数据 C1/R1/V1                                                                                                                                  |
+| 操作                                   | 结果                                                                                                                                                                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Generate validation report             | 返回 report，含 components、nets、`outputs.source_execution=not-executed`；不是标准认证                                                                                                                                                                            |
+| Export component CSV                   | 3 行 CSV（C1/R1/V1），含端子映射                                                                                                                                                                                                                                   |
+| Run ERC checks                         | `erc_version=dsh-schematic-erc/1.0`、`certified=false`、`valid=true`、`findings=[]`、`checked_context=engineering_schematic`；非认证 ERC                                                                                                                           |
+| Prepare simulation request             | `source_execution=not-executed`、`status=ready-for-authorized-runner`、`netlist_sha256=0ceb5ea699440cb9d39544bf9a3ae790adc5a549b8c5ebef52f16981579589b9`；明确需受控 runner                                                                                        |
+| Export netlist                         | SPICE 文本 V1/R1/C1 与 `.end`；回执含 `job.id`、`configHash`                                                                                                                                                                                                       |
+| Render SVG                             | data URI SVG 预览；回执含 `job.id`、`configHash`                                                                                                                                                                                                                   |
+| Execute backend render                 | `Action failed`、`SANDBOX_DENIED`（"backend execution requires a trusted runner and explicit authorization for this request"）；fail-closed，不是真实后端执行                                                                                                      |
+| Validate                               | `valid=true`、`errors=[]`，返回拓扑与 fingerprint、IR                                                                                                                                                                                                              |
+| Preset switch (default → ieee-classic) | 两次 Render SVG 均完成；拓扑指纹均为 `8a224f2f…`                                                                                                                                                                                                                   |
+| Render SVG (gbt-strict)                | `Action failed`、`SYMBOL_UNVERIFIED`；无 bundled verified 图元，严格预设 fail-closed                                                                                                                                                                               |
+| Confirm crossing (x1 → disconnected)   | `Action completed`；revision 0→1，newHash `a115e49f…`                                                                                                                                                                                                              |
+| Download result (components.csv)       | 浏览器实际下载 288 字节，3 行数据 C1/R1/V1                                                                                                                                                                                                                         |
+| Status                                 | `plugin=dsh-electronic-schematic`、`active=false`、`activation=auto`、`persistence=profile`、`config.valid=true`、`capabilities.spawn/catalog/renderer=true`；actions 列表含 status/activate/deactivate/validate/report/erc/netlist/render/reader/role/settings 等 |
+| Activate / Deactivate                  | Activate 返回 `active=true`、`mode=auto`、`tools=["schematic"]`；Deactivate 返回 `active=false`、`mode=auto`                                                                                                                                                       |
 
 这些结果只证明 UI→Host 操作层路径、内置 SVG 与仿真请求准备；不证明真实 CircuiTikZ/Schemdraw/ngspice、模型或 Reader。
 
@@ -79,7 +81,8 @@ DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
   - 重新 Validate：`valid=true`、`ambiguous_crossings=[]`、revision=1，`read_status` 仍为 `provisional`；
   - 再次 Export netlist 仍失败 `CORE_ERROR: image-to-netlist requires verified/author-confirmed connectivity`，证明单次确认不提升整图、不解锁网表（T07 仍 `BLOCKED`；T15 限定 `PASS` 范围不变）。
 - 下载：rc 示例 Export component CSV 后点击 Download result，浏览器实际下载 `components.csv`（288 字节，3 行数据 C1/R1/V1，含端子映射 JSON 列）。这是工作台下载路径的真实宿主证据；T01/T18 仍因无真实后端而 `BLOCKED`。
-- 聊天 `/schematic {"action":"status"}`：隔离 profile 无模型配置，聊天输入框的 Send message 在无模型选择时 disabled，命令未发出，仍算未测；命令链只经工作台 Host Remote 验证。
+- 状态与激活：工作台 Status 返回 `plugin=dsh-electronic-schematic`、`active=false`、`activation=auto`、`persistence=profile`、`config.valid=true`、`capabilities.spawn/catalog/renderer=true`，actions 列表完整；随后 Activate 返回 `active=true`、`mode=auto`、`tools=["schematic"]`，Deactivate 返回 `active=false`。这是 P0-4 激活/停用在真实宿主的补充证据；仍无模型步骤，未验证工具在模型请求中的可见性。
+- 聊天 `/schematic {"action":"status"}`：隔离 profile 无模型配置，聊天输入框的 Send message 在无模型选择时 disabled，命令未发出，仍算未测；命令链只经工作台 Host Remote 验证（工作台 Status 按钮已返回 status envelope，见上）。
 
 ## 卸载清理
 

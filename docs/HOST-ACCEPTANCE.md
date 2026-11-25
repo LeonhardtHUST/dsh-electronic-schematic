@@ -34,7 +34,8 @@
 - 工作台：面板可打开；示例 Refresh 显示 rc/ambiguous；Validate 返回 `valid: true`、`errors: []`、拓扑与 fingerprint、IR。
 - 预设与严格门禁：rc 示例从 Host default 切到 `ieee-classic`，两次 Render SVG 均完成且拓扑指纹均为 `8a224f2f…`；切到 `gbt-strict` 后 Render SVG 返回 `Action failed`、`SYMBOL_UNVERIFIED`（无 bundled verified 图元），属预期 fail-closed。
 - 交点与下载：ambiguous 示例 Validate 返回 `valid=true`、`safe_for_full_netlist=false`，Export netlist 以 `unresolved crossings: x1` 拒绝；以 `Disconnected` 确认 x1 成功后 revision 0→1（`fdcdf004…`→`a115e49f…`，history 记录 `crossing-confirmation`/`user-confirmation`），重新 Validate 仍为 `provisional`、netlist 仍拒绝；rc 元件 CSV 经工作台实际下载 288 字节（C1/R1/V1）。
-- 聊天命令：`/schematic {"action":"status"}` 因隔离 profile 无模型配置、Send message disabled，命令未发出，仍算未测；命令链只经工作台 Host Remote 验证。
+- 状态与激活：工作台 Status 返回插件标识、`active=false`、`activation=auto`、profile 持久化、`config.valid=true` 与 `spawn/catalog/renderer` 能力；Activate 返回 `active=true`、`tools=["schematic"]`，Deactivate 返回 `active=false`。未验证模型步骤中的工具可见性。
+- 聊天命令：`/schematic {"action":"status"}` 因隔离 profile 无模型配置、Send message disabled，命令未发出，仍算未测；工作台 Status 按钮已返回同一 status 操作的回执。
 - 命令链（真实 Host Remote）：Generate validation report、Export component CSV（C1/R1/V1）、Run ERC checks（`certified=false`）、Prepare simulation request（`source_execution=not-executed`、`status=ready-for-authorized-runner`）、Export netlist（含 `.end`）、Render SVG（data URI 预览）均完成并返回回执；Execute backend render 返回 `SANDBOX_DENIED`，符合 fail-closed，不是真实后端执行。
 - 卸载清理：`dsh plugin --profile host-e2e remove dsh-electronic-schematic` 后 profile 依赖为空、bundles 仅 base/web-app、插件目录消失、`--dump-config` 无插件；重启后无工作台与插件 entry、无相关 console 错误。
 
