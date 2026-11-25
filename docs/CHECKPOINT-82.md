@@ -1,6 +1,6 @@
 # 第 82 轮隔离宿主冒烟检查点
 
-2026-11-25（北京时间）。这是第 82 轮检查点，未达到 [PRD 完成定义](../spec/delivery-v1.0/DSH-Schematic-PRD.md#15-开发-agent-交付清单与完成定义)。本轮首次把当前构建装进隔离的 web-template profile，在真实 DSH 页面完成安装、Client 激活、工作台、示例、校验、工作台命令链、内置 SVG 渲染与卸载清理，并修复两处只在真实宿主暴露的缺陷；验收计数不变。
+2026-11-25（北京时间）。这是第 82 轮检查点，未达到 [PRD 完成定义](../spec/delivery-v1.0/DSH-Schematic-PRD.md#15-开发-agent-交付清单与完成定义)。本轮首次把当前构建装进隔离的 web-template profile，在真实 DSH 页面完成安装、Client 激活、工作台、示例、校验、工作台命令链、内置 SVG 渲染、预设切换与严格预设拒绝、交点确认、CSV 下载与卸载清理，并修复两处只在真实宿主暴露的缺陷；验收计数不变。
 
 ## 本轮范围
 
@@ -47,20 +47,39 @@ DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
 
 ## 工作台命令链实测
 
-同一隔离实例的 rc 示例上，工作台各操作经真实 Host Remote 执行，页面状态均为 "Action completed"（明确拒绝项除外）：
+同一隔离实例的 rc/ambiguous 示例上，工作台各操作经真实 Host Remote 执行，页面状态均为 "Action completed"（明确拒绝项除外）：
 
-| 操作                       | 结果                                                                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Generate validation report | 返回 report，含 components、nets、`outputs.source_execution=not-executed`；不是标准认证                                                                                     |
-| Export component CSV       | 3 行 CSV（C1/R1/V1），含端子映射                                                                                                                                            |
-| Run ERC checks             | `erc_version=dsh-schematic-erc/1.0`、`certified=false`、`valid=true`、`findings=[]`、`checked_context=engineering_schematic`；非认证 ERC                                    |
-| Prepare simulation request | `source_execution=not-executed`、`status=ready-for-authorized-runner`、`netlist_sha256=0ceb5ea699440cb9d39544bf9a3ae790adc5a549b8c5ebef52f16981579589b9`；明确需受控 runner |
-| Export netlist             | SPICE 文本 V1/R1/C1 与 `.end`；回执含 `job.id`、`configHash`                                                                                                                |
-| Render SVG                 | data URI SVG 预览；回执含 `job.id`、`configHash`                                                                                                                            |
-| Execute backend render     | `Action failed`、`SANDBOX_DENIED`（"backend execution requires a trusted runner and explicit authorization for this request"）；fail-closed，不是真实后端执行               |
-| Validate                   | `valid=true`、`errors=[]`，返回拓扑与 fingerprint、IR                                                                                                                       |
+| 操作                                   | 结果                                                                                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generate validation report             | 返回 report，含 components、nets、`outputs.source_execution=not-executed`；不是标准认证                                                                                     |
+| Export component CSV                   | 3 行 CSV（C1/R1/V1），含端子映射                                                                                                                                            |
+| Run ERC checks                         | `erc_version=dsh-schematic-erc/1.0`、`certified=false`、`valid=true`、`findings=[]`、`checked_context=engineering_schematic`；非认证 ERC                                    |
+| Prepare simulation request             | `source_execution=not-executed`、`status=ready-for-authorized-runner`、`netlist_sha256=0ceb5ea699440cb9d39544bf9a3ae790adc5a549b8c5ebef52f16981579589b9`；明确需受控 runner |
+| Export netlist                         | SPICE 文本 V1/R1/C1 与 `.end`；回执含 `job.id`、`configHash`                                                                                                                |
+| Render SVG                             | data URI SVG 预览；回执含 `job.id`、`configHash`                                                                                                                            |
+| Execute backend render                 | `Action failed`、`SANDBOX_DENIED`（"backend execution requires a trusted runner and explicit authorization for this request"）；fail-closed，不是真实后端执行               |
+| Validate                               | `valid=true`、`errors=[]`，返回拓扑与 fingerprint、IR                                                                                                                       |
+| Preset switch (default → ieee-classic) | 两次 Render SVG 均完成；拓扑指纹均为 `8a224f2f…`                                                                                                                            |
+| Render SVG (gbt-strict)                | `Action failed`、`SYMBOL_UNVERIFIED`；无 bundled verified 图元，严格预设 fail-closed                                                                                        |
+| Confirm crossing (x1 → disconnected)   | `Action completed`；revision 0→1，newHash `a115e49f…`                                                                                                                       |
+| Download result (components.csv)       | 浏览器实际下载 288 字节，3 行数据 C1/R1/V1                                                                                                                                  |
 
 这些结果只证明 UI→Host 操作层路径、内置 SVG 与仿真请求准备；不证明真实 CircuiTikZ/Schemdraw/ngspice、模型或 Reader。
+
+## 补充：预设切换、交点确认与下载
+
+以下为同一隔离 profile 的补充实测（rc/ambiguous 示例，DSH `0.2.2-rc.5`、Linux/WSL2；实例随后已卸载并停止）：
+
+- 预设切换：rc 示例在工作台从 Host default 切到 `ieee-classic`，两次 Render SVG 均 "Action completed"，拓扑指纹均为 `8a224f2fe71843ac8fea9c3567c2a45d4cbd5dc26706fa4ea7cf6a54e9c1067d`。这是真实宿主上的 T13 补充证据；T13 仍为限定 `PASS`。
+- 严格预设：同一 rc 示例切到 `gbt-strict` 后 Render SVG 返回 `Action failed`、`SYMBOL_UNVERIFIED`，消息为 "Preset gbt-strict requires verified glyph implementations. No bundled glyphs have symbol-level verification; choose Default, IEEE Classic, Custom or Legacy for explicitly unverified output."。本轮没有任何逐图元核验实现，严格预设按预期 fail-closed，不宣称存在 verified 图元。
+- 模糊交点：ambiguous 示例 Validate 返回 `valid=true`、`safe_for_full_netlist=false`；Export netlist 失败 `CORE_ERROR: unresolved crossings: x1`。
+- 人工确认：先以 `x1`、备注和默认 `Connected` 提交 Confirm crossing，失败 `IR_INVALID`（`semantic nets conflict in w1, w2: NET_B, NET_C`，属预期拒绝）；改为 `Disconnected` 后成功：
+  - revision 0→1，previousHash `fdcdf004e823d4691aecee93b52e2b9e4863f7583419b1b8d61c3f99d4ecf9e9`，newHash `a115e49f4a998fbfad10a36820964339ca55f03a24c30ce6c654f14bfe3c2c42`；
+  - history action=`crossing-confirmation`、crossingId=`x1`、resolution=`disconnected`、evidence.kind=`user-confirmation`、note 为中文目视复核说明；
+  - 重新 Validate：`valid=true`、`ambiguous_crossings=[]`、revision=1，`read_status` 仍为 `provisional`；
+  - 再次 Export netlist 仍失败 `CORE_ERROR: image-to-netlist requires verified/author-confirmed connectivity`，证明单次确认不提升整图、不解锁网表（T07 仍 `BLOCKED`；T15 限定 `PASS` 范围不变）。
+- 下载：rc 示例 Export component CSV 后点击 Download result，浏览器实际下载 `components.csv`（288 字节，3 行数据 C1/R1/V1，含端子映射 JSON 列）。这是工作台下载路径的真实宿主证据；T01/T18 仍因无真实后端而 `BLOCKED`。
+- 聊天 `/schematic {"action":"status"}`：隔离 profile 无模型配置，聊天输入框的 Send message 在无模型选择时 disabled，命令未发出，仍算未测；命令链只经工作台 Host Remote 验证。
 
 ## 卸载清理
 
@@ -74,8 +93,9 @@ DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
 
 ## 限制与未验证
 
-- 结果只证明隔离 web-template profile、DSH `0.2.2-rc.5`、Linux/WSL2 下的安装/加载/面板/示例/Validate/工作台命令链（报告、元件 CSV、ERC、仿真请求、网表、内置 SVG Render、执行拒绝）/卸载清理；不证明用户 `/root/.dsh/profiles/web`、Windows 或正在运行的用户实例。
-- 未测：`/schematic {"action":"status"}` 的聊天命令回执、真实模型目录/tools scope/角色/Spawn、真实 CircuiTikZ/Schemdraw/ngspice、Reader 真图、严格符号核验、真实 Token 与卸载/升级的完整矩阵。报告与 ERC 不是标准认证；仿真请求只是准备，未执行求解。
+- 结果只证明隔离 web-template profile、DSH `0.2.2-rc.5`、Linux/WSL2 下的安装/加载/面板/示例/Validate/工作台命令链（报告、元件 CSV、ERC、仿真请求、网表、内置 SVG Render、执行拒绝）/预设切换/交点确认/CSV 下载/卸载清理；不证明用户 `/root/.dsh/profiles/web`、Windows 或正在运行的用户实例。
+- 未测：`/schematic {"action":"status"}` 聊天命令回执（隔离 profile 无模型配置，聊天 Send message 在无模型选择时 disabled，命令未发出）、真实模型目录/tools scope/角色/Spawn、真实 CircuiTikZ/Schemdraw/ngspice、Reader 真图、严格符号核验（本轮只验证 `gbt-strict` 拒绝，仍无 verified 图元）、真实 Token 与卸载/升级的完整矩阵。报告与 ERC 不是标准认证；仿真请求只是准备，未执行求解。
+- 单次交点确认只更新该交点与审计 history，不提升整图 `read_status`，也不解锁网表；ambiguous 示例在确认前后都 fail-closed。
 - 渲染仅是内置 SVG（data URI），没有执行机械后端；`render_execute` 仍默认 `SANDBOX_DENIED`。
 - 安装归档摘要只对应本轮产物；重新打包或修改工作树后会变化，宿主验收以脚本现场输出为准。
 - 两处修复已在 `806ab48` 本地提交，未推送；本角色未提交或推送。

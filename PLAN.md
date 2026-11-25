@@ -81,9 +81,10 @@
 
 ## 第 82 轮宿主冒烟检查点 type:progress
 
-- [检查点记录](docs/CHECKPOINT-82.md)固定隔离 web-template profile 的安装/加载/面板/示例/校验/工作台命令链/内置 SVG Render/卸载清理与两处修复。隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA`（profile `host-e2e`，由 shipped web 模板以 `--from-default-profile web` 创建），DSH `0.2.2-rc.5`、Linux/WSL2、`127.0.0.1:3099`；未接触用户 `/root/.dsh/profiles/web`。
+- [检查点记录](docs/CHECKPOINT-82.md)固定隔离 web-template profile 的安装/加载/面板/示例/校验/工作台命令链/预设切换与严格预设拒绝/交点确认/CSV 下载/内置 SVG Render/卸载清理与两处修复。隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA`（profile `host-e2e`，由 shipped web 模板以 `--from-default-profile web` 创建），DSH `0.2.2-rc.5`、Linux/WSL2、`127.0.0.1:3099`；未接触用户 `/root/.dsh/profiles/web`。
 - 安装脚本返回 `action=installed`、5/5 校验。真实宿主暴露并修复两处缺陷：Client 缺 `remote.commands` inject（修复后 Client 45,618 字节，SHA-256 `10e5731b…`；旧 45,600/`3b16a9d8…` 只对应第 80/81 轮构建）；`resolvePreset` 拒绝缺省 `element`（修复后 Validate `valid: true`）。工作台命令链实测：报告、元件 CSV、非认证 ERC、仿真请求（`ready-for-authorized-runner`，`netlist_sha256=0ceb5ea6…`）、网表、内置 SVG 渲染均完成；Execute backend render 返回 `SANDBOX_DENIED`，符合 fail-closed。卸载后 profile 依赖为空、bundles 仅 base/web-app，重启无工作台或插件 entry。
-- 回归：`vp run test` 884/884；`vp check` 130 个文件格式合格、98 个文件无 lint 告警；`vp run verify:client` 通过。限制：仅隔离 Linux web-template profile；用户 web profile、Windows、真实模型目录/Token/角色/Spawn、真实后端/Reader/ngspice、严格符号未验证；`/schematic {"action":"status"}` 聊天命令未单独记录；报告/ERC 非认证，仿真仅准备。
+- 补充实测：rc 示例预设 default→`ieee-classic` 的两次 Render SVG 拓扑指纹均为 `8a224f2f…`；切到 `gbt-strict` 后 Render SVG 返回 `Action failed`、`SYMBOL_UNVERIFIED`（无 bundled verified 图元）；ambiguous 示例 netlist fail-closed（`unresolved crossings: x1`）；人工确认 x1=`disconnected` 成功（revision 0→1，`fdcdf004…`→`a115e49f…`，history 记录 `user-confirmation` 与中文备注），重新 Validate 仍 `provisional`、netlist 仍拒绝；元件 CSV 实际下载 288 字节（C1/R1/V1）。T07 仍 `BLOCKED`，T13/T15 限定 `PASS` 范围不变（无 verified 图元），T01/T18 仍 `BLOCKED`。
+- 回归：`vp run test` 884/884；`vp check` 130 个文件格式合格、98 个文件无 lint 告警；`vp run verify:client` 通过。限制：仅隔离 Linux web-template profile；用户 web profile、Windows、真实模型目录/Token/角色/Spawn、真实后端/Reader/ngspice、严格符号未验证；`/schematic {"action":"status"}` 聊天命令因隔离 profile 无模型、Send message disabled，未测；报告/ERC 非认证，仿真仅准备。
 - 验收计数不变：6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`；总体 DoD 未达到，保留总体目标不结项。下一步：用户专用 profile + Windows 复验 → 真实绘图后端 → Reader 真图 → 生命周期/Token → ngspice → 符号核验与 P2。详见[第 82 轮检查点](docs/CHECKPOINT-82.md)。
 
 ## 恢复后的任务分解 type:progress
@@ -93,8 +94,8 @@
 ### 交付与环境
 
 - [x] 在获授权的专用测试 profile 用 `vp run install:plugin -- --profile <名>` 安装当前构建并重启，核对加载身份与包目录摘要（第 82 轮已在隔离 web-template profile 完成安装、重启与 Client 激活；仅限隔离 profile，用户 web profile 与 Windows 未测；对应 T01、T18 的宿主前置证据，不改变其 `BLOCKED`）
-- [x] 在隔离 profile 验证工作台面板、示例（Refresh 显示 rc/ambiguous）、Validate、内置 SVG Render 与工作台命令链（报告/元件 CSV/ERC/仿真请求/网表），保留页面状态与回执（第 82 轮完成；仅限隔离 profile，见[检查点](docs/CHECKPOINT-82.md)）
-- [ ] 在专用会话验证 `/schematic {"action":"status"}` 聊天命令回执并保留脱敏输出（第 82 轮未单独记录；依赖：已连接且获授权的 DSH 页面；对应 T01、T18 宿主证据）
+- [x] 在隔离 profile 验证工作台面板、示例（Refresh 显示 rc/ambiguous）、Validate、内置 SVG Render、预设切换与严格预设拒绝、交点确认、CSV 下载与工作台命令链（报告/元件 CSV/ERC/仿真请求/网表），保留页面状态与回执（第 82 轮完成；仅限隔离 profile，见[检查点](docs/CHECKPOINT-82.md)）
+- [ ] 在专用会话验证 `/schematic {"action":"status"}` 聊天命令回执并保留脱敏输出（第 82 轮因隔离 profile 无模型配置、Send message disabled，未能发送；依赖：已连接页面与可用模型；对应 T01、T18 宿主证据）
 - [x] 按[宿主验收规程](docs/HOST-ACCEPTANCE.md)卸载并恢复，记录 bundle、Fiber、命令与工具清理结果（第 82 轮已在隔离 profile 完成卸载清理；用户 profile 与 Windows 未测；无直接 T 编号，属 P0-4 卸载/升级项）
 - [ ] 在 Linux 远端 CI 触发同一套安装、测试与 Client 校验并留档（依赖：推送或触发授权；无直接 T 编号）
 
