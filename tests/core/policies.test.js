@@ -37,6 +37,8 @@ test('preset profiles inherit independently without mutation or certification', 
   profile.categories.logic_basic.system = 'fake';
   assert.equal(resolvePreset('default').categories.logic_basic.system, 'IEEE');
   assert.equal(resolvePreset('gbt-strict').compliance, 'candidate-strict-requires-audit');
+  // The Host passes `element: undefined` when a request omits the optional element.
+  assert.equal(resolvePreset('default', { element: undefined }).system_default, 'GB/T');
 });
 test('unknown symbols, systems, standards, presets and inheritance cycles fail', () => {
   for (const element of [

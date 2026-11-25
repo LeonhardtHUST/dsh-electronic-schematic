@@ -86,7 +86,7 @@ test('ModuleLoader 注册 lazy factory，id 为包名', async () => {
     return fakeReact();
   });
   assert.deepEqual(requested, ['react']);
-  assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote']);
+  assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote', 'remote.commands']);
   assert.equal(typeof plugin.apply, 'function');
 });
 

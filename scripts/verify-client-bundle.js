@@ -45,7 +45,7 @@ const plugin = registration.factory((id) => {
   assert.equal(id, 'react');
   return react;
 });
-assert.equal(plugin.inject.join(','), 'slots,locale,remote');
+assert.equal(plugin.inject.join(','), 'slots,locale,remote,remote.commands');
 
 const registrations = [];
 const ctx = {

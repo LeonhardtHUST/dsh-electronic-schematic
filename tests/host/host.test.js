@@ -285,6 +285,18 @@ test('validate returns schema, crossings and topology', async () => {
   assert.deepEqual(valid.data.errors, []);
   assert.ok(valid.data.topology);
 
+  // The workbench sends includePreset/includePower without an element; the Host
+  // must treat the omitted element as "whole profile", not as non-JSON data.
+  const withPreset = await operations.operate({
+    action: 'validate',
+    ir: clone(RC),
+    options: { includePreset: true, includePower: true },
+  });
+  assert.equal(withPreset.ok, true);
+  assert.equal(withPreset.data.valid, true);
+  assert.equal(withPreset.data.preset.system_default, 'GB/T');
+  assert.ok(withPreset.data.power);
+
   const ambiguous = await operations.operate({ action: 'validate', ir: clone(AMBIGUOUS) });
   assert.equal(ambiguous.ok, true);
   assert.equal(ambiguous.data.valid, true);

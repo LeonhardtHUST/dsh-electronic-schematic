@@ -11,7 +11,7 @@ import { createWorkbench } from './workbench.js';
  */
 export function createPlugin(React) {
   return {
-    inject: ['slots', 'locale', 'remote'],
+    inject: ['slots', 'locale', 'remote', 'remote.commands'],
     apply(ctx) {
       const commands = createCommands(ctx);
       const { Workbench, WorkbenchIcon } = createWorkbench({ React, commands });

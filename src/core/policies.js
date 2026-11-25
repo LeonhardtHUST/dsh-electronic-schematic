@@ -58,13 +58,18 @@ export function selectSymbol(
   };
 }
 // Without element, returns the inherited profile; with element, resolves a symbol.
+// `element: undefined` is accepted as "no element" instead of failing JSON-safety:
+// the Host builds that shape when a request omits the optional element.
 export function resolvePreset(preset = 'default', options = {}) {
-  requireRecord(options, 'preset options');
+  if (options === null || typeof options !== 'object' || Array.isArray(options))
+    throw new Error('preset options: expected object');
+  const { element, ...rest } = options;
+  requireRecord(rest, 'preset options');
   const standards = loadRegistry('standards');
   const presets = loadRegistry('presets');
-  return options.element === undefined
+  return element === undefined
     ? resolveProfile(presets, preset)
-    : selectSymbol(standards, presets, preset, options.element, options);
+    : selectSymbol(standards, presets, preset, element, rest);
 }
 export const CIRCUIT_CONTROLS = Object.freeze([
   'supply_pins',
