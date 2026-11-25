@@ -94,6 +94,8 @@
 - 启动 DSH `0.2.2-rc.5` 后页面 DOM 含 "Schematic workbench"，`__DSH_BOOT__.entries` 含 `dsh-electronic-schematic`；卸载后 profile 依赖为空、bundles 仅 base/web-app，隔离实例已停止。
 - 限制：仅隔离 Linux/rc.5；用户 web profile、Windows、真实模型/Token/角色、真实后端/Reader 未验证；`--from` 不比较本地哈希，归档摘要随重新构建或打包变化。`vp check` 131 个文件格式合格、98 个文件无 lint 告警。T 计数不变（6/8/4），总体目标不关闭。详见[第 83 轮检查点](docs/CHECKPOINT-83.md)。
 
+- T02 补充（不改状态）：反相/同相运放夹具经 Schemdraw 与 CircuiTikZ 实际执行并打开 SVG；极性、反馈、供电显隐可见，show/hide 拓扑指纹不变；仍缺独立端子回读，T02 仍 `NOT_IMPLEMENTED`。见[运放部分证据](docs/evidence/opamp-backends/README.md)。
+
 ## 第 84 轮双后端与 ngspice 检查点 type:progress
 
 - [检查点记录](docs/CHECKPOINT-84.md)固定证据提交 `65185fe` 与两处修复 `b092906`/`ba96c68`。固定 RLC 在隔离环境直接执行：Schemdraw `0.23`（Python 3.14.7）生成 5,262 字节 SVG（`0cda9561…`）；TeX Live 2023/pdfTeX + `dvisvgm 3.2.1` 生成 23,019 字节 SVG（`a831818a…`）。两份 SVG 均可在 Chromium 打开，+（VIN）/−（GND）极性与参考地图例可见；从实际 SVG 圆点/文本坐标独立回读得到同一 3 组端子（VIN/GND/VOUT，GND 参考地）。

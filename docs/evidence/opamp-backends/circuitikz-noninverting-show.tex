@@ -1,0 +1,18 @@
+% Candidate schematic only; not standards certification.
+% Repeated net labels represent the same electrical net. No source execution occurs in this plugin.
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{circuitikz}
+\begin{document}
+\begin{circuitikz}
+\draw (2,0) node[op amp, noinv input up](oa0) {};
+\node[right] at (3,0.55) {U1};
+\draw (oa0.+) -- ++(-0.6,0) node[left]{VIN};
+\draw (oa0.-) -- ++(-0.6,0) node[left]{FB};
+\draw (oa0.out) -- ++(0.6,0) node[right]{VOUT};
+\draw (oa0.up) -- ++(0,0.55) node[above]{VCC};
+\draw (oa0.down) -- ++(0,-0.55) node[below]{VEE};
+\draw[european resistors] (0,-4) node[left]{FB} to[R,l={RG: 10 k\ensuremath{\Omega}},*-*] (4,-4) node[right]{GND};
+\draw[european resistors] (0,-8) node[left]{VOUT} to[R,l={RF: 20 k\ensuremath{\Omega}},*-*] (4,-8) node[right]{FB};
+\node[anchor=west] at (0,-12) {Reference ground (SPICE node 0): GND};
+\end{circuitikz}
+\end{document}

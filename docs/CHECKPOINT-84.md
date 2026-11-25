@@ -45,6 +45,12 @@ ngspice -b run.cir
 - 回读 `circuitikz.readback.json` 由实际 SVG 文本元素的变换坐标按行/左右位置提取，记录 `artifact_sha256` 与坐标；`circuitikz.verify.json` 与 `circuitikz.receipt-check.json` 均为 `matches: true`。
 - 修复 `ba96c68`：为 IEC 圆形电压源增加 `+`/`-` 极性注解，使逐端极性可从实际图面审计。
 
+## 补充：T02 运放双后端（部分）
+
+同一隔离环境把 `opamp-inverting.ir.json` 与 `opamp-noninverting.ir.json` 接入 Schemdraw 与 CircuiTikZ，显隐供电各生成一次源码并实际执行；SVG 在 Chromium 打开。反相夹具 `IN−=FB`、`IN+=GND`，同相夹具 `IN+=VIN`、`IN−=FB`；OUT=VOUT，反馈电阻与电源/VEE/VCC 标签可见；show/hide 两态的拓扑指纹分别保持 `9505b7eb…` 与 `b9020a7c…`。Schemdraw 的 hide 图含 “Supply pins hidden” 注解，CircuiTikZ 的 hide 源码省略 `up`/`down` 引线。
+
+部分证据在 [运放双后端](evidence/opamp-backends/README.md)。尚未从 SVG 独立提取 9 个逻辑端子与 6 个网络，也未有交互式浏览器确认，所以 T02 仍为 `NOT_IMPLEMENTED`，本检查点不改变该项。
+
 ## 双后端一致回读
 
 两份实际 SVG 的独立回读得到同一组三个端子分组：
