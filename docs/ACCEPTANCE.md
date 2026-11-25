@@ -2,7 +2,7 @@
 
 权威契约：[acceptance.yaml](../spec/delivery-v1.0/acceptance.yaml)，详细条件见 [PRD §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md#13-验收指标与测试矩阵)。原文件保持未改；本表记录当前证据，不回填成计划PASS。
 
-验收基线：2026-11-18；第 50 轮复核：2026-11-19；[第 80 轮检查点](CHECKPOINT-80.md)复核了证据范围与计数，未提升任何状态。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
+验收基线：2026-11-18；第 50 轮复核：2026-11-19；[第 80 轮检查点](CHECKPOINT-80.md)复核了证据范围与计数；[第 82 轮隔离宿主冒烟](CHECKPOINT-82.md)记录了真实 DSH 页面上的安装/加载/面板/命令链与卸载清理，未提升任何 T 状态。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
 
 ## 复现命令索引
 
@@ -211,4 +211,5 @@ agent-browser --session $session close
 - Windows/Linux CI目前仅有配置，未推送/远端执行。不能替代安装E2E。
 - 原Python测试本机缺jsonschema：52 discovered、50通过、2错误；不是68通过。见 [环境记录](ENVIRONMENT.md)。
 - 先建立至少一条受控真实后端，再扩充运放/逻辑门与图像闭环；缺依赖需明确环境授权，不另起不受DSH约束的HTTP或Agent循环。
+- [第 82 轮隔离宿主冒烟](CHECKPOINT-82.md)只覆盖隔离 Linux web-template profile 的安装/Client 激活/工作台/示例/Validate/报告/元件 CSV/非认证 ERC/仿真请求/网表/内置 SVG Render/卸载清理；不覆盖用户 web profile、Windows、`/schematic status` 聊天命令、真实模型/Token/角色、真实 CircuiTikZ/Schemdraw/ngspice、Reader 真图或严格符号，不改变任何 T 状态。
 - 总体DoD仍未达到。此表随验证产物与命令结果更新，不能在单阶段结束时批量置PASS。
