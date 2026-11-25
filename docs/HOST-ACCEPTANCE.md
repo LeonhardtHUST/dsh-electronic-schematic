@@ -59,6 +59,10 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 - 卸载后 profile 依赖为空、bundles 仅 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app`；实例已停止。
 - 逐项命令与限制见[第 83 轮检查点](CHECKPOINT-83.md)。该记录不替代用户 web profile、Windows、真实模型/后端或完整命令/面板验收；`--from` 不比较本地哈希，归档摘要会随重新打包变化。
 
+## 第 84 轮用户专用 profile 冒烟（Linux）
+
+在真实 DSH home 新建专用 profile `schematic-acceptance`（shipped web 模板），用安装脚本安装（5/5 校验，归档 417,916 字节 / SHA-256 `f39e7626…`），启动 3100 端口后页面 DOM 含 “Schematic workbench”、boot entries 含插件；随后官方 remove，依赖/bundles 清空，实例停止。该 profile 不是用户 `web` profile，未登录模型，未执行命令、面板交互、Reader 或 Windows 验收；只补强安装/加载/卸载路径。
+
 ## 工作台与新增行为
 
 1. 在已连接、获授权的 DSH 页面确认「原理图工作台」侧栏与主面板都可访问。在面板选定本次专用会话后，从源码提交 `d093774` 取得[合成混合逻辑门 IR](../tests/fixtures/mixed-gates.ir.json)（安装包不含此夹具），记录所用文件的 SHA-256。导入后先校验，再选 Default 和 SVG 做预览。记录输出报告的 AND/OR `logic_shape: distinctive-shape`、A/B/Y 端子映射、`source_execution: not-executed` 及候选警告；检查面板无加载错误、标签可读，必要时人工下载预览 SVG 并保留原文件。该新增行为用于区分旧 Host；不能仅凭它确认 Client 字节或标准符合性。

@@ -82,6 +82,12 @@ ngspice -b run.cir
 
 计数：**9 项限定 `PASS`**（T01、T02、T04、T05、T06、T13、T15、T17、T18）、**6 项 `BLOCKED`**（T03、T07、T11、T12、T14、T16）、**3 项 `NOT_IMPLEMENTED`**（T08、T09、T10）。总体 DoD 未达到，本检查点只作为局部证据，不关闭总体目标。
 
+## 补充：用户专用 profile 冒烟（Linux）
+
+在真实 DSH home 新建专用 profile `schematic-acceptance`（由 shipped web 模板创建，路径 `/root/.dsh/profiles/schematic-acceptance`），用 `scripts/install-plugin.mjs --profile schematic-acceptance --dsh-home /root/.dsh` 安装：`action=installed`、5/5 校验；归档 417,916 字节、SHA-256 `f39e76262322b6d3e9612e91771653947afbc13fccd2c226e19c3d920fe23538`。启动 `dsh --profile schematic-acceptance --no-open --host 127.0.0.1 --port 3100` 后，页面 DOM 含 “Schematic workbench”，`__DSH_BOOT__.entries` 含插件；随后用官方 `dsh plugin remove` 卸载，profile 依赖为空、bundles 仅 base/web-app，实例已停止。
+
+该 profile 是真实用户 home 下的专用测试 profile，不是当前用户的 `web` profile；未登录模型，未做命令/面板交互或 Reader。Windows 仍未验证。这补强宿主安装/加载/卸载路径，但不改变 T 计数。
+
 ## 回归
 
 - `vp run test`：884/884 通过。
