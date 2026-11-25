@@ -19,6 +19,7 @@ vp pm pack --pack-destination <mktemp>
 - `vp run verify:client` 通过；`dist/client.js` 45,618 字节，SHA-256 `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253`。
 - 候选归档 `.dsh-install/dsh-electronic-schematic-0.1.0-18b0debc3aea.tgz`：229,294 字节，SHA-256 `18b0debc3aea514119c38544704ba16229daab34be2af088ee2be26588f163a2`，108 个普通条目（`tar -tzf | wc -l`）。
 - 包内 `package.json` 保留 `dsh.bundle` 与 `dsh.client` 元数据；未发现 `node_modules` 或 Git 条目。归档摘要只对应本次产物，重新构建或重新打包会变化。
+- 内容核对：归档 108 个条目中，105 个可与 Git 对照的普通文件与 `git show 57935d4:<path>` 逐字节一致；`dist/client.js` 为 45,618 字节、SHA-256 `10e5731b…`，与本地构建一致；`package.json` 在移除 pnpm pack 去掉的 `scripts.prepare` 后与 HEAD 深度相等（仅键顺序不同）；`LICENSE` 仅 673 处 CRLF 与 Git 的 LF 不同，归一化换行后摘要一致。未发现 `node_modules` 或 Git 条目。
 
 ## 隔离安装
 

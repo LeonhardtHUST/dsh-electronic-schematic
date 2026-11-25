@@ -54,6 +54,7 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 ```
 
 - 安装结果 `action=installed`；5 项检查中 4 项 pass，`client_artifact=skip`（`--from` 按设计不比较本地 Client 哈希）；已安装 Client 独立复算 SHA-256 为 `10e5731b…`，与本地构建一致。
+- 归档内容经核对：105 个可对照 Git 的文件与干净 HEAD 逐字节一致，`package.json` 仅打包重序列化，`LICENSE` 仅换行差异；详见[第 83 轮检查点](CHECKPOINT-83.md)。
 - 启动 DSH `0.2.2-rc.5` 后页面 DOM 含 "Schematic workbench"，`__DSH_BOOT__.entries` 含 `dsh-electronic-schematic`；本轮未在页面执行命令或模型步骤。
 - 卸载后 profile 依赖为空、bundles 仅 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app`；实例已停止。
 - 逐项命令与限制见[第 83 轮检查点](CHECKPOINT-83.md)。该记录不替代用户 web profile、Windows、真实模型/后端或完整命令/面板验收；`--from` 不比较本地哈希，归档摘要会随重新打包变化。
