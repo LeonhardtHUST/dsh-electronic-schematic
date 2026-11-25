@@ -2,9 +2,9 @@
 
 ## 当前状态（type:state）
 
-第 81 轮起点为 `3bd8338`（docs-only），运行时源码仍为 `4c829ff`；本轮新增安装脚本与文档更新，具体提交见 Git 历史。Linux/WSL2 重装依赖后复验：`vp run test` 884/884（含安装脚本 33 项）、`vp run verify:client` 通过（`dist/client.js` 45,600 字节，SHA-256 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81edd6f46d75226a4af26b3d085`）、`vp run check` 通过、delivery manifest 46 项 PASS。安装脚本已在隔离 `DSH_HOME` 完成空 profile 安装与覆盖安装校验；脚本 E2E 未对当前 web profile 安装；复核期间一次误装已用官方命令回滚并核对清单哈希（见[第 81 轮检查点](CHECKPOINT-81.md)）。实际安装的 DSH 为 `0.2.2-rc.5`（历史接口依据 rc.3），宿主装载、命令、面板与卸载仍未验收。
+第 82 轮起点为 `103820a`（第 81 轮 docs-only 检查点），两处修复已在 `806ab48` 本地提交，未推送；文档变更以 Git 历史为准。第 82 轮在隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA`（profile `host-e2e`，由 shipped web 模板创建）完成安装（`action=installed`、5/5）、Client 激活、工作台、示例、Validate、报告/CSV/ERC/仿真请求/网表/内置 SVG Render 与卸载清理，并修复 Client `remote.commands` inject 与 `resolvePreset` 缺省 `element` 两处缺陷。Client 重建后 45,618 字节，SHA-256 `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253`（第 81 轮的 45,600 字节/`3b16a9d8…` 只对应旧构建）。回归：`vp run test` 884/884、`vp check` 130 个文件格式合格且 98 个文件无 lint 告警、`vp run verify:client` 通过、delivery manifest 46 项 PASS。未接触用户 `/root/.dsh/profiles/web`，未重启用户实例；用户 profile、Windows、`/schematic {"action":"status"}` 命令、真实模型与真实后端仍未验证。
 
-候选包没有固定归档：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包，摘要以实际产物为准。T01–T18 仍为 6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`，总体 DoD 未达到。详见[第 81 轮检查点](CHECKPOINT-81.md)。
+候选包没有固定归档：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包，摘要以实际产物为准。T01–T18 仍为 6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)。
 
 ## 验收目标（type:goal）
 
@@ -16,7 +16,7 @@
 
 ## 继续顺序（type:progress）
 
-1. 在获授权的专用测试 profile 运行 `vp run install:plugin -- --profile <名>`。脚本完成构建、打包、安装与组合校验，但不替代命令、面板与卸载验收；重启后按[宿主验收规程](HOST-ACCEPTANCE.md)核对加载身份、`/schematic`、工作台与卸载清理，并记录脚本现场产出的归档摘要。不要对当前 web profile 或运行中的实例直接安装。
+1. **用户专用 profile + Windows 复验（隔离冒烟已完成）**：第 82 轮已在隔离 web-template profile 完成安装、Client 激活、工作台、示例、Validate、报告/CSV/ERC/仿真请求/网表/内置 SVG Render 与卸载清理（见[第 82 轮检查点](CHECKPOINT-82.md)）。仍需在获授权的用户专用 profile 和 Windows 上重复安装/重启，按[宿主验收规程](HOST-ACCEPTANCE.md)补 `/schematic {"action":"status"}` 聊天命令、面板与清理证据，并记录脚本现场产出的归档摘要。不要对当前 web profile 或运行中的实例直接安装。
 2. 用 `vp exec node scripts/export-rlc-sources.mjs` 从 [RLC 夹具](../tests/fixtures/rlc-series-parallel.ir.json) 准备两种源码和摘要回执。配置获授权的隔离 runner 后，先跑单后端，再跑第二后端；保存实际产物、工具版本与原执行回执，先[离线核对回执与落盘文件](RENDER-EXECUTION.md#离线核对执行回执)。按[证据采集规程](RENDER-EXECUTION.md#真实-rlc-证据采集)从各自的实际产物独立记录端子组与参考地，再用[联合核对命令](RENDER-EXECUTION.md#联合核对执行回执与回读记录)比对两份回执和实际文件。检查实际产物可打开且提取证据独立后，才更新 T01/T18。
 3. 按[真图 Reader 验收规程](READER-ACCEPTANCE.md)准备独立标注，待图片和接收路由获授权后实测 Reader、人工确认和重绘；保留源观察、不确定性与人工修订记录。
 4. 按 [T16 采集规程](TOKEN-BASELINE.md)采集 idle/auto/always 各十轮真实请求，再用离线命令汇总脱敏记录；宿主是否提供请求级指标仍需先确认。

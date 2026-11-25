@@ -12,7 +12,7 @@
 - 基线已提交：`a601fcc feat: 落地原理图插件首版与验证工具链`；后续检查点见本地 Git 历史，未推送。
 - `src/core/`、Host、Client、有限 renderer、IR 生命周期、strict glyph gate、环境探测、CI、ERC、受控仿真请求、功能矩阵和T01–T18验收表已落地。
 - 本地回归见下方任务进度；delivery manifest 源文件 46 项校验通过（排除 12 项 pycache）；Python 原型发现 52 项、50 项通过、2 项因缺少 jsonschema 出错。
-- 环境：首版核实于 Windows，接口依据 DSH 0.2.2-rc.3；2026-11-25 在 Linux/WSL2 复验，当前安装 DSH 0.2.2-rc.5、Node 26.13.1、vp 1.6.0；Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice 缺失。真实后端执行、视觉模型闭环、GUI DOM 和远端 CI 仍未验收。
+- 环境：首版核实于 Windows，接口依据 DSH 0.2.2-rc.3；2026-11-25 在 Linux/WSL2 复验，当前安装 DSH 0.2.2-rc.5、Node 26.13.1、vp 1.6.0；Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice 缺失。真实后端执行、视觉模型闭环、用户 profile/Windows GUI 与远端 CI 仍未验收；第 82 轮已在隔离 web-template profile 的 DSH 页面观察工作台。
 - Strict preset在无逐图元核验材料时返回SYMBOL_UNVERIFIED；不宣称标准认证。Reader/validate/render/netlist共用IR生命周期和不确定性门禁。
 
 ## 架构与边界 type:goal
@@ -25,14 +25,14 @@
 
 ## 任务依赖 type:progress
 
-- P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。Plugin Manager 当前列出已启用的 active Fiber，但未确认它加载的是本次构建；当前包的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)。
+- P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。历史 Plugin Manager 只读观察到已启用的 active Fiber，不能确认加载的构建版本；第 82 轮已在隔离 web-template profile 完成当前构建的安装/Client 激活/工作台/示例/Validate/内置 SVG Render/卸载清理，用户 web profile 与 Windows 的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)与[第 82 轮检查点](docs/CHECKPOINT-82.md)。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：884/884（第 80 轮 851 项基线 + 安装脚本 33 项）；`vp check` 无错误或告警；`vp run verify:client` 通过；Client 包含手动执行回执下载，尚未装载验证。受信 runner 未注入，默认 `render_execute` 安全拒绝为 `SANDBOX_DENIED`。Manifest源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：884/884（第 80 轮 851 项基线 + 安装脚本 33 项）；`vp check` 130 个文件格式合格、98 个文件无 lint 告警；`vp run verify:client` 通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731b…`。第 82 轮已在隔离宿主装载验证 Client 激活、工作台面板与命令链（报告/CSV/ERC/仿真请求/网表/内置 SVG，执行请求返回 `SANDBOX_DENIED`）；用户 web profile 与 Windows 未验证。`render_execute` 未注入受信 runner，默认安全拒绝。Manifest 源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
 - P0-4：`auto`、`explicit`、`always`、`off` 共用有效激活状态；已覆盖同一实例切换到 `off` 后拒绝旧工具调用、保留设置恢复入口。`auto` 仍靠轻量工具启用，释放由命令、模型工具或 Agent 销毁触发；尚无消息预路由、自动释放与十轮真实 Token 数据。
-- 本地 bundle 曾由 Plugin Manager 重新安装并显示 `enabled: true`、`fiberPhase: active`（安装前快照 `20261119-014711-86b5`）。本轮激活逻辑未在真实宿主复测；装载状态不等于命令、页面或模型 E2E。
+- 本地 bundle 曾由 Plugin Manager 重新安装并显示 `enabled: true`、`fiberPhase: active`（安装前快照 `20261119-014711-86b5`）。第 82 轮在隔离 profile 复测 Client 激活、工作台、示例、校验、报告/CSV/ERC/仿真请求/网表/内置 SVG 渲染与卸载清理；用户 web profile 未复测，装载状态仍不等于模型、机械后端或 Windows E2E。
 - P1-2：工作台和模型工具均可从已校验 IR 导出元件 CSV，保留信号与电源端子映射。`simulate_execute` 默认拒绝；模拟证明有显式直流源的 `op` 分析须先获逐次授权，且返回带摘要的结构化回执。`tran`/`ac` 仍只准备请求。已有 [RLC 工作点离线核验](docs/SIMULATION-ACCEPTANCE.md)，尚未取得真实 ngspice 求解或金标准波形证据。
 - P1-3：角色保持默认关闭，任务参数不能改变角色权限；模型目录与图片准入等待结束后重新检查父路由及当前启用状态，派发前重读会话策略。成功回执记录授权来源，不改写 IR；尚未实测真实 Spawn、角色预设或预算。
 - T10：[ADS8681W 夹具](tests/fixtures/ads8681w-domains.ir.json)覆盖 16 个编号端子、15 个网络及独立 VREF 显隐策略；已有七个供电、回流与基准角色的专用 ERC，内置 SVG 已分域绘制，仍待浏览器、机械后端和独立产物回读。仅用于 IR 回归，不是接线建议。
@@ -79,15 +79,23 @@
 - 第 72 轮候选归档摘要 `5ed29f48…` 在本机已不可取得，不再作为当前候选包；需要时由 `install-plugin` 重新打包，摘要以实际产物和脚本输出为准。脚本 E2E 未安装到 `/root/.dsh/profiles/web`；复核期间一次误装已用官方命令回滚并核对清单哈希，见[第 81 轮检查点](docs/CHECKPOINT-81.md)。
 - 验收计数不变：6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`；总体 DoD 未达到，保留总体目标不结项。下一阶段顺序：宿主安装验收 → 真实绘图后端 → Reader 真图 → 生命周期/Token → ngspice → 符号核验与 P2。详见[第 81 轮检查点](docs/CHECKPOINT-81.md)。
 
+## 第 82 轮宿主冒烟检查点 type:progress
+
+- [检查点记录](docs/CHECKPOINT-82.md)固定隔离 web-template profile 的安装/加载/面板/示例/校验/工作台命令链/内置 SVG Render/卸载清理与两处修复。隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA`（profile `host-e2e`，由 shipped web 模板以 `--from-default-profile web` 创建），DSH `0.2.2-rc.5`、Linux/WSL2、`127.0.0.1:3099`；未接触用户 `/root/.dsh/profiles/web`。
+- 安装脚本返回 `action=installed`、5/5 校验。真实宿主暴露并修复两处缺陷：Client 缺 `remote.commands` inject（修复后 Client 45,618 字节，SHA-256 `10e5731b…`；旧 45,600/`3b16a9d8…` 只对应第 80/81 轮构建）；`resolvePreset` 拒绝缺省 `element`（修复后 Validate `valid: true`）。工作台命令链实测：报告、元件 CSV、非认证 ERC、仿真请求（`ready-for-authorized-runner`，`netlist_sha256=0ceb5ea6…`）、网表、内置 SVG 渲染均完成；Execute backend render 返回 `SANDBOX_DENIED`，符合 fail-closed。卸载后 profile 依赖为空、bundles 仅 base/web-app，重启无工作台或插件 entry。
+- 回归：`vp run test` 884/884；`vp check` 130 个文件格式合格、98 个文件无 lint 告警；`vp run verify:client` 通过。限制：仅隔离 Linux web-template profile；用户 web profile、Windows、真实模型目录/Token/角色/Spawn、真实后端/Reader/ngspice、严格符号未验证；`/schematic {"action":"status"}` 聊天命令未单独记录；报告/ERC 非认证，仿真仅准备。
+- 验收计数不变：6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`；总体 DoD 未达到，保留总体目标不结项。下一步：用户专用 profile + Windows 复验 → 真实绘图后端 → Reader 真图 → 生命周期/Token → ngspice → 符号核验与 P2。详见[第 82 轮检查点](docs/CHECKPOINT-82.md)。
+
 ## 恢复后的任务分解 type:progress
 
 以下是长期 goal 在仓库内的执行映射：每项按依赖的授权与环境拆分，勾选只表示该项本身完成，不改变 [T01–T18](docs/ACCEPTANCE.md) 的验收状态，也不新增 `PASS`。
 
 ### 交付与环境
 
-- [ ] 在获授权的专用测试 profile 用 `vp run install:plugin -- --profile <名>` 安装当前构建并重启，核对加载身份与包目录摘要（依赖：用户授权安装与重启；对应 T01、T18 的宿主前置证据，不改变其 `BLOCKED`）
-- [ ] 在专用会话验证 `/schematic {"action":"status"}`、`examples` 命令与工作台面板，保留脱敏输出（依赖：已连接且获授权的 DSH 页面；对应 T01、T18 宿主证据）
-- [ ] 按[宿主验收规程](docs/HOST-ACCEPTANCE.md)卸载并恢复，记录 bundle、Fiber、命令与工具清理结果（依赖：授权移除与重启；无直接 T 编号，属 P0-4 卸载/升级项）
+- [x] 在获授权的专用测试 profile 用 `vp run install:plugin -- --profile <名>` 安装当前构建并重启，核对加载身份与包目录摘要（第 82 轮已在隔离 web-template profile 完成安装、重启与 Client 激活；仅限隔离 profile，用户 web profile 与 Windows 未测；对应 T01、T18 的宿主前置证据，不改变其 `BLOCKED`）
+- [x] 在隔离 profile 验证工作台面板、示例（Refresh 显示 rc/ambiguous）、Validate、内置 SVG Render 与工作台命令链（报告/元件 CSV/ERC/仿真请求/网表），保留页面状态与回执（第 82 轮完成；仅限隔离 profile，见[检查点](docs/CHECKPOINT-82.md)）
+- [ ] 在专用会话验证 `/schematic {"action":"status"}` 聊天命令回执并保留脱敏输出（第 82 轮未单独记录；依赖：已连接且获授权的 DSH 页面；对应 T01、T18 宿主证据）
+- [x] 按[宿主验收规程](docs/HOST-ACCEPTANCE.md)卸载并恢复，记录 bundle、Fiber、命令与工具清理结果（第 82 轮已在隔离 profile 完成卸载清理；用户 profile 与 Windows 未测；无直接 T 编号，属 P0-4 卸载/升级项）
 - [ ] 在 Linux 远端 CI 触发同一套安装、测试与 Client 校验并留档（依赖：推送或触发授权；无直接 T 编号）
 
 ### 真实绘图后端

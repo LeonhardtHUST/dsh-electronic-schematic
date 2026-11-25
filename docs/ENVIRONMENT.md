@@ -1,6 +1,6 @@
 # 环境与复现记录
 
-首版测量：2026-11-18，Windows 本地；当前环境为 2026-11-25 的 Linux/WSL2，见[第 81 轮环境复验](#第-81-轮linuxwsl2-环境复验)。下文 2026-11-18 的表格与 PowerShell 命令保留为历史记录，不再代表当前环境。测量期间没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
+首版测量：2026-11-18，Windows 本地；当前环境为 2026-11-25 的 Linux/WSL2，见[第 81 轮环境复验](#第-81-轮linuxwsl2-环境复验)与[第 82 轮隔离宿主冒烟](#第-82-轮隔离-web-template-宿主冒烟)。下文 2026-11-18 的表格与 PowerShell 命令保留为历史记录，不再代表当前环境。测量期间没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
 
 ## 首版机器（2026-11-18，Windows）
 
@@ -170,8 +170,8 @@ vp exec node scripts/probe-environment.mjs --manifest spec/delivery-v1.0
 ```
 
 - `vp run test`：884/884 通过，0 失败 0 跳过（第 80 轮基线 851 项 + 安装脚本 33 项）。
-- `vp run verify:client`：通过，`dist/client.js` 45,600 字节，SHA-256 `3b16a9d83362e9e0ed6f50e06fbd82c76777f81edd6f46d75226a4af26b3d085`。
-- `vp run check`：128 个文件格式合格，98 个文件无 lint 错误或告警（文档编辑前基线；新增第 81 轮检查点文档后为 129 个文件）。
+- `vp run verify:client`：第 82 轮修复后重建通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253`（第 81 轮原记录为 45,600 字节、SHA-256 `3b16a9d8…`，该摘要只对应第 80/81 轮构建；见[第 82 轮检查点](CHECKPOINT-82.md)）。
+- `vp run check`：130 个文件格式合格，98 个文件无 lint 错误或告警（含第 81、82 轮检查点文档）。
 - 交付清单：`--manifest spec/delivery-v1.0` 核对 46 个源文件通过，排除 12 个生成缓存。
 - `probe-environment`：上表版本与缺失项即本次输出；探测脚本行为与限制同前文。
 
@@ -189,7 +189,24 @@ vp exec node scripts/probe-environment.mjs --manifest spec/delivery-v1.0
 
 ### 与历史 rc.3 的版本差异
 
-文档此前的 `0.2.2-rc.3` 是历史接口核实依据；当前实际安装为 `0.2.2-rc.5`。安装目录升级说明中，rc.3 条目只涉及 DeepSeek 拒答错误码，rc.4 条目只涉及搜索默认值，未见插件 Host/Client API 变更；但没有 rc.5 下的装载、命令、面板或卸载实测，不能据此宣称兼容性验收通过。需要按[宿主验收规程](HOST-ACCEPTANCE.md)在 rc.5 上重新取证。
+文档此前的 `0.2.2-rc.3` 是历史接口核实依据；当前实际安装为 `0.2.2-rc.5`。安装目录升级说明中，rc.3 条目只涉及 DeepSeek 拒答错误码，rc.4 条目只涉及搜索默认值，未见插件 Host/Client API 变更。第 82 轮已在隔离 web-template profile 对 rc.5 完成一次安装/装载/命令/面板/卸载冒烟（见下节）；用户 web profile 与 Windows 的兼容性验收仍未完成，不能据此宣称 rc.5 已全面验收。
+
+## 第 82 轮：隔离 web-template 宿主冒烟
+
+2026-11-25 在 Linux/WSL2 的隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA` 中复验真实宿主路径，profile `host-e2e` 由 shipped web 模板以 `--from-default-profile web` 创建。未接触用户 `/root/.dsh/profiles/web`，未重启用户实例。
+
+```sh
+H=/tmp/dsh-host-e2e.eh3hYA
+vp exec node scripts/install-plugin.mjs --profile host-e2e --dsh-home "$H"
+DSH_HOME=$H dsh --profile host-e2e --no-open --host 127.0.0.1 --port 3099
+DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
+```
+
+- 安装：`action=installed`、`verified=true`，5/5 组合校验通过。
+- Client：修复前激活报 `cannot get property "remote.commands" without inject`；补 `inject` 后重建 Client 为 45,618 字节、SHA-256 `10e5731b…`。
+- 页面：侧栏出现 "Schematic workbench"，面板可打开；示例 Refresh 显示 rc/ambiguous。修复缺省 `element` 后 Validate 返回 `valid: true`、`errors: []`、拓扑与 fingerprint、IR；报告、元件 CSV、非认证 ERC、仿真请求、网表与内置 SVG 渲染均按回执完成，Execute backend render 返回 `SANDBOX_DENIED`。逐项结果见[第 82 轮检查点](CHECKPOINT-82.md)。
+- 卸载：`dsh plugin --profile host-e2e remove dsh-electronic-schematic` 后 `dependencies` 为空、bundles 仅 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app`、`node_modules` 插件目录消失、`--dump-config` 无插件；重启后无工作台与插件 entry，无相关 console 错误。
+- 限制：只覆盖隔离 web-template profile、DSH `0.2.2-rc.5`、Linux/WSL2；用户 web profile、Windows、真实模型/Token/角色/Spawn、真实 CircuiTikZ/Schemdraw/ngspice、Reader 真图与严格符号仍未验证。报告/ERC 不是标准认证，仿真请求未执行。
 
 ## 后续依赖与权限
 

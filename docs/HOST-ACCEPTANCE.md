@@ -1,8 +1,8 @@
 # 锁定 DSH 的安装与卸载验收
 
-依据 [PRD §13.3 和 §15](../spec/delivery-v1.0/DSH-Schematic-PRD.md#133-必须运行的验证)。本页是操作规程，不是已执行的验收记录。当前安装版 DSH 为 `0.2.2-rc.5`（历史接口依据为 `0.2.2-rc.3`），插件装载、命令、面板与卸载均未验收。
+依据 [PRD §13.3 和 §15](../spec/delivery-v1.0/DSH-Schematic-PRD.md#133-必须运行的验证)。本页是操作规程，不是已执行的验收记录。当前安装版 DSH 为 `0.2.2-rc.5`（历史接口依据为 `0.2.2-rc.3`）。用户 web profile 的插件装载、命令、面板与卸载仍未验收；第 82 轮已在隔离 web-template profile 完成一次冒烟，见[第 82 轮隔离宿主冒烟记录](#第-82-轮隔离宿主冒烟记录)。
 
-候选包不再固定为某一历史归档：用仓库的一键脚本现场构建打包并安装（`vp run install:plugin -- --profile <名>`），记录脚本打印的归档路径、字节数与 SHA-256，并复算核对。第 72 轮归档摘要 `5ed29f48…` 只用于历史记录，本机已不可取得，不得当作当前候选包。本轮实际打包样本为 214,513 字节、SHA-256 `17e2e49a6c66a32c607929e0e9b319a98aeb4b978fede0685ea24f4a13745116`，在文档更新前生成；重新打包后摘要会变化，验收以脚本现场输出为准。包内文档是打包时的快照，不适用于新归档。
+候选包不再固定为某一历史归档：用仓库的一键脚本现场构建打包并安装（`vp run install:plugin -- --profile <名>`），记录脚本打印的归档路径、字节数与 SHA-256，并复算核对。第 72 轮归档摘要 `5ed29f48…` 只用于历史记录，本机已不可取得，不得当作当前候选包。第 82 轮隔离安装实际产物为 221,623 字节、SHA-256 `7f3800b4b7e29b7ced2e158b26348ed7e2fd052664bf82b6383b66c9794e201e`，生成于本轮文档修改前；重新打包后摘要会变化，验收以脚本现场输出为准。包内文档是打包时的快照，不适用于新归档。
 
 ## 开始前
 
@@ -13,7 +13,7 @@
 ## 安装与加载身份
 
 1. 保存脱敏安装结果的 `application`、警告、包标识及操作时间。`restart-required` 不是已加载；替换已装包时须在授权后重启，确保载入新的 JavaScript 模块。`failed`、`overridden` 或仍待重启时，不继续声称已生效。使用一键脚本时，同时记录其 `action`（`installed`/`replaced`）、归档摘要与组合校验结果；`action=replaced` 同样需要重启。
-2. 用获授权的宿主检查能力确认实际插件 Fiber 及其报告的 `packageDir`。若能只读检查该目录，对照下表计算摘要。文件摘要只能证明目录里的文件；仍需重启后观察实际行为。若宿主无法提供已加载目录或无法确认 Client 模块，记录该部分未验证，不从 profile 路径猜测。仅显示 `active`、同名版本或不变的 slot ID 不构成新包证据。Client 摘要与第 63、66 轮一致，不能单独区分这些包；当前运行时包含供电单元校验，对应 `src/core/topology.js` 的摘要。
+2. 用获授权的宿主检查能力确认实际插件 Fiber 及其报告的 `packageDir`。若能只读检查该目录，对照下表计算摘要。文件摘要只能证明目录里的文件；仍需重启后观察实际行为。若宿主无法提供已加载目录或无法确认 Client 模块，记录该部分未验证，不从 profile 路径猜测。仅显示 `active`、同名版本或不变的 slot ID 不构成新包证据。当前 `dist/client.js` 为 45,618 字节，对应第 82 轮修复后的构建；第 63、66、72 轮记录的 45,600 字节与旧摘要只证明历史构建。
 3. 在专用会话运行 `/schematic {"action":"status"}` 与 `/schematic {"action":"examples","options":{"name":"rc"}}`，分别记录成功 envelope、插件标识和返回的 RC 示例。任何探针若不会被宿主识别为本地命令、可能发给模型，则停止，不把命令文本作为普通聊天发送。命令状态或示例可用只证明操作存在，不能区分历史版本。
 
 | 当前运行时文件             | SHA-256                                                            |
@@ -22,7 +22,20 @@
 | `src/core/topology.js`     | `b483efca6a523c3242633bfd31b548416e212d1bd2f5241115c1dc347c77a8bc` |
 | `src/render/index.js`      | `3d24b628a76c2dbd6366acf211fb20f10e47b68e90ee3b63796b2684ea9edfb4` |
 | `src/render/logic-gate.js` | `e697a50ec7ac64b31c13342d4b2e1b546169298654bd49ba5a09753d49be8492` |
-| `dist/client.js`           | `3b16a9d83362e9e0ed6f50e06fbd82c76777f81edd6f46d75226a4af26b3d085` |
+| `dist/client.js`           | `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253` |
+
+## 第 82 轮隔离宿主冒烟记录
+
+2026-11-25 在 Linux/WSL2 的隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA` 中，用 shipped web 模板创建 profile `host-e2e`（`--from-default-profile web`），以 `scripts/install-plugin.mjs --profile host-e2e --dsh-home <H>` 安装（`action=installed`、5/5 校验），并用 `DSH_HOME=<H> dsh --profile host-e2e --no-open --host 127.0.0.1 --port 3099`（DSH `0.2.2-rc.5`）启动。未接触用户 `/root/.dsh/profiles/web`，未重启用户实例。
+
+该隔离 profile 已完成的宿主路径观察：
+
+- 安装与 Client 激活：修复 `remote.commands` inject 后，插件 entry `enabled`，Client 无激活错误，侧栏出现 "Schematic workbench"。
+- 工作台：面板可打开；示例 Refresh 显示 rc/ambiguous；Validate 返回 `valid: true`、`errors: []`、拓扑与 fingerprint、IR。
+- 命令链（真实 Host Remote）：Generate validation report、Export component CSV（C1/R1/V1）、Run ERC checks（`certified=false`）、Prepare simulation request（`source_execution=not-executed`、`status=ready-for-authorized-runner`）、Export netlist（含 `.end`）、Render SVG（data URI 预览）均完成并返回回执；Execute backend render 返回 `SANDBOX_DENIED`，符合 fail-closed，不是真实后端执行。
+- 卸载清理：`dsh plugin --profile host-e2e remove dsh-electronic-schematic` 后 profile 依赖为空、bundles 仅 base/web-app、插件目录消失、`--dump-config` 无插件；重启后无工作台与插件 entry、无相关 console 错误。
+
+逐项缺陷、命令与结果见[第 82 轮检查点](CHECKPOINT-82.md)。该记录不替代用户专用 profile、Windows、`/schematic {"action":"status"}` 命令、真实模型/Token/角色、真实 CircuiTikZ/Schemdraw/ngspice、Reader 真图或严格符号的完整验收；报告与 ERC 不是标准认证，仿真只是请求准备。
 
 ## 工作台与新增行为
 
@@ -34,4 +47,4 @@
 
 1. 仅在明确授权的测试 profile 中，用宿主支持的移除入口移除此候选 bundle，不把停用当作卸载；一键安装脚本不执行卸载。按宿主要求重启或刷新后，记录 bundle 条目及原插件 Fiber、工作台侧栏与主面板已移除。用宿主命令列表或获授权检查确认 `/schematic` 不再注册，不把未知斜杠命令发给模型；若可检查，也记录原工具和提示段注册已清除。
 2. 核对专用会话的验收产物仍可取得、未影响其他插件与会话；保留失败或需重启结果。若测试前明确允许替换原插件，按授权范围使用宿主支持的恢复途径恢复原状态，并单独记录恢复结果。不得直接编辑或删除 profile 文件。
-3. 每个平台独立留档：日期和时区、宿主与 OS 版本、输入归档摘要或固定目录身份、安装/重启结果、加载身份核对、命令与面板结果、卸载及恢复结果。对每项标记已实测、失败或未测，并附脱敏的输出或证据路径。当前 Windows 和 Linux 均缺此候选的完整证据；完成此规程只覆盖宿主安装路径，不替代 T01/T18 的真实渲染或其他 PRD 退出条件。
+3. 每个平台独立留档：日期和时区、宿主与 OS 版本、输入归档摘要或固定目录身份、安装/重启结果、加载身份核对、命令与面板结果、卸载及恢复结果。对每项标记已实测、失败或未测，并附脱敏的输出或证据路径。第 82 轮仅在隔离 Linux web-template profile 完成一次冒烟；用户专用 profile 与 Windows 的完整证据仍缺，该冒烟不替代 T01/T18 的真实渲染或其他 PRD 退出条件。
