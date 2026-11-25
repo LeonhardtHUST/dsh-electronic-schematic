@@ -1,0 +1,6 @@
+{
+  "schema_version": "rlc-op-check/1.0",
+  "scope": "supplied-op-receipt-only",
+  "matches": true,
+  "reason": null
+}

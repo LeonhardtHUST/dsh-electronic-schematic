@@ -1,0 +1,144 @@
+{
+  "schema_version": "schematic-label-observations/1.0",
+  "artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+  "rows": [3.4039, 71.4361, 139.4687, 207.5006],
+  "comps": [
+    {
+      "id": "V1",
+      "tx": 32.8244,
+      "ty": -16.3135
+    },
+    {
+      "id": "R1",
+      "tx": 34.2082,
+      "ty": 58.2669
+    },
+    {
+      "id": "L1",
+      "tx": 32.9628,
+      "ty": 126.2995
+    },
+    {
+      "id": "C1",
+      "tx": 31.8558,
+      "ty": 187.7836
+    }
+  ],
+  "net": [
+    {
+      "text": "VIN",
+      "tx": -22.0617,
+      "ty": 3.4039
+    },
+    {
+      "text": "GND",
+      "tx": 116.9071,
+      "ty": 3.4039
+    },
+    {
+      "text": "VIN",
+      "tx": -22.0617,
+      "ty": 71.4361
+    },
+    {
+      "text": "VOUT",
+      "tx": 116.9071,
+      "ty": 71.4361
+    },
+    {
+      "text": "VOUT",
+      "tx": -33.1314,
+      "ty": 139.4687
+    },
+    {
+      "text": "GND",
+      "tx": 116.9071,
+      "ty": 139.4687
+    },
+    {
+      "text": "VOUT",
+      "tx": -33.1314,
+      "ty": 207.5006
+    },
+    {
+      "text": "GND",
+      "tx": 116.9071,
+      "ty": 207.5006
+    }
+  ],
+  "legend": ["Referenceground(SPICEnode0):GND"],
+  "terminals": [
+    {
+      "component_id": "V1",
+      "terminal_id": "1",
+      "net_label": "VIN",
+      "net_x": -22.0617,
+      "net_y": 3.4039,
+      "component_x": 32.8244,
+      "component_y": -16.3135
+    },
+    {
+      "component_id": "V1",
+      "terminal_id": "2",
+      "net_label": "GND",
+      "net_x": 116.9071,
+      "net_y": 3.4039,
+      "component_x": 32.8244,
+      "component_y": -16.3135
+    },
+    {
+      "component_id": "R1",
+      "terminal_id": "1",
+      "net_label": "VIN",
+      "net_x": -22.0617,
+      "net_y": 71.4361,
+      "component_x": 34.2082,
+      "component_y": 58.2669
+    },
+    {
+      "component_id": "R1",
+      "terminal_id": "2",
+      "net_label": "VOUT",
+      "net_x": 116.9071,
+      "net_y": 71.4361,
+      "component_x": 34.2082,
+      "component_y": 58.2669
+    },
+    {
+      "component_id": "L1",
+      "terminal_id": "1",
+      "net_label": "VOUT",
+      "net_x": -33.1314,
+      "net_y": 139.4687,
+      "component_x": 32.9628,
+      "component_y": 126.2995
+    },
+    {
+      "component_id": "L1",
+      "terminal_id": "2",
+      "net_label": "GND",
+      "net_x": 116.9071,
+      "net_y": 139.4687,
+      "component_x": 32.9628,
+      "component_y": 126.2995
+    },
+    {
+      "component_id": "C1",
+      "terminal_id": "1",
+      "net_label": "VOUT",
+      "net_x": -33.1314,
+      "net_y": 207.5006,
+      "component_x": 31.8558,
+      "component_y": 187.7836
+    },
+    {
+      "component_id": "C1",
+      "terminal_id": "2",
+      "net_label": "GND",
+      "net_x": 116.9071,
+      "net_y": 207.5006,
+      "component_x": 31.8558,
+      "component_y": 187.7836
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": "rlc-readback-check/1.0",
+  "scope": "supplied-groups-only",
+  "backend": "circuitikz",
+  "source_sha256": "6636ef3b82464a6ed70c3542b5f54c0549876932307749a11d36aea23e58337f",
+  "artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+  "matches": true,
+  "missingTerminals": [],
+  "extraTerminals": [],
+  "missingGroups": [],
+  "extraGroups": []
+}

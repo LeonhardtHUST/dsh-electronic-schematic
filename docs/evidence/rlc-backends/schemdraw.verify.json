@@ -1,0 +1,12 @@
+{
+  "schema_version": "rlc-readback-check/1.0",
+  "scope": "supplied-groups-only",
+  "backend": "schemdraw",
+  "source_sha256": "e4be283e9410fd8429f8008f74a4b3e6a8a5643c241705154c3dbf677d1b6b08",
+  "artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+  "matches": true,
+  "missingTerminals": [],
+  "extraTerminals": [],
+  "missingGroups": [],
+  "extraGroups": []
+}

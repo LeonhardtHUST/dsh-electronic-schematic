@@ -1,0 +1,121 @@
+{
+  "schema_version": "schematic-label-observations/1.0",
+  "artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+  "dots": [
+    {
+      "x": 0,
+      "y": 0,
+      "r": 2.7
+    },
+    {
+      "x": 144,
+      "y": 0,
+      "r": 2.7
+    },
+    {
+      "x": 0,
+      "y": 86.4,
+      "r": 2.7
+    },
+    {
+      "x": 144,
+      "y": 86.4,
+      "r": 2.7
+    },
+    {
+      "x": 0,
+      "y": 172.8,
+      "r": 2.7
+    },
+    {
+      "x": 144,
+      "y": 172.8,
+      "r": 2.7
+    },
+    {
+      "x": 0,
+      "y": 259.2,
+      "r": 2.7
+    },
+    {
+      "x": 144,
+      "y": 259.2,
+      "r": 2.7
+    }
+  ],
+  "terminals": [
+    {
+      "component_id": "V1",
+      "terminal_id": "1",
+      "net_label": "VIN",
+      "dot_x": 0,
+      "dot_y": 0,
+      "label_x": -6.3,
+      "label_y": -14
+    },
+    {
+      "component_id": "V1",
+      "terminal_id": "2",
+      "net_label": "GND",
+      "dot_x": 144,
+      "dot_y": 0,
+      "label_x": 150.29999999999998,
+      "label_y": -14
+    },
+    {
+      "component_id": "R1",
+      "terminal_id": "1",
+      "net_label": "VIN",
+      "dot_x": 0,
+      "dot_y": 86.4,
+      "label_x": -6.3,
+      "label_y": 72.39999999999999
+    },
+    {
+      "component_id": "R1",
+      "terminal_id": "2",
+      "net_label": "VOUT",
+      "dot_x": 144,
+      "dot_y": 86.4,
+      "label_x": 150.29999999999998,
+      "label_y": 72.39999999999999
+    },
+    {
+      "component_id": "L1",
+      "terminal_id": "1",
+      "net_label": "VOUT",
+      "dot_x": 0,
+      "dot_y": 172.8,
+      "label_x": -6.3,
+      "label_y": 158.79999999999998
+    },
+    {
+      "component_id": "L1",
+      "terminal_id": "2",
+      "net_label": "GND",
+      "dot_x": 144,
+      "dot_y": 172.8,
+      "label_x": 150.29999999999998,
+      "label_y": 158.79999999999998
+    },
+    {
+      "component_id": "C1",
+      "terminal_id": "1",
+      "net_label": "VOUT",
+      "dot_x": 0,
+      "dot_y": 259.2,
+      "label_x": -6.3,
+      "label_y": 245.2
+    },
+    {
+      "component_id": "C1",
+      "terminal_id": "2",
+      "net_label": "GND",
+      "dot_x": 144,
+      "dot_y": 259.2,
+      "label_x": 150.29999999999998,
+      "label_y": 245.2
+    }
+  ],
+  "reference_ground_label": "GND"
+}

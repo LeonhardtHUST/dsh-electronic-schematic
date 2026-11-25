@@ -1,0 +1,6 @@
+* dsh-schematic generated from verified IR; models limited to R/C/L/V/I
+V1 VIN 0 DC 10
+R1 VIN VOUT 100
+L1 VOUT 0 10m
+C1 VOUT 0 100n
+.end

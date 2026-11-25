@@ -1,0 +1,27 @@
+{
+  "simulation_version": "dsh-schematic-simulation/1.0",
+  "analysis": "op",
+  "source_execution": "executed",
+  "status": "completed",
+  "netlist_sha256": "319c5c046eadc83d7fca4d8de4a769f893b0ed312ac08c67e55bfbb6bc682243",
+  "waveform_sha256": "1e7e7466920290bdbf3e0a75f4022b33cbd8f9fc7aef1153c21e3b234a8148d4",
+  "version": "ngspice-42",
+  "signals": [
+    {
+      "name": "v(vin)",
+      "values": [10]
+    },
+    {
+      "name": "v(vout)",
+      "values": [0]
+    },
+    {
+      "name": "i(v1)",
+      "values": [-0.1]
+    },
+    {
+      "name": "i(l1)",
+      "values": [0.1]
+    }
+  ]
+}

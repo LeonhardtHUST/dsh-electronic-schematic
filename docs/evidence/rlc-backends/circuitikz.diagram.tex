@@ -1,0 +1,13 @@
+% Candidate schematic only; not standards certification.
+% Repeated net labels represent the same electrical net. No source execution occurs in this plugin.
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{circuitikz}
+\begin{document}
+\begin{circuitikz}
+\draw[european resistors] (0,0) node[left]{VIN} to[V,l={V1: DC 10},*-*] node[pos=0.25,above,font=\small]{$+$} node[pos=0.75,above,font=\small]{$-$} (4,0) node[right]{GND};
+\draw[european resistors] (0,-2.4) node[left]{VIN} to[R,l={R1: 100 \ensuremath{\Omega}},*-*] (4,-2.4) node[right]{VOUT};
+\draw[european resistors] (0,-4.8) node[left]{VOUT} to[L,l={L1: 10 mH},*-*] (4,-4.8) node[right]{GND};
+\draw[european resistors] (0,-7.199999999999999) node[left]{VOUT} to[C,l={C1: 100 nF},*-*] (4,-7.199999999999999) node[right]{GND};
+\node[anchor=west] at (0,-9.6) {Reference ground (SPICE node 0): GND};
+\end{circuitikz}
+\end{document}
