@@ -6,6 +6,9 @@ dist/
 coverage/
 .vite-cache/
 
+# Local plugin install artifacts (content-hashed tarballs)
+.dsh-install/
+
 # Vite+ generated hook dispatcher (project-owned hooks are committed)
 .githooks/_/
 .vite-hooks/_

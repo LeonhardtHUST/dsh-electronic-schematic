@@ -29,6 +29,7 @@
     "fmt": "vp fmt",
     "build": "vp build",
     "verify:client": "vp build && vp exec node scripts/verify-client-bundle.js",
+    "install:plugin": "vp exec node scripts/install-plugin.mjs",
     "commitlint": "vp exec commitlint",
     "prepare": "vp config --no-agent"
   },
