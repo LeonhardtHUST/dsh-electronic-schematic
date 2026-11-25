@@ -81,7 +81,7 @@ DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
   - 重新 Validate：`valid=true`、`ambiguous_crossings=[]`、revision=1，`read_status` 仍为 `provisional`；
   - 再次 Export netlist 仍失败 `CORE_ERROR: image-to-netlist requires verified/author-confirmed connectivity`，证明单次确认不提升整图、不解锁网表（T07 仍 `BLOCKED`；T15 限定 `PASS` 范围不变）。
 - 下载：rc 示例 Export component CSV 后点击 Download result，浏览器实际下载 `components.csv`（288 字节，3 行数据 C1/R1/V1，含端子映射 JSON 列）。这是工作台下载路径的真实宿主证据；T01/T18 仍因无真实后端而 `BLOCKED`。
-- 状态与激活：工作台 Status 返回 `plugin=dsh-electronic-schematic`、`active=false`、`activation=auto`、`persistence=profile`、`config.valid=true`、`capabilities.spawn/catalog/renderer=true`，actions 列表完整；随后 Activate 返回 `active=true`、`mode=auto`、`tools=["schematic"]`，Deactivate 返回 `active=false`。这是 P0-4 激活/停用在真实宿主的补充证据；仍无模型步骤，未验证工具在模型请求中的可见性。
+- 状态与激活：工作台 Status 返回 `plugin=dsh-electronic-schematic`、`active=false`、`activation=auto`、`persistence=profile`、`config.valid=true`、`capabilities.spawn/catalog/renderer=true`，actions 列表完整；随后 Activate 返回 `active=true`、`mode=auto`、`tools=["schematic"]`，Deactivate 返回 `active=false`。另将 activation 设为 `off` 并 Save settings（`saved=true`、`persistence=profile`、`config.activation=off`），Validate 返回 `SCHEMATIC_DISABLED`；恢复 `auto` 并保存后 Validate 恢复 `valid=true`。这是 P0-4 激活/停用与 off 门禁在真实宿主的补充证据；仍无模型步骤，未验证工具在模型请求中的可见性。
 - 聊天 `/schematic {"action":"status"}`：隔离 profile 无模型配置，聊天输入框的 Send message 在无模型选择时 disabled，命令未发出，仍算未测；命令链只经工作台 Host Remote 验证（工作台 Status 按钮已返回 status envelope，见上）。
 
 ## 卸载清理
