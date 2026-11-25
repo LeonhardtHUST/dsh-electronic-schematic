@@ -1,8 +1,8 @@
 # 锁定 DSH 的安装与卸载验收
 
-依据 [PRD §13.3 和 §15](../spec/delivery-v1.0/DSH-Schematic-PRD.md#133-必须运行的验证)。本页是操作规程，不是已执行的验收记录。当前安装版 DSH 为 `0.2.2-rc.5`（历史接口依据为 `0.2.2-rc.3`）。用户 web profile 的插件装载、命令、面板与卸载仍未验收；第 82 轮已在隔离 web-template profile 完成一次冒烟，见[第 82 轮隔离宿主冒烟记录](#第-82-轮隔离宿主冒烟记录)。
+依据 [PRD §13.3 和 §15](../spec/delivery-v1.0/DSH-Schematic-PRD.md#133-必须运行的验证)。本页是操作规程，不是已执行的验收记录。当前安装版 DSH 为 `0.2.2-rc.5`（历史接口依据为 `0.2.2-rc.3`）。用户 web profile 的插件装载、命令、面板与卸载仍未验收；第 82 轮已在隔离 web-template profile 完成一次冒烟，第 83 轮用干净 HEAD 归档完成 `--from` 安装/加载，见[第 82 轮隔离宿主冒烟记录](#第-82-轮隔离宿主冒烟记录)与[第 83 轮归档安装与加载](#第-83-轮归档安装与加载)。
 
-候选包不再固定为某一历史归档：用仓库的一键脚本现场构建打包并安装（`vp run install:plugin -- --profile <名>`），记录脚本打印的归档路径、字节数与 SHA-256，并复算核对。第 72 轮归档摘要 `5ed29f48…` 只用于历史记录，本机已不可取得，不得当作当前候选包。第 82 轮隔离安装实际产物为 221,623 字节、SHA-256 `7f3800b4b7e29b7ced2e158b26348ed7e2fd052664bf82b6383b66c9794e201e`，生成于本轮文档修改前；重新打包后摘要会变化，验收以脚本现场输出为准。包内文档是打包时的快照，不适用于新归档。
+候选包不再固定为某一历史归档：用仓库的一键脚本现场构建打包并安装（`vp run install:plugin -- --profile <名>`），记录脚本打印的归档路径、字节数与 SHA-256，并复算核对。第 72 轮归档摘要 `5ed29f48…` 只用于历史记录，本机已不可取得，不得当作当前候选包。第 83 轮从干净 HEAD `57935d4` 构建的候选归档为 229,294 字节、SHA-256 `18b0debc3aea514119c38544704ba16229daab34be2af088ee2be26588f163a2`、108 个普通条目；该摘要只对应本轮产物，重新打包后会变化，验收以脚本现场输出为准。包内文档是打包时的快照，不适用于新归档。
 
 ## 开始前
 
@@ -41,6 +41,23 @@
 
 逐项缺陷、命令与结果见[第 82 轮检查点](CHECKPOINT-82.md)。该记录不替代用户专用 profile、Windows、`/schematic {"action":"status"}` 命令（本轮因无模型未发送）、真实模型/Token/角色、真实 CircuiTikZ/Schemdraw/ngspice、Reader 真图或严格符号的完整验收（`gbt-strict` 只验证了拒绝，无 verified 图元）；报告与 ERC 不是标准认证，仿真只是请求准备。
 
+## 第 83 轮归档安装与加载
+
+2026-11-25 从干净 HEAD `57935d4` 构建候选归档（229,294 字节、SHA-256 `18b0debc…`、108 个普通条目），在隔离 `DSH_HOME=/tmp/dsh-archive-e2e.binHPm` 的 web-template profile `archive-e2e` 中验证：
+
+```sh
+DSH_HOME=<H> dsh --profile archive-e2e --from-default-profile web --dump-config
+vp exec node scripts/install-plugin.mjs --profile archive-e2e --dsh-home <H> \
+  --from .dsh-install/dsh-electronic-schematic-0.1.0-18b0debc3aea.tgz --json
+DSH_HOME=<H> dsh --profile archive-e2e --no-open --host 127.0.0.1 --port 3099
+DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
+```
+
+- 安装结果 `action=installed`；5 项检查中 4 项 pass，`client_artifact=skip`（`--from` 按设计不比较本地 Client 哈希）；已安装 Client 独立复算 SHA-256 为 `10e5731b…`，与本地构建一致。
+- 启动 DSH `0.2.2-rc.5` 后页面 DOM 含 "Schematic workbench"，`__DSH_BOOT__.entries` 含 `dsh-electronic-schematic`；本轮未在页面执行命令或模型步骤。
+- 卸载后 profile 依赖为空、bundles 仅 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app`；实例已停止。
+- 逐项命令与限制见[第 83 轮检查点](CHECKPOINT-83.md)。该记录不替代用户 web profile、Windows、真实模型/后端或完整命令/面板验收；`--from` 不比较本地哈希，归档摘要会随重新打包变化。
+
 ## 工作台与新增行为
 
 1. 在已连接、获授权的 DSH 页面确认「原理图工作台」侧栏与主面板都可访问。在面板选定本次专用会话后，从源码提交 `d093774` 取得[合成混合逻辑门 IR](../tests/fixtures/mixed-gates.ir.json)（安装包不含此夹具），记录所用文件的 SHA-256。导入后先校验，再选 Default 和 SVG 做预览。记录输出报告的 AND/OR `logic_shape: distinctive-shape`、A/B/Y 端子映射、`source_execution: not-executed` 及候选警告；检查面板无加载错误、标签可读，必要时人工下载预览 SVG 并保留原文件。该新增行为用于区分旧 Host；不能仅凭它确认 Client 字节或标准符合性。
@@ -51,4 +68,4 @@
 
 1. 仅在明确授权的测试 profile 中，用宿主支持的移除入口移除此候选 bundle，不把停用当作卸载；一键安装脚本不执行卸载。按宿主要求重启或刷新后，记录 bundle 条目及原插件 Fiber、工作台侧栏与主面板已移除。用宿主命令列表或获授权检查确认 `/schematic` 不再注册，不把未知斜杠命令发给模型；若可检查，也记录原工具和提示段注册已清除。
 2. 核对专用会话的验收产物仍可取得、未影响其他插件与会话；保留失败或需重启结果。若测试前明确允许替换原插件，按授权范围使用宿主支持的恢复途径恢复原状态，并单独记录恢复结果。不得直接编辑或删除 profile 文件。
-3. 每个平台独立留档：日期和时区、宿主与 OS 版本、输入归档摘要或固定目录身份、安装/重启结果、加载身份核对、命令与面板结果、卸载及恢复结果。对每项标记已实测、失败或未测，并附脱敏的输出或证据路径。第 82 轮仅在隔离 Linux web-template profile 完成一次冒烟；用户专用 profile 与 Windows 的完整证据仍缺，该冒烟不替代 T01/T18 的真实渲染或其他 PRD 退出条件。
+3. 每个平台独立留档：日期和时区、宿主与 OS 版本、输入归档摘要或固定目录身份、安装/重启结果、加载身份核对、命令与面板结果、卸载及恢复结果。对每项标记已实测、失败或未测，并附脱敏的输出或证据路径。第 82/83 轮仅在隔离 Linux web-template profile 完成冒烟（第 82 轮功能冒烟、第 83 轮干净 HEAD 归档安装/加载）；用户专用 profile 与 Windows 的完整证据仍缺，该冒烟不替代 T01/T18 的真实渲染或其他 PRD 退出条件。

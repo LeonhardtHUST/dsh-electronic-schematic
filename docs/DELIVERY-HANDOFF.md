@@ -2,9 +2,9 @@
 
 ## 当前状态（type:state）
 
-第 82 轮起点为 `103820a`（第 81 轮 docs-only 检查点），两处修复已在 `806ab48` 本地提交，未推送；文档变更以 Git 历史为准。第 82 轮在隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA`（profile `host-e2e`，由 shipped web 模板创建）完成安装（`action=installed`、5/5）、Client 激活、工作台、示例、Validate、报告/CSV/ERC/仿真请求/网表/内置 SVG Render 与卸载清理，并修复 Client `remote.commands` inject 与 `resolvePreset` 缺省 `element` 两处缺陷。Client 重建后 45,618 字节，SHA-256 `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253`（第 81 轮的 45,600 字节/`3b16a9d8…` 只对应旧构建）。回归：`vp run test` 884/884、`vp check` 130 个文件格式合格且 98 个文件无 lint 告警、`vp run verify:client` 通过、delivery manifest 46 项 PASS。未接触用户 `/root/.dsh/profiles/web`，未重启用户实例；用户 profile、Windows、`/schematic {"action":"status"}` 命令、真实模型与真实后端仍未验证。
+第 82 轮起点为 `103820a`（第 81 轮 docs-only 检查点），两处修复已在 `806ab48` 本地提交，未推送；文档变更以 Git 历史为准。第 82 轮在隔离 `DSH_HOME=/tmp/dsh-host-e2e.eh3hYA`（profile `host-e2e`，由 shipped web 模板创建）完成安装（`action=installed`、5/5）、Client 激活、工作台、示例、Validate、报告/CSV/ERC/仿真请求/网表/内置 SVG Render 与卸载清理，并修复 Client `remote.commands` inject 与 `resolvePreset` 缺省 `element` 两处缺陷。Client 重建后 45,618 字节，SHA-256 `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253`（第 81 轮的 45,600 字节/`3b16a9d8…` 只对应旧构建）。第 83 轮从干净 HEAD `57935d4` 构建候选归档（229,294 字节、SHA-256 `18b0debc…`、108 个普通条目），在隔离 `DSH_HOME=/tmp/dsh-archive-e2e.binHPm` 的 profile `archive-e2e` 以 `--from` 安装（checks 4 pass + `client_artifact=skip`），已安装 Client 复算为 `10e5731b…` 且与本地一致；DSH `0.2.2-rc.5` 页面 DOM 含 "Schematic workbench"、boot entries 含本插件；随后已卸载并停止实例。回归：`vp run test` 884/884、`vp check` 131 个文件格式合格且 98 个文件无 lint 告警、`vp run verify:client` 通过、delivery manifest 46 项 PASS。未接触用户 `/root/.dsh/profiles/web`，未重启用户实例；用户 profile、Windows、`/schematic {"action":"status"}` 命令、真实模型与真实后端仍未验证。
 
-候选包没有固定归档：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包，摘要以实际产物为准。T01–T18 仍为 6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)。
+候选包没有固定摘要：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包；第 83 轮归档 SHA-256 `18b0debc…` 只对应干净 HEAD 构建的这一份产物，重新构建或打包会变化，用户 profile 安装前仍需现场复算。T01–T18 仍为 6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)与[第 83 轮检查点](CHECKPOINT-83.md)。
 
 ## 验收目标（type:goal）
 

@@ -27,7 +27,7 @@
 
 - P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。历史 Plugin Manager 只读观察到已启用的 active Fiber，不能确认加载的构建版本；第 82 轮已在隔离 web-template profile 完成当前构建的安装/Client 激活/工作台/示例/Validate/内置 SVG Render/卸载清理，用户 web profile 与 Windows 的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)与[第 82 轮检查点](docs/CHECKPOINT-82.md)。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：884/884（第 80 轮 851 项基线 + 安装脚本 33 项）；`vp check` 130 个文件格式合格、98 个文件无 lint 告警；`vp run verify:client` 通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731b…`。第 82 轮已在隔离宿主装载验证 Client 激活、工作台面板与命令链（报告/CSV/ERC/仿真请求/网表/内置 SVG，执行请求返回 `SANDBOX_DENIED`）；用户 web profile 与 Windows 未验证。`render_execute` 未注入受信 runner，默认安全拒绝。Manifest 源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：884/884（第 80 轮 851 项基线 + 安装脚本 33 项）；`vp check` 131 个文件格式合格、98 个文件无 lint 告警（新增第 83 轮检查点后）；`vp run verify:client` 通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731b…`。第 82 轮已在隔离宿主装载验证 Client 激活、工作台面板与命令链（报告/CSV/ERC/仿真请求/网表/内置 SVG，执行请求返回 `SANDBOX_DENIED`）；用户 web profile 与 Windows 未验证。`render_execute` 未注入受信 runner，默认安全拒绝。Manifest 源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
 - P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
 - P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
@@ -86,6 +86,13 @@
 - 补充实测：rc 示例预设 default→`ieee-classic` 的两次 Render SVG 拓扑指纹均为 `8a224f2f…`；切到 `gbt-strict` 后 Render SVG 返回 `Action failed`、`SYMBOL_UNVERIFIED`（无 bundled verified 图元）；ambiguous 示例 netlist fail-closed（`unresolved crossings: x1`）；人工确认 x1=`disconnected` 成功（revision 0→1，`fdcdf004…`→`a115e49f…`，history 记录 `user-confirmation` 与中文备注），重新 Validate 仍 `provisional`、netlist 仍拒绝；元件 CSV 实际下载 288 字节（C1/R1/V1）。T07 仍 `BLOCKED`，T13/T15 限定 `PASS` 范围不变（无 verified 图元），T01/T18 仍 `BLOCKED`。
 - 回归：`vp run test` 884/884；`vp check` 130 个文件格式合格、98 个文件无 lint 告警；`vp run verify:client` 通过。限制：仅隔离 Linux web-template profile；用户 web profile、Windows、真实模型目录/Token/角色/Spawn、真实后端/Reader/ngspice、严格符号未验证；`/schematic {"action":"status"}` 聊天命令因隔离 profile 无模型、Send message disabled，未测；报告/ERC 非认证，仿真仅准备。
 - 验收计数不变：6 项限定 `PASS`、8 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`；总体 DoD 未达到，保留总体目标不结项。下一步：用户专用 profile + Windows 复验 → 真实绘图后端 → Reader 真图 → 生命周期/Token → ngspice → 符号核验与 P2。详见[第 82 轮检查点](docs/CHECKPOINT-82.md)。
+
+## 第 83 轮候选归档检查点 type:progress
+
+- 干净 HEAD `57935d466b5c1edf33b150e4aa0fec8c61342659`（docs），构建时工作树干净。`vp run verify:client` 通过（`dist/client.js` 45,618 字节、SHA-256 `10e5731b…`）；`vp pm pack` 产物为 `.dsh-install/dsh-electronic-schematic-0.1.0-18b0debc3aea.tgz`，229,294 字节、SHA-256 `18b0debc3aea514119c38544704ba16229daab34be2af088ee2be26588f163a2`、108 个普通条目；包内 `package.json` 保留 `dsh.bundle`/`dsh.client`，未见 `node_modules` 或 Git 条目。
+- 隔离 `DSH_HOME=/tmp/dsh-archive-e2e.binHPm`（profile `archive-e2e`，由 shipped web 模板创建）用 `--from` 安装：`action=installed`，5 项检查中 `profile_manifest`/`dependency`/`bundle`/`dump_config` pass、`client_artifact=skip`（`--from` 按设计不比较本地哈希）；已安装 Client 复算为 45,618 字节、`10e5731b…`，与本地一致。
+- 启动 DSH `0.2.2-rc.5` 后页面 DOM 含 "Schematic workbench"，`__DSH_BOOT__.entries` 含 `dsh-electronic-schematic`；卸载后 profile 依赖为空、bundles 仅 base/web-app，隔离实例已停止。
+- 限制：仅隔离 Linux/rc.5；用户 web profile、Windows、真实模型/Token/角色、真实后端/Reader 未验证；`--from` 不比较本地哈希，归档摘要随重新构建或打包变化。`vp check` 131 个文件格式合格、98 个文件无 lint 告警。T 计数不变（6/8/4），总体目标不关闭。详见[第 83 轮检查点](docs/CHECKPOINT-83.md)。
 
 ## 恢复后的任务分解 type:progress
 

@@ -1,6 +1,6 @@
 # 环境与复现记录
 
-首版测量：2026-11-18，Windows 本地；当前环境为 2026-11-25 的 Linux/WSL2，见[第 81 轮环境复验](#第-81-轮linuxwsl2-环境复验)与[第 82 轮隔离宿主冒烟](#第-82-轮隔离-web-template-宿主冒烟)。下文 2026-11-18 的表格与 PowerShell 命令保留为历史记录，不再代表当前环境。测量期间没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
+首版测量：2026-11-18，Windows 本地；当前环境为 2026-11-25 的 Linux/WSL2，见[第 81 轮环境复验](#第-81-轮linuxwsl2-环境复验)、[第 82 轮隔离宿主冒烟](#第-82-轮隔离-web-template-宿主冒烟)与[第 83 轮干净 HEAD 候选归档](#第-83-轮干净-head-候选归档)。下文 2026-11-18 的表格与 PowerShell 命令保留为历史记录，不再代表当前环境。测量期间没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
 
 ## 首版机器（2026-11-18，Windows）
 
@@ -171,7 +171,7 @@ vp exec node scripts/probe-environment.mjs --manifest spec/delivery-v1.0
 
 - `vp run test`：884/884 通过，0 失败 0 跳过（第 80 轮基线 851 项 + 安装脚本 33 项）。
 - `vp run verify:client`：第 82 轮修复后重建通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253`（第 81 轮原记录为 45,600 字节、SHA-256 `3b16a9d8…`，该摘要只对应第 80/81 轮构建；见[第 82 轮检查点](CHECKPOINT-82.md)）。
-- `vp run check`：130 个文件格式合格，98 个文件无 lint 错误或告警（含第 81、82 轮检查点文档）。
+- `vp run check`：131 个文件格式合格，98 个文件无 lint 错误或告警（含第 81、82、83 轮检查点文档）。
 - 交付清单：`--manifest spec/delivery-v1.0` 核对 46 个源文件通过，排除 12 个生成缓存。
 - `probe-environment`：上表版本与缺失项即本次输出；探测脚本行为与限制同前文。
 
@@ -207,6 +207,28 @@ DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
 - 页面：侧栏出现 "Schematic workbench"，面板可打开；示例 Refresh 显示 rc/ambiguous。修复缺省 `element` 后 Validate 返回 `valid: true`、`errors: []`、拓扑与 fingerprint、IR；报告、元件 CSV、非认证 ERC、仿真请求、网表与内置 SVG 渲染均按回执完成，Execute backend render 返回 `SANDBOX_DENIED`。逐项结果见[第 82 轮检查点](CHECKPOINT-82.md)。
 - 卸载：`dsh plugin --profile host-e2e remove dsh-electronic-schematic` 后 `dependencies` 为空、bundles 仅 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app`、`node_modules` 插件目录消失、`--dump-config` 无插件；重启后无工作台与插件 entry，无相关 console 错误。
 - 限制：只覆盖隔离 web-template profile、DSH `0.2.2-rc.5`、Linux/WSL2；用户 web profile、Windows、真实模型/Token/角色/Spawn、真实 CircuiTikZ/Schemdraw/ngspice、Reader 真图与严格符号仍未验证。报告/ERC 不是标准认证，仿真请求未执行。
+
+## 第 83 轮：干净 HEAD 候选归档
+
+2026-11-25 从干净 HEAD `57935d466b5c1edf33b150e4aa0fec8c61342659`（docs: 记录第82轮状态与激活实测）构建并安装候选归档；构建前工作树干净，本轮未改代码或提交。环境仍为 Linux/WSL2、DSH `0.2.2-rc.5`。
+
+```sh
+vp run verify:client
+vp pm pack --pack-destination <mktemp>
+# 将产物复制为 .dsh-install/dsh-electronic-schematic-0.1.0-18b0debc3aea.tgz
+H=/tmp/dsh-archive-e2e.binHPm
+DSH_HOME=$H dsh --profile archive-e2e --from-default-profile web --dump-config
+vp exec node scripts/install-plugin.mjs --profile archive-e2e --dsh-home "$H" \
+  --from .dsh-install/dsh-electronic-schematic-0.1.0-18b0debc3aea.tgz --json
+DSH_HOME=$H dsh --profile archive-e2e --no-open --host 127.0.0.1 --port 3099
+DSH_HOME=$H dsh plugin --profile archive-e2e remove dsh-electronic-schematic
+```
+
+- 归档：229,294 字节，SHA-256 `18b0debc3aea514119c38544704ba16229daab34be2af088ee2be26588f163a2`，108 个普通条目；包内 `package.json` 保留 `dsh.bundle`/`dsh.client` 元数据，未见 `node_modules` 或 Git 条目。
+- 安装：`action=installed`；5 项检查中 4 项 pass，`client_artifact=skip`（`--from` 按设计不比较本地 Client 哈希）；已安装 `dist/client.js` 独立复算为 45,618 字节、SHA-256 `10e5731b…`，与本地构建一致。
+- 加载：DSH `0.2.2-rc.5` 页面 DOM 含 "Schematic workbench"，`__DSH_BOOT__.entries` 含 `dsh-electronic-schematic`；本轮未在页面执行命令或模型步骤。
+- 卸载：`dsh plugin --profile archive-e2e remove dsh-electronic-schematic` 后 profile 依赖为空、bundles 仅 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app`；隔离实例已停止。
+- 限制：只覆盖隔离 Linux web-template profile；用户 web profile、Windows、真实模型/Token/角色、真实 CircuiTikZ/Schemdraw/ngspice 与 Reader 未验证；`--from` 不比较本地哈希，归档摘要随重新构建或打包变化。详见[第 83 轮检查点](CHECKPOINT-83.md)。
 
 ## 后续依赖与权限
 
