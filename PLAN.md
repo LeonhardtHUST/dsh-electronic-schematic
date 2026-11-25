@@ -102,6 +102,7 @@
 - 真实 ngspice-42：准备网表 `schematic.cir` 137 字节（`319c5c04…`），原始输出 `ngspice.out` 3,870 字节（`2987415c…`），回执 `simulation.json` 594 字节（`9809aa7c…`）；`v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`，`verify.json` 为 `matches: true`。
 - T01/T18 升为限定 `PASS`：仅固定 RLC、隔离直接执行（非 Host `render_execute` 受信 runner）；T02 升为限定 `PASS`：反相/同相运放双后端实际执行、实际 SVG 打开、独立回读 9 端子/6 网络、show/hide 指纹相同且 hide 保留供电映射；T15 保持限定 `PASS`，新增真实 `op`，不含 `tran`/`ac`、波形金标准或 Host 授权。当前计数 **9 项限定 `PASS`、6 项 `BLOCKED`、3 项 `NOT_IMPLEMENTED`**。
 - 宿主补充：在真实 DSH home 的专用 profile `schematic-acceptance` 完成安装（5/5、归档 417,916 B / `f39e7626…`）、页面工作台/boot entry 与官方卸载清理；未登录模型、未做命令/面板交互，Windows 未测。
+- T08/T09/T10 补充（不改状态）：三个特殊器件的内置 SVG 已在 Chromium 打开并截图；74HC00 4 单元/14 端子/共享供电，LM393P `VCC_IC`/`V_PULLUP` 分离，ADS8681W 多域/16 端子且 engineering 上下文拒绝隐藏供电；show/hide 指纹不变。仍缺机械后端与独立端子回读，状态保持 `NOT_IMPLEMENTED`。
 - 回归：`vp run test` 884/884；`vp check` 151 个文件格式合格、103 个文件无 lint 告警（新增本检查点后）；`dist/client.js` 45,618 字节、`10e5731b…`。未接入 Host 受信 runner；其他器件、Reader/Token/严格符号与 P2 未验证；总体目标不关闭。
 
 ## 恢复后的任务分解 type:progress

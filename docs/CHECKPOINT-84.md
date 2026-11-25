@@ -88,6 +88,12 @@ ngspice -b run.cir
 
 该 profile 是真实用户 home 下的专用测试 profile，不是当前用户的 `web` profile；未登录模型，未做命令/面板交互或 Reader。Windows 仍未验证。这补强宿主安装/加载/卸载路径，但不改变 T 计数。
 
+## 补充：特殊器件内置 SVG 预览（部分）
+
+SN74HC00N、LM393P、ADS8681W 三个夹具的内置 SVG 已在 Chromium 打开并截图：74HC00 显示 4 个 NAND 单元/14 端子/U1 共享供电，show/hide 指纹同为 `f8259f7c…`；LM393P 显示 `VCC_IC` 与 `V_PULLUP` 分离及 R1/R2，指纹同为 `ce2120d4…`；ADS8681W 显示 analog/digital/power 域与 16 端子，hide 在 engineering 上下文返回 `RENDER_UNSUPPORTED`。部分证据在 [内置预览](evidence/builtin-package-preview/README.md)。
+
+这些只是内置 SVG 与策略指纹，不是机械后端产物，也没有独立端子回读；T08/T09/T10 仍为 `NOT_IMPLEMENTED`，计数不变。
+
 ## 回归
 
 - `vp run test`：884/884 通过。
