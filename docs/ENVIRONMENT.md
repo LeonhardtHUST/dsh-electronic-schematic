@@ -1,6 +1,6 @@
 # 环境与复现记录
 
-首版测量：2026-11-18，Windows 本地；当前环境为 2026-11-25 的 Linux/WSL2，见[第 81 轮环境复验](#第-81-轮linuxwsl2-环境复验)、[第 82 轮隔离宿主冒烟](#第-82-轮隔离-web-template-宿主冒烟)与[第 83 轮干净 HEAD 候选归档](#第-83-轮干净-head-候选归档)。下文 2026-11-18 的表格与 PowerShell 命令保留为历史记录，不再代表当前环境。测量期间没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
+首版测量：2026-11-18，Windows 本地；当前环境为 2026-11-25 的 Linux/WSL2，见[第 81 轮环境复验](#第-81-轮linuxwsl2-环境复验)、[第 82 轮隔离宿主冒烟](#第-82-轮隔离-web-template-宿主冒烟)、[第 83 轮干净 HEAD 候选归档](#第-83-轮干净-head-候选归档)与[第 84 轮双后端与 ngspice 证据](#第-84-轮双后端与-ngspice-证据)。下文 2026-11-18 的表格与 PowerShell 命令保留为历史记录，不再代表当前环境。测量期间没有修改宿主配置、安装 Python/TeX/ngspice 或查找凭据。
 
 ## 首版机器（2026-11-18，Windows）
 
@@ -171,7 +171,7 @@ vp exec node scripts/probe-environment.mjs --manifest spec/delivery-v1.0
 
 - `vp run test`：884/884 通过，0 失败 0 跳过（第 80 轮基线 851 项 + 安装脚本 33 项）。
 - `vp run verify:client`：第 82 轮修复后重建通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253`（第 81 轮原记录为 45,600 字节、SHA-256 `3b16a9d8…`，该摘要只对应第 80/81 轮构建；见[第 82 轮检查点](CHECKPOINT-82.md)）。
-- `vp run check`：131 个文件格式合格，98 个文件无 lint 错误或告警（含第 81、82、83 轮检查点文档）。
+- `vp run check`：151 个文件格式合格，103 个文件无 lint 错误或告警（含第 81–84 轮检查点与证据文件）。
 - 交付清单：`--manifest spec/delivery-v1.0` 核对 46 个源文件通过，排除 12 个生成缓存。
 - `probe-environment`：上表版本与缺失项即本次输出；探测脚本行为与限制同前文。
 
@@ -230,9 +230,38 @@ DSH_HOME=$H dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 - 卸载：`dsh plugin --profile archive-e2e remove dsh-electronic-schematic` 后 profile 依赖为空、bundles 仅 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app`；隔离实例已停止。
 - 限制：只覆盖隔离 Linux web-template profile；用户 web profile、Windows、真实模型/Token/角色、真实 CircuiTikZ/Schemdraw/ngspice 与 Reader 未验证；`--from` 不比较本地哈希，归档摘要随重新构建或打包变化。详见[第 83 轮检查点](CHECKPOINT-83.md)。
 
+## 第 84 轮：双后端与 ngspice 证据
+
+2026-11-25 在 Linux/WSL2 的隔离目录/venv 中完成固定 RLC 的真实后端与求解器执行；不是 Host `render_execute` 受信 runner。工具版本经实际命令核对：
+
+| 工具          | 实测版本/环境                                                             |
+| ------------- | ------------------------------------------------------------------------- |
+| Schemdraw     | `0.23`，Python `3.14.7`，隔离 venv `/tmp/venv-schemdraw2`                 |
+| TeX / dvisvgm | TeX Live 2023，pdfTeX `3.141592653-2.6-1.40.25`；`dvisvgm 3.2.1`（Linux） |
+| ngspice       | `ngspice-42`                                                              |
+
+```sh
+# Schemdraw
+/tmp/venv-schemdraw2/bin/python schemdraw.diagram.py
+
+# CircuiTikZ
+latex -interaction=nonstopmode -halt-on-error circuitikz.diagram.tex
+dvisvgm --bbox=min --output=circuitikz.diagram.svg circuitikz.diagram.dvi
+
+# ngspice 固定 RLC 直流工作点
+ngspice -b run.cir
+vp exec node scripts/verify-rlc-op.mjs schematic.cir simulation.json
+```
+
+- 证据目录：[RLC 双后端](evidence/rlc-backends/README.md) 与 [RLC ngspice](evidence/rlc-ngspice/README.md)。Schemdraw 源码 1,344 字节（`e4be283e…`）、SVG 5,262 字节（`0cda9561…`）；CircuiTikZ 源码 892 字节（`6636ef3b…`）、SVG 23,019 字节（`a831818a…`）。两份 SVG 均经 Chromium 打开并截图；电压源极性（+ VIN、− GND）与参考地图例可见。
+- 独立回读：两后端各自由实际 SVG 的圆点/文本坐标生成 `readback.json`（含 `artifact_sha256`），`verify.json`/`receipt-check.json` 均为 `matches: true`；分组一致为 VIN={V1.1,R1.1}、GND={V1.2,L1.2,C1.2}（参考地）、VOUT={R1.2,L1.1,C1.1}。
+- ngspice：`schematic.cir` 137 字节（`319c5c04…`）、`ngspice.out` 3,870 字节（`2987415c…`）、`simulation.json` 594 字节（`9809aa7c…`）；`v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`，`verify.json` 为 `matches: true`。
+- 回归：证据目录加入后 `vp run check` 为 150 个文件格式合格、103 个文件无 lint 告警；新增[第 84 轮检查点](CHECKPOINT-84.md)后为 151 个文件格式合格、103 个文件无 lint 告警。`vp run test` 884/884；`dist/client.js` 45,618 字节、SHA-256 `10e5731b…`。
+- 限制：均为隔离目录/venv 的直接执行，非 Host 受信 runner；只有固定 RLC；不含 `tran`/`ac`、其他器件、标准认证、真实模型/Reader、Windows 或用户 profile。证据摘要只对应本目录固定字节。历史 45,600/45,618 记录保留在前文，不改写。
+
 ## 后续依赖与权限
 
-1. 在获得用户确认的隔离环境中配置至少一个实际绘图后端及版本；先 Schemdraw 或 TeX 均可，不能绕过宿主许可执行任意源。
-2. 通过 Host 注入满足宿主隔离/许可要求的受控 runner，记录文件根、超时、资源、网络策略与输出大小，再运行金标准图。当前执行器自身不启动进程，仅验证 runner 回执，真实后端仍未执行。
+1. 在获得用户确认的隔离环境中配置至少一个实际绘图后端及版本；先 Schemdraw 或 TeX 均可，不能绕过宿主许可执行任意源。固定 RLC 已于第 84 轮使用 Schemdraw 0.23 与 TeX Live 2023/dvisvgm 3.2.1 直接执行；其他图仍需按本项配置。
+2. 通过 Host 注入满足宿主隔离/许可要求的受控 runner，记录文件根、超时、资源、网络策略与输出大小，再运行金标准图。固定 RLC 已在隔离目录直接执行（第 84 轮），但执行器自身不启动进程、Host 受信 runner 仍未接通，其他图与真实后端执行仍需本节授权。
 3. 在 DSH 中选择已注册 vision route，确认图片接收提供商，再取得真实图片→IR→复核→重绘证据。
 4. 早期基线轮曾遇到 `recipient-authority-unverified`；第 50 轮只读 Reviewer 已通过任务板完成复核。此通信记录不代表安装或执行获得授权。

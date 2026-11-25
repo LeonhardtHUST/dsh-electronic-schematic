@@ -10,7 +10,7 @@
 
 ## 执行与回执
 
-- 工具：`ngspice-42`（KLU 直接求解器），Linux。
+- 工具：`ngspice-42`，Linux；本次运行输出报告 `Using SPARSE 1.3 as Direct Linear Solver`，编译版同时含 KLU，但证据只记录实际运行输出。
 - runner：`ngspice-runner.mjs` 通过 `spawnSync('ngspice', ['-b','run.cir'])` 执行，解析 `vin`/`vout`/`v1#branch`/`l1#branch`，按 IR 端子方向映射为 `v(vin)`、`v(vout)`、`i(v1)`、`i(l1)`，再交给 `executeSimulation` 生成官方回执。
 - 原始输出：`ngspice.out`（SHA-256 `2987415c282d61b1fd850062ee24e2c06cf6d19cbab1c565dd43db31881ba845`）。
 - 回执：`simulation.json`（SHA-256 `9809aa7cbe8632e2926dfcda2ef73a8f22552ab59771544d6fba0fb8d3b6a57c`），`status=completed`、`source_execution=executed`、`version=ngspice-42`、`netlist_sha256` 与 `schematic.cir` 一致。

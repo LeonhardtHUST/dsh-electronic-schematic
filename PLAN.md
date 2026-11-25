@@ -12,7 +12,7 @@
 - 基线已提交：`a601fcc feat: 落地原理图插件首版与验证工具链`；后续检查点见本地 Git 历史，未推送。
 - `src/core/`、Host、Client、有限 renderer、IR 生命周期、strict glyph gate、环境探测、CI、ERC、受控仿真请求、功能矩阵和T01–T18验收表已落地。
 - 本地回归见下方任务进度；delivery manifest 源文件 46 项校验通过（排除 12 项 pycache）；Python 原型发现 52 项、50 项通过、2 项因缺少 jsonschema 出错。
-- 环境：首版核实于 Windows，接口依据 DSH 0.2.2-rc.3；2026-11-25 在 Linux/WSL2 复验，当前安装 DSH 0.2.2-rc.5、Node 26.13.1、vp 1.6.0；Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice 缺失。真实后端执行、视觉模型闭环、用户 profile/Windows GUI 与远端 CI 仍未验收；第 82 轮已在隔离 web-template profile 的 DSH 页面观察工作台。
+- 环境：首版核实于 Windows，接口依据 DSH 0.2.2-rc.3；2026-11-25 在 Linux/WSL2 复验，当前安装 DSH 0.2.2-rc.5、Node 26.13.1、vp 1.6.0。第 81 轮探测时 Schemdraw/jsonschema/LaTeX/dvisvgm/ngspice 缺失；第 84 轮已在隔离环境安装 Schemdraw 0.23、TeX Live 2023/dvisvgm 3.2.1 与 ngspice-42，完成固定 RLC 双后端与 `op` 执行。真实后端证据仅覆盖固定 RLC，视觉模型闭环、用户 profile/Windows GUI 与远端 CI 仍未验收；第 82 轮已在隔离 web-template profile 的 DSH 页面观察工作台。
 - Strict preset在无逐图元核验材料时返回SYMBOL_UNVERIFIED；不宣称标准认证。Reader/validate/render/netlist共用IR生命周期和不确定性门禁。
 
 ## 架构与边界 type:goal
@@ -27,22 +27,22 @@
 
 - P0-0：已复核环境、SDK、delivery manifest、CI 配置和实际安装归档清单。历史 Plugin Manager 只读观察到已启用的 active Fiber，不能确认加载的构建版本；第 82 轮已在隔离 web-template profile 完成当前构建的安装/Client 激活/工作台/示例/Validate/内置 SVG Render/卸载清理，用户 web profile 与 Windows 的命令、面板、卸载和远端 CI 仍待实测。见 [安装归档与宿主观察](docs/ENVIRONMENT.md#第-41-轮安装归档与宿主观察)与[第 82 轮检查点](docs/CHECKPOINT-82.md)。
 - P0-1：IR v1 identity迁移、canonical/hash、拓扑fingerprint、输出修订审计、交点不确定性门禁、用户确认审计和strict未核验拒绝已完成；逐图元核验记录仍待补。
-- 当前 `vp run test`：884/884（第 80 轮 851 项基线 + 安装脚本 33 项）；`vp check` 131 个文件格式合格、98 个文件无 lint 告警（新增第 83 轮检查点后）；`vp run verify:client` 通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731b…`。第 82 轮已在隔离宿主装载验证 Client 激活、工作台面板与命令链（报告/CSV/ERC/仿真请求/网表/内置 SVG，执行请求返回 `SANDBOX_DENIED`）；用户 web profile 与 Windows 未验证。`render_execute` 未注入受信 runner，默认安全拒绝。Manifest 源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
+- 当前 `vp run test`：884/884（第 80 轮 851 项基线 + 安装脚本 33 项）；`vp check` 151 个文件格式合格、103 个文件无 lint 告警（新增第 84 轮检查点后）；`vp run verify:client` 通过，`dist/client.js` 45,618 字节，SHA-256 `10e5731b…`。第 82 轮已在隔离宿主装载验证 Client 激活、工作台面板与命令链（报告/CSV/ERC/仿真请求/网表/内置 SVG，执行请求返回 `SANDBOX_DENIED`）；第 84 轮在隔离环境直接执行固定 RLC 的 Schemdraw/CircuiTikZ 并取得真实 ngspice-42 `op`，T01/T18 升为限定 `PASS`。用户 web profile 与 Windows 未验证；`render_execute`/`simulate_execute` 未接入 Host 受信 runner，默认安全拒绝。Manifest 源校验、环境报告和回归命令写入 `docs/ENVIRONMENT.md`。
 - P0-3基础：新增 `applyCrossingConfirmation`，要求新鲜revision/hash、用户确认note和独立证据，保留原始dot/bridge观测并记录审计history；工作台提交人工复核说明并保留修订历史，模型工具不能代为确认；已验证本地模拟读图、确认、重绘链路，真实页面与模型仍待验收。Reader 在向附件服务提交编码图片前检查数量和路由授权，派发前复查授权与停用；证据仅来自本地 Host 模拟。
-- P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256，当前仅有模拟执行证据，T01/T18 仍为 BLOCKED。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
-- P0-2/P0-3/P0-4仍在进行：当前只有有限SVG与机械源码生成，源码未执行；无真实TeX/Schemdraw/ngspice、图片→IR→人工确认→重绘或真实十轮Token数据。新增 `report`、非认证ERC和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
+- P0-2：删除未隔离的本地执行回退。`render_execute` 不向模型工具公开，与普通 `render` 共用渲染设置；仅在受信 runner 和宿主逐次授权均具备时执行。默认安装返回 `SANDBOX_DENIED`，预览与源码导出不受影响。源码与产物分别计算 SHA-256；第 84 轮已在隔离环境直接执行固定 RLC 的两种后端并独立回读实际 SVG（非 Host runner），T01/T18 升为限定 `PASS`。执行器不自称提供网络/文件/进程隔离，runner 隔离责任记录在 `docs/RENDER-EXECUTION.md`。
+- P0-2/P0-3/P0-4仍在进行：已有固定 RLC 的真实 TeX/Schemdraw/ngspice 证据；其他器件、图片→IR→人工确认→重绘与真实十轮 Token 数据仍缺。新增 `report`、非认证 ERC 和 `simulate` 请求准备，仍不冒充真实执行；Reader 在 catalog/admission 等待后检测主路由变化，以 `READER_ROUTE_CHANGED` 拒绝未派发任务，T17 本地 Host 回归 26/26 通过。P0-4 Host mock 另覆盖 auto/explicit/always/off、会话隔离、提示词同步、停用和 Agent 销毁清理。
 - P0-4：`auto`、`explicit`、`always`、`off` 共用有效激活状态；已覆盖同一实例切换到 `off` 后拒绝旧工具调用、保留设置恢复入口。`auto` 仍靠轻量工具启用，释放由命令、模型工具或 Agent 销毁触发；尚无消息预路由、自动释放与十轮真实 Token 数据。
 - 本地 bundle 曾由 Plugin Manager 重新安装并显示 `enabled: true`、`fiberPhase: active`（安装前快照 `20261119-014711-86b5`）。第 82 轮在隔离 profile 复测 Client 激活、工作台、示例、校验、报告/CSV/ERC/仿真请求/网表/内置 SVG 渲染与卸载清理；用户 web profile 未复测，装载状态仍不等于模型、机械后端或 Windows E2E。
-- P1-2：工作台和模型工具均可从已校验 IR 导出元件 CSV，保留信号与电源端子映射。`simulate_execute` 默认拒绝；模拟证明有显式直流源的 `op` 分析须先获逐次授权，且返回带摘要的结构化回执。`tran`/`ac` 仍只准备请求。已有 [RLC 工作点离线核验](docs/SIMULATION-ACCEPTANCE.md)，尚未取得真实 ngspice 求解或金标准波形证据。
+- P1-2：工作台和模型工具均可从已校验 IR 导出元件 CSV，保留信号与电源端子映射。`simulate_execute` 默认拒绝；第 84 轮已在隔离环境用真实 `ngspice-42` 执行固定 RLC 的显式 `op`，回执与离线核对一致；Host 受信 runner、`tran`/`ac`、波形金标准与其他模型仍缺。已有 [RLC 工作点离线核验](docs/SIMULATION-ACCEPTANCE.md)。
 - P1-3：角色保持默认关闭，任务参数不能改变角色权限；模型目录与图片准入等待结束后重新检查父路由及当前启用状态，派发前重读会话策略。成功回执记录授权来源，不改写 IR；尚未实测真实 Spawn、角色预设或预算。
 - T10：[ADS8681W 夹具](tests/fixtures/ads8681w-domains.ir.json)覆盖 16 个编号端子、15 个网络及独立 VREF 显隐策略；已有七个供电、回流与基准角色的专用 ERC，内置 SVG 已分域绘制，仍待浏览器、机械后端和独立产物回读。仅用于 IR 回归，不是接线建议。
 - T09：[LM393P 夹具](tests/fixtures/lm393p-pullups.ir.json)和回归验证芯片供电与外部上拉电源分离。内置 SVG 默认显示既有上拉电阻；模拟分析图可用带网名的说明替换已声明且接线匹配的电阻图形。机械后端、浏览器显示和实际产物回读仍待验收。
 - T08：工程图与 SPICE 的供电检查会报告同脚跨表冲突，不让后表覆盖前表的坏网络。SN74HC00N 已有四单元内置 SVG，保留同一封装的 14 脚、11 网和一组共享供电；浏览器视觉检查、机械后端与独立产物回读仍待验收。
 - T03：[混合来源夹具](tests/fixtures/mixed-gates.ir.json)验证概念级 AND/OR 在特征形与矩形候选间切换时保留源观察和端子网络；仍缺真实图片识读、浏览器验收及机械后端。
 - T02：反相与同相运放夹具已有内置 SVG、CircuiTikZ 和 Schemdraw 源码。测试核对输入极性、输出与供电脚映射；隐藏供电脚不改 IR，工程图没有独立供电单元时拒绝隐藏。下一步是在获授权的隔离环境中执行源码，检查产物可读性并独立回读端子网络。
-- T01：RLC 金标准覆盖 SPICE 网表回读、两种机械源码的逐元件端子标注。Chromium 已打开内置 SVG 并核对四个元件的左右端子与数值；复现命令与产物摘要见 `docs/ACCEPTANCE.md`。
-- Schemdraw 源码已指定无窗口 SVG 输出及固定相对文件名 `diagram.svg`；仅完成模板检查。Docker 客户端在 PATH，但本机 Linux engine 不可达，未启动或下载依赖。
-- T01/T18：固定 RLC 离线命令已验证文件限额、双摘要及端子分组；另有[只读命令](docs/RENDER-EXECUTION.md#离线核对执行回执)核对执行回执中的源码和产物字节与落盘文件一致。下一步是用获授权的隔离 runner 渲染该夹具，从实际 SVG 独立提取端子分组和参考地，再用[联合核对命令](docs/RENDER-EXECUTION.md#联合核对执行回执与回读记录)比对两份回执和实际文件。T01/T18 仍为 BLOCKED；T17 证据仅为本地 Host 模拟。总体 DoD 未达到，第 40 轮交接见 [交付交接](docs/DELIVERY-HANDOFF.md)。
+- T01：RLC 金标准覆盖 SPICE 网表回读、两种机械源码的逐元件端子标注。Chromium 已打开内置 SVG 并核对四个元件的左右端子与数值；第 84 轮在隔离环境实际执行 Schemdraw 0.23 与 CircuiTikZ（TeX Live 2023/dvisvgm 3.2.1），实际打开 SVG、核对极性/值/图例并从实际 SVG 独立回读端子分组，T01 升为限定 `PASS`。证据与命令见 `docs/CHECKPOINT-84.md` 与 `docs/evidence/rlc-backends/`。
+- Schemdraw 源码已指定无窗口 SVG 输出及固定相对文件名 `diagram.svg`；第 84 轮已在隔离 venv 中实际执行并核对电源极性与参考地图例（提交 `b092906`）。Docker 客户端在 PATH，但本机 Linux engine 不可达，未启动或下载依赖。
+- T01/T18：固定 RLC 离线命令已验证文件限额、双摘要及端子分组；另有[只读命令](docs/RENDER-EXECUTION.md#离线核对执行回执)核对执行回执中的源码和产物字节与落盘文件一致。第 84 轮已在隔离环境直接执行两种后端，从各自实际 SVG 独立提取端子分组和参考地，并用离线/联合核对比对回执与文件；T01/T18 升为限定 `PASS`（固定 RLC、非 Host runner）。T17 证据仍为本地 Host 模拟。总体 DoD 未达到，第 40 轮交接见 [交付交接](docs/DELIVERY-HANDOFF.md)。
 
 ## 第 40 轮中期评估 type:progress
 
@@ -94,13 +94,20 @@
 - 启动 DSH `0.2.2-rc.5` 后页面 DOM 含 "Schematic workbench"，`__DSH_BOOT__.entries` 含 `dsh-electronic-schematic`；卸载后 profile 依赖为空、bundles 仅 base/web-app，隔离实例已停止。
 - 限制：仅隔离 Linux/rc.5；用户 web profile、Windows、真实模型/Token/角色、真实后端/Reader 未验证；`--from` 不比较本地哈希，归档摘要随重新构建或打包变化。`vp check` 131 个文件格式合格、98 个文件无 lint 告警。T 计数不变（6/8/4），总体目标不关闭。详见[第 83 轮检查点](docs/CHECKPOINT-83.md)。
 
+## 第 84 轮双后端与 ngspice 检查点 type:progress
+
+- [检查点记录](docs/CHECKPOINT-84.md)固定证据提交 `65185fe` 与两处修复 `b092906`/`ba96c68`。固定 RLC 在隔离环境直接执行：Schemdraw `0.23`（Python 3.14.7）生成 5,262 字节 SVG（`0cda9561…`）；TeX Live 2023/pdfTeX + `dvisvgm 3.2.1` 生成 23,019 字节 SVG（`a831818a…`）。两份 SVG 均可在 Chromium 打开，+（VIN）/−（GND）极性与参考地图例可见；从实际 SVG 圆点/文本坐标独立回读得到同一 3 组端子（VIN/GND/VOUT，GND 参考地）。
+- 真实 ngspice-42：准备网表 `schematic.cir` 137 字节（`319c5c04…`），原始输出 `ngspice.out` 3,870 字节（`2987415c…`），回执 `simulation.json` 594 字节（`9809aa7c…`）；`v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`，`verify.json` 为 `matches: true`。
+- T01/T18 升为限定 `PASS`：仅固定 RLC、隔离直接执行（非 Host `render_execute` 受信 runner）；T15 保持限定 `PASS`，新增真实 `op`，不含 `tran`/`ac`、波形金标准或 Host 授权。当前计数 **8 项限定 `PASS`、6 项 `BLOCKED`、4 项 `NOT_IMPLEMENTED`**。
+- 回归：`vp run test` 884/884；`vp check` 151 个文件格式合格、103 个文件无 lint 告警（新增本检查点后）；`dist/client.js` 45,618 字节、`10e5731b…`。未接入 Host 受信 runner；其他器件、Reader/Token/严格符号与 P2 未验证；总体目标不关闭。
+
 ## 恢复后的任务分解 type:progress
 
 以下是长期 goal 在仓库内的执行映射：每项按依赖的授权与环境拆分，勾选只表示该项本身完成，不改变 [T01–T18](docs/ACCEPTANCE.md) 的验收状态，也不新增 `PASS`。
 
 ### 交付与环境
 
-- [x] 在获授权的专用测试 profile 用 `vp run install:plugin -- --profile <名>` 安装当前构建并重启，核对加载身份与包目录摘要（第 82 轮已在隔离 web-template profile 完成安装、重启与 Client 激活；仅限隔离 profile，用户 web profile 与 Windows 未测；对应 T01、T18 的宿主前置证据，不改变其 `BLOCKED`）
+- [x] 在获授权的专用测试 profile 用 `vp run install:plugin -- --profile <名>` 安装当前构建并重启，核对加载身份与包目录摘要（第 82 轮已在隔离 web-template profile 完成安装、重启与 Client 激活；仅限隔离 profile，用户 web profile 与 Windows 未测；对应 T01、T18 的宿主前置证据，当时未改变其状态，第 84 轮后为限定 `PASS`）
 - [x] 在隔离 profile 验证工作台面板、示例（Refresh 显示 rc/ambiguous）、Validate、内置 SVG Render、预设切换与严格预设拒绝、交点确认、CSV 下载与工作台命令链（报告/元件 CSV/ERC/仿真请求/网表），保留页面状态与回执（第 82 轮完成；仅限隔离 profile，见[检查点](docs/CHECKPOINT-82.md)）
 - [ ] 在专用会话验证 `/schematic {"action":"status"}` 聊天命令回执并保留脱敏输出（第 82 轮因隔离 profile 无模型配置、Send message disabled，未能发送；依赖：已连接页面与可用模型；对应 T01、T18 宿主证据）
 - [x] 按[宿主验收规程](docs/HOST-ACCEPTANCE.md)卸载并恢复，记录 bundle、Fiber、命令与工具清理结果（第 82 轮已在隔离 profile 完成卸载清理；用户 profile 与 Windows 未测；无直接 T 编号，属 P0-4 卸载/升级项）
@@ -108,10 +115,11 @@
 
 ### 真实绘图后端
 
-- [ ] 在隔离环境安装 Schemdraw 或 TeX Live + dvisvgm，记录实际版本（依赖：授权安装依赖；对应 T01、T02、T18）
-- [ ] 注入受信 runner 并取得逐次授权，执行 RLC 单后端，保存源码、产物、工具版本与执行回执（依赖：隔离 runner 与授权执行；对应 T01、T18）
-- [ ] 从实际 SVG 独立回读端子组与参考地，用联合核对命令比对回执与落盘字节（对应 T01、T18）
-- [ ] 对第二后端重复执行与独立回读（依赖：第二套工具链；对应 T02、T18）
+- [x] 在隔离环境安装 Schemdraw 0.23 与 TeX Live 2023 + dvisvgm 3.2.1，记录实际版本（第 84 轮完成；对应 T01、T02、T18）
+- [x] 在隔离环境直接执行固定 RLC 单后端（Schemdraw），保存源码、产物、工具版本与执行回执（第 84 轮完成；非 Host 受信 runner；对应 T01、T18）
+- [x] 从实际 SVG 独立回读端子组与参考地，用联合核对命令比对回执与落盘字节（第 84 轮完成；仅固定 RLC；对应 T01、T18）
+- [x] 对第二后端（CircuiTikZ）重复执行与独立回读（第 84 轮完成；固定 RLC；非 Host 受信 runner；对应 T02、T18）
+- [ ] 接入 Host 受信 runner 并取得逐次授权，验证 `render_execute` 真实宿主路径（依赖：Host runner 与授权；对应 T01、T18 的宿主前置证据）
 - [ ] 运放、逻辑门、LM393P、ADS8681W、74HC00 的机械后端与浏览器视觉验收（依赖：真实后端与已连接浏览器；对应 T02、T03、T08、T09、T10）
 
 ### Reader 真图
@@ -129,8 +137,9 @@
 
 ### 仿真
 
-- [ ] 安装 ngspice 并记录版本（依赖：授权安装依赖；对应 T15）
-- [ ] 受控 `op` 执行并保存输入、原始输出与回执，核对金标准数值（依赖：隔离执行与逐次授权；对应 T15）
+- [x] 安装 ngspice-42 并记录版本（第 84 轮完成，隔离环境；对应 T15）
+- [x] 受控 `op` 执行固定 RLC，保存输入、原始输出与回执，核对金标准数值（第 84 轮完成；本地 runner，非 Host 受信 runner；对应 T15）
+- [ ] 接入 Host 受控 ngspice runner 并取得逐次授权，验证 `simulate_execute` 真实宿主路径（依赖：Host runner 与授权；对应 T15）
 - [ ] 评估 `tran`/`ac` 从请求准备到执行的门禁与证据要求（对应 T15）
 
 ### 符号与 P2

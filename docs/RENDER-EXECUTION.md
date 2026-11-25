@@ -30,7 +30,7 @@ vp exec node scripts/verify-render-receipt.mjs execution-data.json schematic.tex
 
 T01/T18 实测时须从实际生成的矢量产物独立提取端子分组及参考地，并保存与这次执行对应的源码和产物。不能把输入 IR、源码中的标签或同一份拓扑指纹直接作为回读数据。
 
-[离线回执校验器](../src/render/readback-evidence.js) 接受 `verifyReadbackEvidence({ ir, backend, source, artifact, evidence })`。`source` 是原始 UTF-8 源码字符串，`artifact` 是原始产物字节；`evidence` 包含且只包含 `schema_version: 'schematic-readback/1.0'`、`backend`、`source_sha256`、`artifact_sha256` 和 `groups`。校验器先核对后端和两个小写 SHA-256 摘要，再比较端子分组；摘要不符与分组不符分别报告。它不打开文件、不执行后端，不验证摘要或分组的来源。当前仍缺从后端产物独立提取分组的步骤。
+[离线回执校验器](../src/render/readback-evidence.js) 接受 `verifyReadbackEvidence({ ir, backend, source, artifact, evidence })`。`source` 是原始 UTF-8 源码字符串，`artifact` 是原始产物字节；`evidence` 包含且只包含 `schema_version: 'schematic-readback/1.0'`、`backend`、`source_sha256`、`artifact_sha256` 和 `groups`。校验器先核对后端和两个小写 SHA-256 摘要，再比较端子分组；摘要不符与分组不符分别报告。它不打开文件、不执行后端，不验证摘要或分组的来源。第 84 轮已对固定 RLC 的两份实际 SVG 独立提取分组（见[证据](evidence/rlc-backends/README.md)）；其他图仍缺。
 
 ### 固定 RLC 离线命令
 
@@ -71,11 +71,13 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 ## 真实 RLC 证据采集
 
+第 84 轮固定 RLC 证据是隔离目录中的直接执行，不是本节要求的 Host 受信 runner/逐次授权路径；Host runner 仍待接入。以下步骤继续作为扩展其他图与宿主路径的要求。
+
 1. 每个后端单独留存一次执行的输入提交、固定 IR 摘要、后端与预设、受信 runner 和逐次授权的回执、实际工具版本、原始源码、原始 SVG 及两份 SHA-256。核对回执与落盘字节一致；不执行从归档或证据目录中取得的任意源码。记录失败和限制，不以另一后端或内置 SVG 顶替。
 2. 由未参与本次出图的复核者先检查实际 SVG，记录打开方式，按图中的器件标识、引线、可见端子和网络标记采集端子分组及参考地。仅同名网络标签的连通性证据应明确标为「按图面网标」，不能写成几何导线回读。不要先看预期分组、读取源码网络标签或从 IR 填补图中缺失端子。单独记录器件值与电源极性的可见证据；回执比较器不检查这两项。
-3. 第 60 轮起，两份机械源码在 IR 有唯一 `spice_ground: true`、该网络接至可见端子且相应行显示参考地时，加入 `Reference ground (SPICE node 0):` 图例。网标和端子不变；多个显式参考地不标为节点 0，并返回警告。尚未验证图例在实际产物中的显示。若实际 SVG 无可辨别的参考地符号或图例，不能仅凭 `GND` 字符串、输入 IR 的 `spice_ground` 或孤立圆点断定 `referenceGround: true`，也不能把未知填成 `false`。保留未确认记录，不生成通过的回执；先补足图面参考语义，再取得新一轮执行授权。
+3. 第 60 轮起，两份机械源码在 IR 有唯一 `spice_ground: true`、该网络接至可见端子且相应行显示参考地时，加入 `Reference ground (SPICE node 0):` 图例。网标和端子不变；多个显式参考地不标为节点 0，并返回警告。第 84 轮已在两份实际 SVG 中核对参考地图例与极性（固定 RLC），其他图仍待验证。若实际 SVG 无可辨别的参考地符号或图例，不能仅凭 `GND` 字符串、输入 IR 的 `spice_ground` 或孤立圆点断定 `referenceGround: true`，也不能把未知填成 `false`。保留未确认记录，不生成通过的回执；先补足图面参考语义，再取得新一轮执行授权。
 4. 锁定每份原始观察与字节摘要后，填写该后端的 `readback.json`。若证据仅来自可见网标，可用[转录转换](#把图面网标转录为回读记录)生成，再运行联合核对命令。分别记录退出码、输出及人工核对项。两个后端都可打开、各自证据独立且均与固定夹具匹配后，再判定 T18；任何一项缺失都不升级验收。`matches: true` 单独不能证明证据如何取得。
 
 ## 复现与剩余验收
 
-`vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。T01/T18 仍缺经授权的真实后端执行、产物与端子连通性回读证据。
+`vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。第 84 轮已在隔离环境直接执行两后端并完成独立回读（[证据](evidence/rlc-backends/README.md)）；Host `render_execute` 受信 runner 仍未接通，双后端也仅覆盖固定 RLC。
