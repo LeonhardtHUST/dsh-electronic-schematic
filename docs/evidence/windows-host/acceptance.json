@@ -1,0 +1,38 @@
+{
+  "schema_version": "windows-host-acceptance/1.0",
+  "host": "Windows via WSL2 interop",
+  "dsh": "0.2.2-rc.5",
+  "desktop": "44.7.0",
+  "node": "v24.21.0",
+  "profile": "schematic-acceptance",
+  "profile_template": "shipped web",
+  "install": {
+    "source": "tarball",
+    "tarball_sha256": "4dd0a48433dde11d849518c29928d94bd94f49451cccc933a6d05fccb7ed2194",
+    "package": "dsh-electronic-schematic@0.1.0",
+    "dependency_spec_kind": "file tarball",
+    "pnpm_dependencies": 7
+  },
+  "client": {
+    "bytes": 45618,
+    "sha256": "10e5731beda3968643a6492832e1ee22811032f69b01425b273e3c1fa48fd253"
+  },
+  "ui": {
+    "workbench_entry": true,
+    "boot_entry": true,
+    "ir_document_panel": true,
+    "status_ready": true,
+    "screenshot": "workbench.png",
+    "screenshot_sha256": "29e9b69a43115a64df4482c6807de0384dc831f57933d4caa92397e80b3c8272"
+  },
+  "uninstall": {
+    "dependencies_empty": true,
+    "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"],
+    "server_stopped": true
+  },
+  "limits": [
+    "No model provider configured in the dedicated profile; no command, Validate, Reader, or settings flow.",
+    "Windows Web page only; not the Desktop window panel.",
+    "No Windows renderer or ngspice execution."
+  ]
+}

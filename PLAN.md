@@ -115,6 +115,7 @@
 - [x] 在隔离 profile 验证工作台面板、示例（Refresh 显示 rc/ambiguous）、Validate、内置 SVG Render、预设切换与严格预设拒绝、交点确认、CSV 下载与工作台命令链（报告/元件 CSV/ERC/仿真请求/网表），保留页面状态与回执（第 82 轮完成；仅限隔离 profile，见[检查点](docs/CHECKPOINT-82.md)）
 - [ ] 在专用会话验证 `/schematic {"action":"status"}` 聊天命令回执并保留脱敏输出（第 82 轮因隔离 profile 无模型配置、Send message disabled，未能发送；依赖：已连接页面与可用模型；对应 T01、T18 宿主证据）
 - [x] 按[宿主验收规程](docs/HOST-ACCEPTANCE.md)卸载并恢复，记录 bundle、Fiber、命令与工具清理结果（第 82 轮已在隔离 profile 完成卸载清理；用户 profile 与 Windows 未测；无直接 T 编号，属 P0-4 卸载/升级项）
+- [x] 在 Windows DSH Desktop 自带的 rc.5 运行时上创建专用 profile，从 tarball 安装/加载工作台/卸载；记录 Client 哈希、boot entry 与页面截图（[证据](docs/evidence/windows-host/README.md)；无直接 T 编号）。Windows 命令/模型与后端执行仍未测。
 - [ ] 在 Linux 远端 CI 触发同一套安装、测试与 Client 校验并留档（依赖：推送或触发授权；无直接 T 编号）
 
 ### 真实绘图后端

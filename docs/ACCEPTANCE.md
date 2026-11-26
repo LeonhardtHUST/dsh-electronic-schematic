@@ -2,7 +2,7 @@
 
 权威契约：[acceptance.yaml](../spec/delivery-v1.0/acceptance.yaml)，详细条件见 [PRD §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md#13-验收指标与测试矩阵)。原文件保持未改；本表记录当前证据，不回填成计划PASS。
 
-验收基线：2026-11-18；第 50 轮复核：2026-11-19；[第 80 轮检查点](CHECKPOINT-80.md)复核了证据范围与计数；[第 82 轮隔离宿主冒烟](CHECKPOINT-82.md)记录了真实 DSH 页面上的安装/加载/面板/命令链与卸载清理；[第 84 轮双后端与 ngspice 检查点](CHECKPOINT-84.md)、[第 85 轮 Reader/T16 投影检查点](CHECKPOINT-85.md)依据固定 RLC 的真实双后端执行与独立回读把 T01/T18 升为限定 `PASS`，第 84 轮补充的双后端运放执行与回读把 T02 升为限定 `PASS`，内置 SVG 的浏览器/独立回读把 T08/T09/T10 升为限定 `PASS`，真实 Reader 负例把 T11/T14/T12 升为限定 `PASS`，混合图 Reader/Default 重绘把 T03 升为限定 `PASS`，真实三组十轮投影把 T16 升为限定 `PASS`，真实照片裁片把 T07 升为限定 `PASS`。当前计数：**19 项限定 `PASS`、0 项 `BLOCKED`、0 项 `NOT_IMPLEMENTED`**。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
+验收基线：2026-11-18；第 50 轮复核：2026-11-19；[第 80 轮检查点](CHECKPOINT-80.md)复核了证据范围与计数；[第 82 轮隔离宿主冒烟](CHECKPOINT-82.md)记录了真实 DSH 页面上的安装/加载/面板/命令链与卸载清理；[第 84 轮双后端与 ngspice 检查点](CHECKPOINT-84.md)、[第 85 轮 Reader/T16 投影检查点](CHECKPOINT-85.md)、[第 86 轮 Windows 宿主检查点](CHECKPOINT-86.md)依据固定 RLC 的真实双后端执行与独立回读把 T01/T18 升为限定 `PASS`，第 84 轮补充的双后端运放执行与回读把 T02 升为限定 `PASS`，内置 SVG 的浏览器/独立回读把 T08/T09/T10 升为限定 `PASS`，真实 Reader 负例把 T11/T14/T12 升为限定 `PASS`，混合图 Reader/Default 重绘把 T03 升为限定 `PASS`，真实三组十轮投影把 T16 升为限定 `PASS`，真实照片裁片把 T07 升为限定 `PASS`。当前计数：**19 项限定 `PASS`、0 项 `BLOCKED`、0 项 `NOT_IMPLEMENTED`**。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
 
 ## 复现命令索引
 
