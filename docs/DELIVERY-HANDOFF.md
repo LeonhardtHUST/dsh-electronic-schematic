@@ -23,7 +23,7 @@
 1. **用户专用 profile + Windows 复验（隔离冒烟已完成）**：第 82 轮已在隔离 web-template profile 完成安装、Client 激活、工作台、示例、Validate、报告/CSV/ERC/仿真请求/网表/内置 SVG Render 与卸载清理（见[第 82 轮检查点](CHECKPOINT-82.md)）。仍需在获授权的用户专用 profile 和 Windows 上重复安装/重启，按[宿主验收规程](HOST-ACCEPTANCE.md)补 `/schematic {"action":"status"}` 聊天命令、面板与清理证据，并记录脚本现场产出的归档摘要。不要对当前 web profile 或运行中的实例直接安装。
 2. **固定 RLC 双后端（已完成，限定）**：第 84 轮已在隔离环境直接执行 Schemdraw 0.23 与 CircuiTikZ，保存源码、实际 SVG、工具版本、回执，并从实际产物独立回读端子组与参考地（见[第 84 轮检查点](CHECKPOINT-84.md)与[证据目录](evidence/rlc-backends/README.md)）。仍缺 Host 受信 runner、运放/逻辑门等其他器件与 Windows/用户 profile 证据；这些不得由固定 RLC 结果外推。
 3. 按[真图 Reader 验收规程](READER-ACCEPTANCE.md)准备 T03/T07 指定样本及独立标注；复用已验证的 OpenCode Go 视觉路由，在测试会话记录实际派发、人工确认及安装后重绘，保留源观察、不确定性与人工修订记录。
-4. 按 [T16 采集规程](TOKEN-BASELINE.md)采集 idle/auto/always 各十轮真实请求，再用离线命令汇总脱敏记录；宿主是否提供请求级指标仍需先确认。
+4. **T16 已能投影真实会话日志**：第 85 轮用单轮 auto 试跑验证 `assistant/message` 用量与 `request/header` 工具快照，得到 20,045 输入/132 输出 Token（[证据](evidence/t16-smoke/README.md)、[检查点](CHECKPOINT-85.md)）。仍按 [T16 采集规程](TOKEN-BASELINE.md)用隔离 `DSH_HOME` + 启动 `--patch` 分别固定 off/auto/always，各采十轮后离线汇总；不要在同一运行中的 Host 切换或重启当前 GUI。
 5. **固定 RLC 工作点（已完成，限定）**：第 84 轮已用真实 `ngspice-42` 执行显式直流源 `op`，保存输入、原始输出、回执并离线核对（见[第 84 轮检查点](CHECKPOINT-84.md)与[仿真证据](evidence/rlc-ngspice/README.md)）。仍缺 Host 受控 runner、`tran`/`ac`、其他模型与波形金标准；请求准备和模拟回执不能替代求解结果。
 6. 按 [P2 独立验收计划](P2-ACCEPTANCE.md)保留多页、模型、EDA、性能与扩展图元的验证；现有作用域回归仅覆盖观察层分组。
 7. 更新证据后再判定 DoD。未完成前保留总体目标；自动续跑额度耗尽不等于验收完成。仅提交已验证增量，不推送。

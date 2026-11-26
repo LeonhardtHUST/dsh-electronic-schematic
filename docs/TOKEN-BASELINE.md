@@ -1,6 +1,6 @@
 # T16：十轮普通会话的 Token 对照
 
-本规程用于采集 [PRD §9 和 §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md) 要求的真实证据。目前未确认目标宿主能提供以下请求级指标，也未发起实测。验收仍为 `BLOCKED`。
+本规程用于采集 [PRD §9 和 §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md) 要求的真实证据。DSH rc.5 的 settled `assistant/message.data.usage` 与 `request/header` 已能投影出请求级用量和工具快照；[单轮真实试跑](evidence/t16-smoke/README.md)验证了读取管道，但三组各十轮仍未采集。验收仍为 `BLOCKED`。
 
 ## 对照条件
 
@@ -37,6 +37,19 @@
 | `input_tokens, cached_input_tokens, output_tokens`                                                   | 按 provider 实际回执记录；缓存及总输入是否包含关系以该路由口径为准，不能把缓存读量加到总输入上                                       |
 | `schematic_tool_schema_tokens, schematic_prompt_tokens`                                              | 只有宿主提供可验证的分项计数，或可在本地对实际组装段落使用同一路由确认的 tokenizer 复算时才填写，并注明测量或复算方法；否则填 `null` |
 | `measurement_source, missing_reason`                                                                 | 使用下文的来源和缺测枚举；详细取证说明另存。`null` 表示未测，`0` 表示观测为零                                                        |
+
+## 从锁定 DSH 会话日志投影脱敏记录
+
+从授权测试会话的 zstd 压缩日志生成汇总输入：
+
+```sh
+vp exec node scripts/project-dsh-token-log.mjs auto <session.v4.jsonl.zstd>
+vp exec node scripts/project-dsh-token-log.mjs auto <session.v4.jsonl.zstd> --observations-only
+```
+
+脚本只接受未 seeded、非 delegated、以换行结尾且事件序号连续的 v4 日志；按 `turn/step` 内 settled attempt 顺序编号，失败/中断记为 `error`，工具调用、压缩与路由变化分别标记。它读取 `assistant/message.data.usage`，缺省时读取该事件内最后一个原始 `usage` chunk；DSH 的 `inputTokens` 是未缓存输入，脚本用 `totalTokens - outputTokens` 得到聚合提示输入，缓存读写单列，不重复计入。只输出白名单字段，不保留提示、schema、会话 ID、附件；遇到截断、重试缺口或用量矛盾时只返回固定错误码。
+
+`request/header` 是宿主快照，不是 provider 最终收到的工具投影；无法从日志证明未派发前的失败。三种激活模式仍是 profile 级配置，必须为每组使用隔离 `DSH_HOME` 和启动时 `--patch` 固定 `off`/`auto`/`always`，不能在同一运行中的 Host 切换或重启当前 GUI。脚本的 `schematic_*` 可见性字段保持 `null`，直到有经批准的最终请求观察；不要用静态注册表或 token meter 估算替代。
 
 ## 离线汇总脱敏记录
 

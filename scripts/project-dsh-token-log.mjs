@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TextDecoder } from 'node:util';
+import { zstdDecompressSync } from 'node:zlib';
+import { readBounded } from './bounded-read.mjs';
+
+const MODES = ['idle', 'auto', 'always'];
+const TOOL_NAMES = ['schematic_status', 'schematic_activate', 'schematic_deactivate', 'schematic'];
+const BYTES = 16 * 1024 * 1024;
+const validInt = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+const invalid = () => {
+  throw new Error('DSH_TOKEN_LOG_INVALID');
+};
+const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+function counts(usage) {
+  if (usage === undefined)
+    return { input_tokens: null, cached_input_tokens: null, output_tokens: null };
+  if (!record(usage)) invalid();
+  const count = (key) => {
+    const value = usage[key];
+    if (value === undefined) return null;
+    if (!validInt(value, 0, 1e9)) invalid();
+    return value;
+  };
+  const input = count('inputTokens'); // DSH's uncached field, not aggregate prompt tokens.
+  const output = count('outputTokens');
+  const total = count('totalTokens');
+  const read = count('cacheReadTokens');
+  const write = count('cacheWriteTokens');
+  const knownInput = (input ?? 0) + (read ?? 0) + (write ?? 0);
+  if (total !== null && output !== null) {
+    const aggregate = total - output;
+    if (
+      aggregate < knownInput ||
+      ([input, read, write].every((value) => value !== null) && aggregate !== knownInput)
+    )
+      invalid();
+  }
+  const aggregate =
+    total !== null && output !== null
+      ? total - output
+      : input !== null && read !== null && write !== null
+        ? knownInput
+        : null;
+  if (aggregate !== null && !validInt(aggregate, 0, 1e9)) invalid();
+  return { input_tokens: aggregate, cached_input_tokens: read, output_tokens: output };
+}
+
+/** A projection of settled Host events, not the final provider request shape. */
+export function project(bytes, mode) {
+  if (!MODES.includes(mode) || bytes.length > BYTES || bytes[0] === 0xef) invalid();
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  if (!text.endsWith('\n')) invalid();
+  const lines = text.slice(0, -1).split('\n');
+  if (lines.length > 32768) invalid();
+  const header = JSON.parse(lines[0]);
+  if (
+    header?.type !== 'session' ||
+    header.version !== 4 ||
+    header.isSeeded !== false ||
+    header.delegationDepth !== 0
+  )
+    invalid();
+
+  const requests = [];
+  const hostHeaderTools = [];
+  let seq = -1;
+  let turn = 0;
+  let step = 0;
+  let attempt = 0;
+  let activeTurn = false;
+  let activeStep = false;
+  let toolNames = null;
+  let route = null;
+  let routeChanged = false;
+  let compacted = false;
+  for (const line of lines.slice(1)) {
+    const event = JSON.parse(line);
+    if (
+      !validInt(event?.seq, seq + 1, Number.MAX_SAFE_INTEGER) ||
+      typeof event.type !== 'string' ||
+      !record(event.data)
+    )
+      invalid();
+    seq = event.seq;
+    const { type, data } = event;
+    if (type === 'session/end-seed' && data.inherited === true) invalid();
+    if (type === 'turn/start') {
+      if (activeTurn || data.turn !== turn + 1 || data.turn > 10) invalid();
+      turn = data.turn;
+      step = 0;
+      activeTurn = true;
+    } else if (type === 'step/start') {
+      if (
+        !activeTurn ||
+        activeStep ||
+        data.turn !== turn ||
+        data.step !== step + 1 ||
+        data.step > 1024
+      )
+        invalid();
+      step = data.step;
+      attempt = 0;
+      activeStep = true;
+    } else if (type === 'step/end') {
+      if (!activeStep || data.turn !== turn || data.step !== step) invalid();
+      activeStep = false;
+    } else if (type === 'turn/end') {
+      if (!activeTurn || activeStep || data.turn !== turn) invalid();
+      activeTurn = false;
+    } else if (type === 'request/header') {
+      if (!activeStep || !Array.isArray(data.header?.tools)) invalid();
+      const cfg = data.header.config;
+      if (typeof cfg?.provider !== 'string' || typeof cfg.model !== 'string') invalid();
+      const next = JSON.stringify([cfg.provider, cfg.model, cfg.reasoningEffort ?? null]);
+      routeChanged ||= route !== null && route !== next;
+      route = next;
+      const names = new Set(data.header.tools.map((tool) => tool?.name));
+      if (names.has(undefined) || [...names].some((name) => typeof name !== 'string')) invalid();
+      toolNames = TOOL_NAMES.filter((name) => names.has(name));
+    } else if (type === 'compaction/end' || type === 'compaction/summary') {
+      compacted = true;
+    } else if (type === 'assistant/message' || type === 'assistant/attempt') {
+      if (!activeStep || data.turn !== turn || data.step !== step || requests.length >= 1024)
+        invalid();
+      const failed = type === 'assistant/attempt' || data.interrupted === true;
+      if (!failed && !Array.isArray(data.message?.content)) invalid();
+      const usedTool = data.message?.content?.some?.((block) => block?.type === 'tool-call');
+      attempt++;
+      // Successful events normally carry the same usage as their embedded stream.
+      // Take the top-level settlement once; otherwise use the last raw usage chunk.
+      const settledUsage =
+        data.usage ??
+        (Array.isArray(data.stream)
+          ? data.stream.findLast((item) => item?.type === 'chunk' && item.chunk?.type === 'usage')
+              ?.chunk.usage
+          : undefined);
+      const usage = counts(settledUsage);
+      requests.push({
+        mode,
+        turn,
+        step,
+        attempt,
+        outcome: failed
+          ? 'error'
+          : routeChanged
+            ? 'route-changed'
+            : compacted
+              ? 'compacted'
+              : usedTool
+                ? 'tool'
+                : 'ok',
+        schematic_tools: null,
+        schematic_prompt_present: null,
+        reader_prompt_present: null,
+        schematic_skill_present: null,
+        symbol_inventory_present: null,
+        ...usage,
+        schematic_tool_schema_tokens: null,
+        schematic_prompt_tokens: null,
+        measurement_source:
+          usage.output_tokens !== null ||
+          usage.input_tokens !== null ||
+          usage.cached_input_tokens !== null
+            ? 'provider-usage'
+            : 'host-observation',
+        missing_reason: Object.values(usage).includes(null) ? 'multiple' : 'not-observed',
+      });
+      hostHeaderTools.push({
+        turn,
+        step,
+        attempt,
+        tools: toolNames,
+        route_changed: routeChanged,
+        compacted,
+      });
+      routeChanged = false;
+      compacted = false;
+    }
+  }
+  if (activeTurn || activeStep || requests.length === 0) invalid();
+  return {
+    schema_version: 'dsh-token-log-projection/1.0',
+    scope: 'settled-host-attempts-only',
+    host_header_tools: hostHeaderTools,
+    observations: { schema_version: 'schematic-token-observations/1.0', requests },
+  };
+}
+
+function main(args) {
+  const [mode, file, format] = args;
+  if (
+    !MODES.includes(mode) ||
+    !file ||
+    args.length > 3 ||
+    (format !== undefined && format !== '--observations-only')
+  )
+    invalid();
+  const compressed = readBounded(file, BYTES, 'session log');
+  const report = project(zstdDecompressSync(compressed, { maxOutputLength: BYTES }), mode);
+  return format === undefined ? report : report.observations;
+}
+
+function direct() {
+  try {
+    return (
+      !!process.argv[1] &&
+      realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (direct()) {
+  try {
+    console.log(JSON.stringify(main(process.argv.slice(2))));
+  } catch {
+    console.error('DSH_TOKEN_LOG_INVALID');
+    process.exitCode = 1;
+  }
+}

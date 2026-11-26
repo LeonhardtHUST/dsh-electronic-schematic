@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { zstdCompressSync } from 'node:zlib';
+import test from 'node:test';
+import { project } from './project-dsh-token-log.mjs';
+
+const privateMarker = 'private-payload-never-echo';
+const session = {
+  type: 'session',
+  version: 4,
+  isSeeded: false,
+  delegationDepth: 0,
+  id: privateMarker,
+};
+const event = (type, data) => ({ type, data });
+const bytes = (events, head = session) =>
+  Buffer.from(
+    `${[head, ...events.map((e, seq) => ({ ...e, seq }))].map((e) => JSON.stringify(e)).join('\n')}\n`,
+  );
+const requestHeader = (model) =>
+  event('request/header', {
+    header: {
+      config: { provider: privateMarker, model },
+      tools: [
+        { name: 'schematic_status' },
+        { name: privateMarker, parameters: { payload: privateMarker } },
+      ],
+    },
+  });
+const completion = (turn, step, usage) =>
+  event('assistant/message', {
+    turn,
+    step,
+    message: { content: [{ type: 'text', text: privateMarker }] },
+    usage,
+  });
+const cycle = (turn, entries, step = 1) => [
+  event('turn/start', { turn }),
+  event('step/start', { turn, step }),
+  ...entries,
+  event('step/end', { turn, step }),
+  event('turn/end', { turn }),
+];
+const asChunk = (usage) => ({ type: 'chunk', chunk: { type: 'usage', usage } });
+
+test('projects real-shaped settled retries without claiming provider wire visibility', () => {
+  const result = project(
+    bytes([
+      ...cycle(1, [
+        requestHeader('model-1'),
+        event('assistant/attempt', {
+          turn: 1,
+          step: 1,
+          stream: [
+            asChunk({ inputTokens: 10, outputTokens: 2, totalTokens: 15, cacheReadTokens: 3 }),
+          ],
+        }),
+        event('llm/retry-started', {}),
+        {
+          ...completion(1, 1, {
+            inputTokens: 100,
+            outputTokens: 10,
+            cacheReadTokens: 4,
+            cacheWriteTokens: 6,
+            totalTokens: 120,
+          }),
+          data: {
+            ...completion(1, 1, {
+              inputTokens: 100,
+              outputTokens: 10,
+              cacheReadTokens: 4,
+              cacheWriteTokens: 6,
+              totalTokens: 120,
+            }).data,
+            stream: [asChunk({ inputTokens: 1, outputTokens: 1, totalTokens: 2 })],
+          },
+        },
+      ]),
+      ...cycle(2, [
+        event('compaction/summary', {}),
+        requestHeader('model-2'),
+        completion(2, 1, { inputTokens: 999, outputTokens: 0 }),
+      ]),
+      ...cycle(3, [
+        completion(3, 1, {
+          inputTokens: 10,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        }),
+      ]),
+    ]),
+    'auto',
+  );
+  const rows = result.observations.requests;
+  assert.deepEqual(
+    rows.map((r) => [
+      r.turn,
+      r.step,
+      r.attempt,
+      r.outcome,
+      r.input_tokens,
+      r.cached_input_tokens,
+      r.output_tokens,
+    ]),
+    [
+      [1, 1, 1, 'error', 13, 3, 2],
+      [1, 1, 2, 'ok', 110, 4, 10],
+      [2, 1, 1, 'route-changed', null, null, 0],
+      [3, 1, 1, 'ok', 10, 0, 0],
+    ],
+  );
+  assert.ok(rows.every((r) => r.schematic_tools === null && r.schematic_prompt_present === null));
+  assert.deepEqual(result.host_header_tools[2], {
+    turn: 2,
+    step: 1,
+    attempt: 1,
+    tools: ['schematic_status'],
+    route_changed: true,
+    compacted: true,
+  });
+  assert.ok(!JSON.stringify(result).includes(privateMarker));
+});
+
+test('rejects delegated, truncated and inconsistent input', () => {
+  const events = cycle(1, [
+    requestHeader('m'),
+    completion(1, 1, { inputTokens: 2, outputTokens: 1, totalTokens: 3 }),
+  ]);
+  for (const log of [
+    bytes(events, { ...session, delegationDepth: 1 }),
+    bytes(events, { ...session, isSeeded: true }),
+    bytes(events).subarray(0, -1),
+    bytes(events.slice(0, -1)),
+    bytes(cycle(1, [completion(1, 1, { inputTokens: 2, outputTokens: 1, totalTokens: 2 })])),
+    bytes(
+      cycle(1, [
+        completion(1, 1, {
+          inputTokens: 2,
+          outputTokens: 1,
+          totalTokens: 8,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        }),
+      ]),
+    ),
+    bytes(cycle(1, [completion(2, 1)])),
+  ])
+    assert.throws(() => project(log, 'auto'));
+});
+
+test('compressed CLI feeds the existing summarizer and refuses input without leaking it', (t) => {
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'dsh-token-project-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const fn = join(dir, 'session.v4.jsonl.zstd');
+  writeFileSync(
+    fn,
+    zstdCompressSync(
+      bytes(
+        Array.from({ length: 10 }, (_, i) =>
+          cycle(i + 1, [
+            completion(i + 1, 1, { inputTokens: 10, outputTokens: 1, totalTokens: 11 }),
+          ]),
+        ).flat(),
+      ),
+    ),
+  );
+  const run = (script, args) =>
+    spawnSync(process.execPath, [fileURLToPath(new URL(script, import.meta.url)), ...args], {
+      encoding: 'utf8',
+      timeout: 20000,
+    });
+  const observed = run('./project-dsh-token-log.mjs', ['idle', fn, '--observations-only']);
+  assert.equal(observed.status, 0, observed.stderr);
+  assert.ok(!observed.stdout.includes(privateMarker));
+  const output = join(dir, 'observations.json');
+  writeFileSync(output, observed.stdout);
+  const summary = run('./summarize-token-baseline.mjs', [output]);
+  assert.equal(summary.status, 0, summary.stderr);
+  assert.equal(JSON.parse(observed.stdout).requests.length, 10);
+  writeFileSync(fn, zstdCompressSync(Buffer.from(`{${privateMarker}\n`)));
+  const failure = run('./project-dsh-token-log.mjs', ['auto', fn]);
+  assert.equal(failure.status, 1);
+  assert.equal(failure.stdout, '');
+  assert.equal(failure.stderr, 'DSH_TOKEN_LOG_INVALID\n');
+});
