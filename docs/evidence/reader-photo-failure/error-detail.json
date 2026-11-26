@@ -1,0 +1,7 @@
+{
+  "schema_version": "reader-photo-failure-check/1.0",
+  "code": "READER_INVALID_IR",
+  "message": "Reader output could not be analyzed: IR schema or topology check failed",
+  "lifecycle_error": "crossing x2: declared ambiguous conflicts with evidence (connected)",
+  "result_ir_present": false
+}
