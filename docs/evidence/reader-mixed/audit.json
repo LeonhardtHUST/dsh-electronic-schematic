@@ -1,0 +1,7 @@
+{
+  "schema_version": "reader-tool-audit/1.0",
+  "subagent_spawned": true,
+  "tool_calls": 17,
+  "tools": ["bash", "read_image"],
+  "note": "Reader used local image analysis tools; no output was promoted beyond provisional."
+}

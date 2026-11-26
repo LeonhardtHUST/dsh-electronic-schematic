@@ -170,6 +170,50 @@ for (const [label, mutate] of [
   });
 }
 
+test('T03 generic logic device class remains a conceptual preview; powered classes still reject', () => {
+  const ir = fixture();
+  ir.components[0].device_class = 'logic';
+  assert.equal(validateIRLifecycle(ir).valid, true);
+  const result = renderSchematic(ir, { backend: 'svg' });
+  assert.match(result.svg, /data-component="U1"[^>]*data-logic-shape=/);
+  assert.equal(result.report.claim_strict_compliance, false);
+  ir.components[0].device_class = 'independently_powered_ic';
+  assert.throws(() => renderSchematic(ir), { code: 'RENDER_UNSUPPORTED' });
+});
+
+test('T03 Reader logic aliases and generic gate class remain redrawable', () => {
+  const ir = fixture();
+  ir.components[0].type = 'logic.and';
+  ir.components[0].device_class = 'logic_gate';
+  ir.components[1].type = 'logic.or';
+  ir.components[1].device_class = 'logic_gate';
+  assert.equal(validateIRLifecycle(ir).valid, true);
+  const result = renderSchematic(ir, {
+    backend: 'svg',
+    preset: 'default',
+    component_overrides: {
+      'logic_basic.or': {
+        system: 'IEC',
+        standard: 'IEC 60617:2026 DB',
+        style: 'rectangular',
+      },
+    },
+  });
+  assert.match(result.svg, /data-component="U1"[^>]*data-logic-shape="distinctive-shape"/);
+  assert.match(result.svg, /data-component="U2"[^>]*data-logic-shape="rectangular"/);
+  assert.deepEqual(
+    result.report.components.map(({ id, type }) => ({ id, type })),
+    [
+      { id: 'U1', type: 'logic_basic.and' },
+      { id: 'U2', type: 'logic_basic.or' },
+      { id: 'R1', type: 'passive.resistor' },
+    ],
+  );
+  assert.throws(() => renderSchematic(ir, { backend: 'schemdraw' }), {
+    code: 'RENDER_UNSUPPORTED',
+  });
+});
+
 test('T03 does not silently replace a requested gate shape or support external backends or SPICE', () => {
   const ir = fixture();
   assert.throws(

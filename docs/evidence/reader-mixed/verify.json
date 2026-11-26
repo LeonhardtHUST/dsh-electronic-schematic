@@ -1,0 +1,47 @@
+{
+  "schema_version": "reader-mixed-check/1.0",
+  "input_sha256": "6562e086c3679b35b4578f3e44b726346995c03af7c5157b655807dcc4bffb05",
+  "schema_valid": true,
+  "lifecycle_valid": true,
+  "components": [
+    {
+      "id": "U1",
+      "type": "logic.and",
+      "candidate_families": ["IEEE", "custom"]
+    },
+    {
+      "id": "U2",
+      "type": "logic.or",
+      "candidate_families": ["IEC", "GB/T"]
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "candidate_families": ["GB/T", "IEC"]
+    }
+  ],
+  "terminal_map_matches_fixture": true,
+  "nets": ["GATE_OUT", "INPUT_A", "INPUT_B", "INPUT_C", "OUT", "REF"],
+  "detected_families": ["IEEE", "IEC", "GB/T"],
+  "uncertainties": 7,
+  "default_preview": {
+    "sha256": "5d438dc08bd508498be343c3254cbe1b230f06268f7569acea73f32473540df6",
+    "U1_shape": "distinctive-shape",
+    "U2_shape": "distinctive-shape",
+    "report_types": [
+      ["U1", "logic_basic.and"],
+      ["U2", "logic_basic.or"],
+      ["R1", "passive.resistor"]
+    ]
+  },
+  "iec_override_preview": {
+    "U2_shape": "rectangular"
+  },
+  "strict_refusal": "SYMBOL_UNVERIFIED",
+  "route": {
+    "provider": "dsh-opencode-go",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "low"
+  },
+  "job_completed_at": "2026-11-26T10:17:40.471Z"
+}

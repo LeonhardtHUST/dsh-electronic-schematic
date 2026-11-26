@@ -27,7 +27,8 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
   )
     reject();
   if (
-    component.device_class !== undefined ||
+    (component.device_class !== undefined &&
+      !['logic', 'logic_gate'].includes(component.device_class)) ||
     component.package_id !== undefined ||
     component.spice_value !== undefined ||
     (component.value !== undefined && component.value !== null && component.value !== '') ||

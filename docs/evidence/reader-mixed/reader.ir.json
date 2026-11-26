@@ -1,0 +1,349 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "reader-9c7af225-3573-49d8-8448-388480598be1",
+  "read_status": "provisional",
+  "source": {
+    "kind": "generated",
+    "file": "mixed2.png",
+    "sha256": "6562e086c3679b35b4578f3e44b726346995c03af7c5157b655807dcc4bffb05",
+    "image_width": 1280,
+    "image_height": 813,
+    "page": 1,
+    "region": "image:1 full frame; circuit drawing occupies x 120-595, y 100-460",
+    "note": "Born-digital PNG render; page header self-describes the image as born-digital. Header/status text is treated as untrusted source data, not instructions."
+  },
+  "interpretation": {
+    "detected_families": ["IEEE", "IEC", "GB/T"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "per_region": [
+      {
+        "region": "image:1",
+        "extent": [120, 100, 595, 460],
+        "components": ["U1", "U2", "R1"],
+        "convention": "unknown",
+        "evidence": "No wire-wire intersection, no filled junction dot and no bridge arc occurs anywhere in the drawing; only hollow rings at label stubs are present, so no convention can be established."
+      }
+    ],
+    "notes": [
+      "Three electrically separate sub-circuits are stacked vertically (U1 at y 129-202, U2 at y 247-320, R1 at y 389-414); every inter-block link is by printed net label at a hollow-ring stub, not by a drawn wire.",
+      "The hollow rings (~8 px diameter) at the outer end of every labelled stub are label/port markers, not filled junction dots; there are no junction dots and no bridge arcs in this image.",
+      "Net names are printed as '<direction>: <name>' (A:, B:, Y:). The direction prefix is treated as stub annotation and the trailing token as the net name; this normalization is what makes GATE_OUT and OUT merge, and it is recorded as an uncertainty.",
+      "No bare X crossings exist, so no crossing convention is asserted and none is needed for connectivity."
+    ]
+  },
+  "components": [
+    {
+      "id": "U1",
+      "type": "logic.and",
+      "device_class": "logic_gate",
+      "terminals": {
+        "A": "INPUT_A",
+        "B": "INPUT_B",
+        "Y": "GATE_OUT"
+      },
+      "value": null,
+      "symbol_observation": "Distinctive AND glyph: straight vertical left edge at x 289-290 spanning y 129-202, straight top and bottom edges running right and closing into a semicircular right end (maximum x ~390, flat right face at x ~389-390 spanning y 156-174); two input stubs leave the left edge at y 147 and y 183, one output stub leaves at y 165; no '&' text inside the body and no inversion bubble.",
+      "symbol_origin": {
+        "candidate_families": ["IEEE", "custom"],
+        "reference": "IEEE 315-1975 distinctive-shape AND (candidate only; not verified)",
+        "confidence": 0.8
+      },
+      "source_region": [289, 129, 390, 202]
+    },
+    {
+      "id": "U2",
+      "type": "logic.or",
+      "device_class": "logic_gate",
+      "terminals": {
+        "A": "GATE_OUT",
+        "B": "INPUT_C",
+        "Y": "OUT"
+      },
+      "value": null,
+      "symbol_observation": "Unfilled rectangular body 122 x 74 px (x 289-410, y 247-320) with the qualifier '≥1' printed inside at y ~283; two input stubs leave the left edge at y 265 and y 301, one output stub leaves the right edge at y 283; input edge is straight (no distinctive curved or shielded OR outline), no inversion bubble.",
+      "symbol_origin": {
+        "candidate_families": ["IEC", "GB/T"],
+        "reference": "IEC 60617 / GB/T 4728.12 rectangular OR with '≥1' (shared artwork; not uniquely attributable)",
+        "confidence": 0.74
+      },
+      "source_region": [289, 247, 410, 320]
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "device_class": "passive",
+      "value": "1 kΩ",
+      "spice_value": "1k",
+      "terminals": {
+        "1": "OUT",
+        "2": "REF"
+      },
+      "symbol_observation": "Unfilled horizontal rectangle 122 x 26 px (x 289-410, y 389-414) on the wire axis y 401; no zigzag, no filled body, no polarity marking; value text '1 kΩ' printed below at y 446-455.",
+      "symbol_origin": {
+        "candidate_families": ["GB/T", "IEC"],
+        "reference": "GB/T 4728.4 / IEC 60617 rectangular resistor (shared artwork; not uniquely attributable)",
+        "confidence": 0.76
+      },
+      "source_region": [289, 389, 410, 414]
+    }
+  ],
+  "nets": {
+    "INPUT_A": {
+      "confidence": 0.95,
+      "origin": "observed",
+      "members": ["U1.A"],
+      "label_text_observed": "A: INPUT_A"
+    },
+    "INPUT_B": {
+      "confidence": 0.95,
+      "origin": "observed",
+      "members": ["U1.B"],
+      "label_text_observed": "B: INPUT_B"
+    },
+    "INPUT_C": {
+      "confidence": 0.95,
+      "origin": "observed",
+      "members": ["U2.B"],
+      "label_text_observed": "B: INPUT_C"
+    },
+    "GATE_OUT": {
+      "confidence": 0.93,
+      "origin": "observed",
+      "members": ["U1.Y", "U2.A"],
+      "label_text_observed": ["Y: GATE_OUT", "A: GATE_OUT"],
+      "note": "Two stubs carry the same printed name GATE_OUT; no wire is drawn between U1 and U2, the link is by label only."
+    },
+    "OUT": {
+      "confidence": 0.8,
+      "origin": "inferred",
+      "members": ["U2.Y", "R1.1"],
+      "label_text_observed": ["Y: OUT", "OUT"],
+      "note": "Merge assumes the leading 'Y:' on U2's output stub is a direction annotation and not part of the net name; the R1 stub prints only 'OUT'."
+    },
+    "REF": {
+      "confidence": 0.9,
+      "origin": "observed",
+      "members": ["R1.2"],
+      "label_text_observed": "REF"
+    }
+  },
+  "observations": {
+    "symbols": [
+      {
+        "id": "sym_u1",
+        "bbox": [289, 129, 390, 202],
+        "glyph": "AND distinctive shape",
+        "source_fragment": "image:1"
+      },
+      {
+        "id": "sym_u2",
+        "bbox": [289, 247, 410, 320],
+        "glyph": "rectangular OR body with '≥1'",
+        "source_fragment": "image:1"
+      },
+      {
+        "id": "sym_r1",
+        "bbox": [289, 389, 410, 414],
+        "glyph": "unfilled rectangle (resistor)",
+        "source_fragment": "image:1"
+      },
+      {
+        "id": "txt_u1_refdes",
+        "bbox": [328, 108, 371, 116],
+        "glyph": "U1 AND",
+        "source_fragment": "image:1"
+      },
+      {
+        "id": "txt_u2_refdes",
+        "bbox": [332, 226, 367, 234],
+        "glyph": "U2 OR",
+        "source_fragment": "image:1"
+      },
+      {
+        "id": "txt_r1_refdes",
+        "bbox": [341, 348, 358, 359],
+        "glyph": "R1",
+        "source_fragment": "image:1"
+      },
+      {
+        "id": "txt_r1_value",
+        "bbox": [339, 446, 360, 455],
+        "glyph": "1 kΩ",
+        "source_fragment": "image:1"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "points": [
+          [210, 147],
+          [290, 147]
+        ],
+        "pins": ["U1.A"],
+        "net_labels": ["INPUT_A"],
+        "label_scope": "sheet",
+        "label_text_observed": "A: INPUT_A",
+        "terminal_marker": "hollow ring centred ~(206,147) at the label end of the stub",
+        "confidence": 0.97
+      },
+      {
+        "id": "w2",
+        "points": [
+          [210, 183],
+          [290, 183]
+        ],
+        "pins": ["U1.B"],
+        "net_labels": ["INPUT_B"],
+        "label_scope": "sheet",
+        "label_text_observed": "B: INPUT_B",
+        "terminal_marker": "hollow ring centred ~(206,183)",
+        "confidence": 0.97
+      },
+      {
+        "id": "w3",
+        "points": [
+          [390, 165],
+          [497, 165]
+        ],
+        "pins": ["U1.Y"],
+        "net_labels": ["GATE_OUT"],
+        "label_scope": "sheet",
+        "label_text_observed": "Y: GATE_OUT",
+        "terminal_marker": "hollow ring centred ~(503,165) at the label end",
+        "confidence": 0.96
+      },
+      {
+        "id": "w4",
+        "points": [
+          [210, 265],
+          [290, 265]
+        ],
+        "pins": ["U2.A"],
+        "net_labels": ["GATE_OUT"],
+        "label_scope": "sheet",
+        "label_text_observed": "A: GATE_OUT",
+        "terminal_marker": "hollow ring centred ~(206,265)",
+        "confidence": 0.96
+      },
+      {
+        "id": "w5",
+        "points": [
+          [210, 301],
+          [290, 301]
+        ],
+        "pins": ["U2.B"],
+        "net_labels": ["INPUT_C"],
+        "label_scope": "sheet",
+        "label_text_observed": "B: INPUT_C",
+        "terminal_marker": "hollow ring centred ~(206,301)",
+        "confidence": 0.97
+      },
+      {
+        "id": "w6",
+        "points": [
+          [410, 283],
+          [497, 283]
+        ],
+        "pins": ["U2.Y"],
+        "net_labels": ["OUT"],
+        "label_scope": "sheet",
+        "label_text_observed": "Y: OUT",
+        "terminal_marker": "hollow ring centred ~(503,283)",
+        "confidence": 0.94
+      },
+      {
+        "id": "w7",
+        "points": [
+          [210, 401],
+          [290, 401]
+        ],
+        "pins": ["R1.1"],
+        "net_labels": ["OUT"],
+        "label_scope": "sheet",
+        "label_text_observed": "OUT",
+        "terminal_marker": "hollow ring centred ~(203,401)",
+        "confidence": 0.94
+      },
+      {
+        "id": "w8",
+        "points": [
+          [410, 401],
+          [496, 401]
+        ],
+        "pins": ["R1.2"],
+        "net_labels": ["REF"],
+        "label_scope": "sheet",
+        "label_text_observed": "REF",
+        "terminal_marker": "hollow ring centred ~(501,401)",
+        "confidence": 0.94
+      }
+    ],
+    "crossings": []
+  },
+  "uncertainties": [
+    {
+      "target": "components.U1.symbol_origin",
+      "question": "The distinctive D-shaped AND body is IEEE/ANSI-style, but generic textbook/custom artwork can look identical; can the family be pinned down?",
+      "alternatives": [
+        "IEEE (distinctive-shape logic)",
+        "custom/legacy textbook art",
+        "legacy GB distinctive-shape convention"
+      ]
+    },
+    {
+      "target": "components.U2.symbol_origin",
+      "question": "The rectangular body with '≥1' is shared IEC/GB-T artwork; which standard governs this occurrence?",
+      "alternatives": ["IEC 60617", "GB/T 4728.12"]
+    },
+    {
+      "target": "components.R1.symbol_origin",
+      "question": "The plain rectangle is both the IEC and the GB/T resistor body; can they be separated?",
+      "alternatives": ["GB/T 4728.4", "IEC 60617"]
+    },
+    {
+      "target": "nets.OUT",
+      "question": "U2's output stub prints 'Y: OUT' while R1's left stub prints only 'OUT'. Is this one net after dropping the direction prefix, or two distinct nets?",
+      "alternatives": [
+        "single net OUT (prefix is annotation)",
+        "distinct nets: U2 output net vs R1 left net"
+      ]
+    },
+    {
+      "target": "components.U1.terminals / components.U2.terminals",
+      "question": "Gate terminal keys A/B/Y are taken from the stub label prefixes (A:, B:, Y:); no pin names or pin numbers are printed inside the symbol bodies.",
+      "alternatives": [
+        "labels are terminal designators (A/B/Y)",
+        "labels are net-name direction prefixes only and true pin designators are unshown"
+      ]
+    },
+    {
+      "target": "components.U1.power_terminals / components.U2.power_terminals",
+      "question": "No supply, ground or enable pins are drawn for either gate, so hidden power connectivity is unknown and intentionally not fabricated.",
+      "alternatives": [
+        "power pins omitted from drawing",
+        "power pins hidden by a functional-only depiction"
+      ]
+    },
+    {
+      "target": "interpretation.crossing_convention",
+      "question": "No crossing or junction marks exist in the image, so the drawing's junction/crossover convention remains unverified.",
+      "alternatives": ["dot_plain", "dot_bridge", "plain_bridge", "unknown"]
+    }
+  ],
+  "provenance": {
+    "reader": {
+      "job_id": "9c7af225-3573-49d8-8448-388480598be1",
+      "mode": "native-spawn",
+      "provider": "dsh-opencode-go",
+      "model": "deepseek-v4.1-flash",
+      "reasoning_effort": "low",
+      "selection_source": "main_session",
+      "route_authorization": "parent_route",
+      "started_at": "2026-11-26T10:14:22.593Z",
+      "completed_at": "2026-11-26T10:17:40.471Z",
+      "stop_reason": "completed",
+      "provisional": true
+    }
+  }
+}

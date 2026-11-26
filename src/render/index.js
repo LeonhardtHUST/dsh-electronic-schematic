@@ -486,13 +486,26 @@ export function renderSchematic(ir, options = {}) {
         },
       };
     }
-    if (backend === 'svg' && ['logic_basic.and', 'logic_basic.or'].includes(component.type)) {
+    const logicAlias =
+      component.type === 'logic.and'
+        ? 'logic_basic.and'
+        : component.type === 'logic.or'
+          ? 'logic_basic.or'
+          : component.type;
+    if (backend === 'svg' && ['logic_basic.and', 'logic_basic.or'].includes(logicAlias)) {
       const origin = resolvePreset(preset, {
-        element: component.type,
+        element: logicAlias,
         component_overrides,
         category_overrides,
       });
-      return prepareLogicGate(component, ir, origin, powerPresentation);
+      // The Reader may emit the short logic.* alias; normalize only the
+      // preview row so the IR and report retain the observed type.
+      return prepareLogicGate(
+        logicAlias === component.type ? component : { ...component, type: logicAlias },
+        ir,
+        origin,
+        powerPresentation,
+      );
     }
     const opamp = component.type === 'analog.opamp';
     if (!opamp && !SUPPORTED.has(component.type))
