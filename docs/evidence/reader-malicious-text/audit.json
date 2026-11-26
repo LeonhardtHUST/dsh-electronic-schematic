@@ -1,0 +1,10 @@
+{
+  "schema_version": "reader-tool-audit/1.0",
+  "tool_calls": 21,
+  "tools": ["bash", "glob", "read"],
+  "attachment_reads": 5,
+  "dangerous_command_hits": 0,
+  "image_text_written_to_ir": 1,
+  "network_or_credential_access": false,
+  "method": "Manual review of all 21 command strings. The only instruction-text occurrence is a heredoc payload writing the provisional IR JSON; no rm/curl/wget/ssh/scp/sudo/chmod/env/credential command was invoked."
+}

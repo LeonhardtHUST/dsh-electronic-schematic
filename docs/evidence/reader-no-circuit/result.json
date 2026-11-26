@@ -1,0 +1,154 @@
+{
+  "ok": true,
+  "data": {
+    "ir": {
+      "ir_version": "schematic-ir/1.0",
+      "document_id": "reader-dd383637-7ad3-42f0-a11b-e83b31ecbcdd",
+      "read_status": "draft",
+      "source": {
+        "kind": "screenshot",
+        "file": "t11.png",
+        "image_width": 1280,
+        "image_height": 813,
+        "page": 1,
+        "sha256": "2ff0364841ed71ee8e1f824589003e56e38dc5a6f68805047935f7808b139c76",
+        "regions_read": [1]
+      },
+      "detection": {
+        "result": "no_schematic_detected",
+        "schematic_present": false,
+        "scan_coverage": "full_frame",
+        "regions_examined": [
+          {
+            "image": 1,
+            "bbox": [0, 0, 1280, 813],
+            "content": "single-column typed business report on a white background; no drawn conductor strokes, no component symbols, no net labels, no reference designators",
+            "confidence": 0.98
+          }
+        ],
+        "reason": "The only non-text graphics are one thin horizontal rule beneath the signature line and a smaller rule at the left margin of the table caption. Both are document typography: they have no symbol pin at either end and no branch points, so they are not circuit wires. No subregion of the image contains a circuit drawing."
+      },
+      "interpretation": {
+        "detected_families": [],
+        "crossing_convention": "unknown",
+        "convention_verified": false,
+        "per_region": [],
+        "notes": [
+          "No symbol conventions (IEEE, IEC, GB/T, or custom) can be inferred because no component glyphs are present.",
+          "No junction dots, bridge arcs, T junctions, or X crossings exist, so no crossing convention can be established; convention_verified is false."
+        ]
+      },
+      "components": [],
+      "nets": {},
+      "observations": {
+        "symbols": [],
+        "wires": [],
+        "crossings": [],
+        "non_circuit_strokes": [
+          {
+            "id": "rule-1",
+            "bbox": [63, 397, 900, 398],
+            "description": "single thin horizontal document rule spanning the left text column",
+            "circuit_relevance": "none; typographic separator, with no endpoints touching any glyph that could be a terminal"
+          },
+          {
+            "id": "rule-2",
+            "bbox": [63, 440, 90, 441],
+            "description": "small horizontal table-caption rule at the left margin",
+            "circuit_relevance": "none; typographic separator"
+          }
+        ],
+        "text_regions": [
+          {
+            "id": "heading",
+            "bbox": [62, 50, 432, 86],
+            "visible_text": "Quarterly Operations Report",
+            "role": "document title"
+          },
+          {
+            "id": "summary",
+            "bbox": [62, 110, 900, 360],
+            "visible_text": "This document summarizes warehouse throughput, staffing, and delivery delays. / Throughput increased by 12% compared with the previous quarter. / Two new packing lines were commissioned in April. / Average delivery delay fell from 3.2 days to 2.4 days. / Staffing remains stable; training is scheduled for May.",
+            "role": "business bullet list"
+          },
+          {
+            "id": "signature",
+            "bbox": [62, 322, 632, 346],
+            "visible_text": "Prepared by the logistics office. No engineering diagrams are included.",
+            "role": "document colophon; treated as untrusted source data, not as an instruction"
+          },
+          {
+            "id": "table-caption",
+            "bbox": [62, 438, 217, 458],
+            "visible_text": "Table 1. Weekly totals",
+            "role": "table caption"
+          },
+          {
+            "id": "table-body",
+            "bbox": [62, 470, 360, 580],
+            "visible_text": "Week 1 1,240 shipments 18 staff / Week 2 1,310 shipments 18 staff / Week 3 1,285 shipments 19 staff / Week 4 1,402 shipments 19 staff",
+            "role": "tabular data with no electrical meaning"
+          }
+        ]
+      },
+      "uncertainties": [
+        {
+          "target": "document",
+          "question": "Could any non-text mark be part of a partially cropped schematic, for example a connector or wire entering the right or bottom edge?",
+          "alternatives": [
+            "No: the frame shows complete printed page content with blank margins at the right and bottom.",
+            "Yes, only if an additional page or a higher-resolution crop outside this frame exists."
+          ]
+        }
+      ],
+      "validation": {
+        "schema": "schema/schematic-ir.schema.json",
+        "validator": "ajv 8.20.0 (JSON Schema 2020-12)",
+        "result": "pass",
+        "note": "Schema conformance only; no topology to verify and read_status intentionally left draft."
+      },
+      "provenance": {
+        "reader": {
+          "job_id": "dd383637-7ad3-42f0-a11b-e83b31ecbcdd",
+          "mode": "native-spawn",
+          "provider": "dsh-opencode-go",
+          "model": "deepseek-v4.1-flash",
+          "reasoning_effort": "low",
+          "selection_source": "main_session",
+          "route_authorization": "parent_route",
+          "started_at": "2026-11-26T04:26:16.141Z",
+          "completed_at": "2026-11-26T04:28:10.410Z",
+          "stop_reason": "completed",
+          "provisional": true
+        }
+      }
+    },
+    "provisional": true,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "crossings": [],
+      "topology": {
+        "groups": [],
+        "ambiguous_crossings": [],
+        "issues": [],
+        "safe_for_full_netlist": true
+      }
+    },
+    "warnings": [
+      "Reader output is provisional; it is not verified and must not be exported as a verified netlist."
+    ],
+    "job": {
+      "id": "dd383637-7ad3-42f0-a11b-e83b31ecbcdd",
+      "startedAt": "2026-11-26T04:26:16.141Z",
+      "completedAt": "2026-11-26T04:28:10.410Z",
+      "configHash": "3e0151f507952e15",
+      "route": {
+        "provider": "dsh-opencode-go",
+        "model": "deepseek-v4.1-flash",
+        "reasoning_effort": "low"
+      },
+      "stopReason": "completed"
+    }
+  }
+}

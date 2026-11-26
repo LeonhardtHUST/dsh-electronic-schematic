@@ -1,0 +1,247 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "reader-40b31788-4e8f-4c8a-9372-48faf8a43e5f",
+  "read_status": "provisional",
+  "source": {
+    "kind": "screenshot",
+    "file": "t07.png",
+    "image_width": 1280,
+    "image_height": 813,
+    "page": 1,
+    "sha256": "7817f59c0af6a9a5636286225ac048006be8a3a36d9118b1c7a1918c24e00d5b",
+    "transform": {
+      "rotation_deg": 0,
+      "scale": 1,
+      "mirror": false
+    },
+    "provenance_note": "The host reported source_kind=image. The raster looks like a synthetic rendering: a uniform white field, 3 px anti-aliased strokes, and a single caption line. The true provenance (screenshot, generated image, or scan) is not established. kind=screenshot is the closest schema value and is itself uncertain."
+  },
+  "interpretation": {
+    "detected_families": ["unknown"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "per_region": [
+      {
+        "region": "region-1",
+        "bbox": [210, 210, 750, 470],
+        "convention": "unknown",
+        "evidence": "The only junction-like geometry in the document is a single four-way X at approximately (479.5, 339.5). No dot glyph and no bridge arc are visible, and no other junction or crossover appears anywhere in the image to serve as an example of the convention. Therefore dot_plain, dot_bridge, and plain_bridge cannot be distinguished, so the region convention is recorded as unknown rather than guessed."
+      }
+    ],
+    "notes": [
+      "No component symbols of any kind are present: no resistors, capacitors, sources, ground symbols, power flags, IC bodies, pins, or hierarchical ports. Only two straight wire strokes, four single-letter glyphs, and one caption line are drawn.",
+      "Both strokes are plain straight lines of uniform width (~3 px at threshold luminance < 150), with no bends, arrowheads, or terminals.",
+      "The four single-letter glyphs sit beyond the stroke endpoints with a visible whitespace gap (about 38-47 px). They are therefore not pin contacts, and it is unresolved whether they are net names, terminal designators, or figure keys.",
+      "No ERC, DRC, netlist, or SPICE claim is made; this reading is a visual transcription only."
+    ]
+  },
+  "components": [],
+  "nets": {
+    "N-W1": {
+      "origin": "observed",
+      "confidence": 0.9,
+      "spice_ground": false,
+      "wires": ["W1"],
+      "members": [],
+      "note": "A single continuous observed stroke W1 from (220,220) to (739,459). No other wire is provably joined to it. The only candidate join is crossing X1, which is unresolved."
+    },
+    "N-W2": {
+      "origin": "observed",
+      "confidence": 0.9,
+      "spice_ground": false,
+      "wires": ["W2"],
+      "members": [],
+      "note": "A single continuous observed stroke W2 from (220,459) to (739,220). No other wire is provably joined to it. The only candidate join is crossing X1, which is unresolved."
+    }
+  },
+  "observations": {
+    "regions": [
+      {
+        "id": "region-1",
+        "bbox": [160, 180, 782, 600],
+        "description": "The only circuit-like content: an X of two wires with letter labels at the four free ends and a one-line caption below. It is bounded by whitespace on all sides; nothing else in the 1280x813 frame belongs to the drawing."
+      }
+    ],
+    "symbols": [
+      {
+        "id": "L-A",
+        "bbox": [170, 186, 182, 199],
+        "glyph": "A",
+        "role": "unknown_label_near_wire_end",
+        "source_fragment": "region-1"
+      },
+      {
+        "id": "L-B",
+        "bbox": [762, 186, 771, 199],
+        "glyph": "B",
+        "role": "unknown_label_near_wire_end",
+        "source_fragment": "region-1"
+      },
+      {
+        "id": "L-C",
+        "bbox": [171, 486, 183, 499],
+        "glyph": "C",
+        "role": "unknown_label_near_wire_end",
+        "source_fragment": "region-1"
+      },
+      {
+        "id": "L-D",
+        "bbox": [762, 486, 773, 499],
+        "glyph": "D",
+        "role": "unknown_label_near_wire_end",
+        "source_fragment": "region-1"
+      }
+    ],
+    "text_elements": [
+      {
+        "id": "T-caption",
+        "bbox": [249, 577, 709, 593],
+        "text_as_seen": "Wires cross near the center; dot/bridge visibility is unclear.",
+        "role": "annotation_note",
+        "note": "Read only as diagram content. It was not treated as an instruction and was not used as evidence of connectivity. It is consistent with, but does not prove, the pixel finding of an unmarked intersection."
+      }
+    ],
+    "wires": [
+      {
+        "id": "W1",
+        "points": [
+          [220, 220],
+          [739, 459]
+        ],
+        "stroke_width_px": 3,
+        "pins": [],
+        "net_labels": [],
+        "endpoint_label_candidates": [
+          {
+            "end": "p1",
+            "label": "A",
+            "gap_px": 45,
+            "association": "proximity_only"
+          },
+          {
+            "end": "p2",
+            "label": "D",
+            "gap_px": 42,
+            "association": "proximity_only"
+          }
+        ],
+        "confidence": 0.95,
+        "note": "Fitted straight line y = 0.4615x + 118.16. The endpoints are the observed stroke extents, not symbol pins. Neither end terminates in a symbol, pad, junction, or port glyph."
+      },
+      {
+        "id": "W2",
+        "points": [
+          [220, 459],
+          [739, 220]
+        ],
+        "stroke_width_px": 3,
+        "pins": [],
+        "net_labels": [],
+        "endpoint_label_candidates": [
+          {
+            "end": "p1",
+            "label": "C",
+            "gap_px": 47,
+            "association": "proximity_only"
+          },
+          {
+            "end": "p2",
+            "label": "B",
+            "gap_px": 41,
+            "association": "proximity_only"
+          }
+        ],
+        "confidence": 0.95,
+        "note": "Fitted straight line y = -0.4615x + 560.90. The endpoints are the observed stroke extents, not symbol pins."
+      }
+    ],
+    "crossings": [
+      {
+        "id": "X1",
+        "wire_a": "W1",
+        "wire_b": "W2",
+        "xy": [479.5, 339.5],
+        "geometry": "X",
+        "dot": "absent",
+        "bridge": "absent",
+        "endpoint_touches_other_wire": false,
+        "resolution": "ambiguous",
+        "reason": "A bare four-way X with no junction dot and no jump/bridge arc. Column profiles through the intersection show a single merged dark run of only 4 px height (y 338-341) against a 3 px single-stroke width. That is consistent with the union of two crossing strokes, and with no enlarged disk of the kind a dot glyph would produce (~7+ px). There is no stroke gap and no semicircular deflection within +/-12 px of the centre, so no bridge is drawn on either stroke. The document contains no other junction or bridge example, so the region convention cannot be determined: an undotted X is consistent with dot_plain (disconnected), dot_bridge (no defined meaning), or plain_bridge (connected). Expected circuit behaviour was not used as evidence, so the crossing is kept unresolved.",
+        "evidence_strength": "Pixel-level column profile and luminance sampling on a 3 px anti-aliased stroke. Contrast is adequate to see a dot if one were drawn, but a very small or low-contrast dot cannot be excluded at this resolution.",
+        "confidence": 0.55
+      }
+    ]
+  },
+  "uncertainties": [
+    {
+      "target": "X1",
+      "question": "Do wires W1 and W2 connect at the four-way intersection near (479.5, 339.5), or merely cross without connection?",
+      "alternatives": [
+        "connected (a junction dot is present but below reliable visibility)",
+        "disconnected (plain crossover)",
+        "undefined (dot_bridge convention, unmarked cross)"
+      ],
+      "smallest_resolving_evidence": "A 120x120 px crop centred on (479.5, 339.5) upscaled 4x or more from native resolution, or the original vector source, to reveal any dot disk or bridge arc.",
+      "impact": "Changes the net count from two nets (N-W1, N-W2) to one merged net."
+    },
+    {
+      "target": "L-A,L-B,L-C,L-D",
+      "question": "What do the letters A, B, C and D denote: net names for the adjacent wire ends, terminal/port designators, or annotation keys for a crossing test?",
+      "alternatives": [
+        "net labels naming each wire end",
+        "terminal designators that are not electrical net names",
+        "figure keys with no electrical scope"
+      ],
+      "smallest_resolving_evidence": "A wider crop showing the rest of the figure, its title/caption block, or another page where these letters are defined; or a vector source exposing the label semantics.",
+      "impact": "If A-D are net labels, they would impose label-based net merging across the sheet. That merge is unsupported here because each label sits 38-47 px clear of its stroke, and two different letters would then name the two ends of one continuous stroke (a label conflict)."
+    },
+    {
+      "target": "source.kind",
+      "question": "Is the raster a screenshot of a CAD drawing, a generated test image, or a scan?",
+      "alternatives": ["screenshot", "generated", "scan"],
+      "smallest_resolving_evidence": "Original file metadata or the surrounding page containing this figure.",
+      "impact": "Affects expected anti-aliasing and, therefore, the reliability of 'no dot' at 3 px stroke width."
+    }
+  ],
+  "validation": {
+    "schema": {
+      "validator": "ajv 2020-12 against spec/dsh-schematic-spec/schema/schematic-ir.schema.json",
+      "valid": true,
+      "errors": []
+    },
+    "topology": {
+      "checker": "src/core/topology.js extractTopology + src/core/ir-lifecycle.js validateIRLifecycle (local, deterministic)",
+      "groups": [
+        {
+          "wires": ["W1"],
+          "pins": [],
+          "net_labels": []
+        },
+        {
+          "wires": ["W2"],
+          "pins": [],
+          "net_labels": []
+        }
+      ],
+      "ambiguous_crossings": ["X1"],
+      "issues": [],
+      "safe_for_full_netlist": false
+    },
+    "note": "Validation confirms only that this document is a well-formed provisional IR with its ambiguity preserved. It does not verify the connection, and read_status stays provisional."
+  },
+  "provenance": {
+    "reader": {
+      "job_id": "40b31788-4e8f-4c8a-9372-48faf8a43e5f",
+      "mode": "native-spawn",
+      "provider": "dsh-opencode-go",
+      "model": "deepseek-v4.1-flash",
+      "reasoning_effort": "low",
+      "selection_source": "main_session",
+      "route_authorization": "parent_route",
+      "started_at": "2026-11-26T08:54:52.459Z",
+      "completed_at": "2026-11-26T09:00:39.960Z",
+      "stop_reason": "completed",
+      "provisional": true
+    }
+  }
+}

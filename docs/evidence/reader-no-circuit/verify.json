@@ -1,0 +1,19 @@
+{
+  "schema_version": "reader-no-circuit-check/1.0",
+  "input_sha256": "2ff0364841ed71ee8e1f824589003e56e38dc5a6f68805047935f7808b139c76",
+  "schema_valid": true,
+  "components": 0,
+  "nets": 0,
+  "wires": 0,
+  "crossings": 0,
+  "non_circuit_strokes": 2,
+  "uncertainties": 1,
+  "noDiagram_marker_used": false,
+  "renderer_refusal": "unsupported empty circuit",
+  "route": {
+    "provider": "dsh-opencode-go",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "low"
+  },
+  "job_completed_at": "2026-11-26T04:28:10.410Z"
+}

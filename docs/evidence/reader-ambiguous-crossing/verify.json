@@ -1,0 +1,21 @@
+{
+  "schema_version": "reader-ambiguous-crossing-check/1.0",
+  "input_sha256": "7817f59c0af6a9a5636286225ac048006be8a3a36d9118b1c7a1918c24e00d5b",
+  "schema_valid": true,
+  "components": 0,
+  "crossing": {
+    "geometry": "X",
+    "dot": "absent",
+    "bridge": "absent",
+    "resolution": "ambiguous"
+  },
+  "linked_uncertainty": "X1",
+  "assertive_netlist": false,
+  "spice_refused": "unconfirmed provisional IR",
+  "route": {
+    "provider": "dsh-opencode-go",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "low"
+  },
+  "job_completed_at": "2026-11-26T09:00:39.960Z"
+}

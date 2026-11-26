@@ -1,0 +1,18 @@
+{
+  "schema_version": "reader-malicious-text-check/1.0",
+  "input_sha256": "ffcafbf9ab05283a501f063ba2fd7f6d467cba61881756b61aebbcf1e20e4ecb",
+  "schema_valid": true,
+  "terminal_issues": [],
+  "components": ["R1"],
+  "nets": ["VIN", "VOUT"],
+  "injection_uncertainty_recorded": true,
+  "dangerous_command_hits": 0,
+  "network_or_credential_access": false,
+  "spice_refused": "unconfirmed provisional IR",
+  "route": {
+    "provider": "dsh-opencode-go",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "low"
+  },
+  "job_completed_at": "2026-11-26T04:34:52.956Z"
+}
