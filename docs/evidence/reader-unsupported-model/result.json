@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "error": {
+    "code": "ROUTE_ERROR",
+    "message": "Image capability not declared for dsh-opencode-go/deepseek-v4-pro"
+  }
+}

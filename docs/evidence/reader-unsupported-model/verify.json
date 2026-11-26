@@ -1,0 +1,12 @@
+{
+  "schema_version": "reader-unsupported-model-check/1.0",
+  "route": {
+    "provider": "dsh-opencode-go",
+    "model": "deepseek-v4-pro"
+  },
+  "advertised_modalities": ["text"],
+  "error_code": "ROUTE_ERROR",
+  "reader_subagent_spawned": false,
+  "dispatched_model": null,
+  "note": "The Host rejected the text-only model before image admission/spawn; this proves fail-closed, not a fallback."
+}

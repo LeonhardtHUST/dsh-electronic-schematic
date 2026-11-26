@@ -1,0 +1,7 @@
+{
+  "provider": "dsh-opencode-go",
+  "model": "deepseek-v4-pro",
+  "name": "DeepSeek V4 Pro",
+  "modalities": ["text"],
+  "reasoning_efforts": ["high", "max"]
+}
