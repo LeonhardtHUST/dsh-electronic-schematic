@@ -48,6 +48,10 @@ CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texliv
 
 图元未核验，严格预设仍拒绝。SPICE 仍不支持运放。两种源码尚未运行，缺实际产物及独立几何回读；T02 整体保持 `NOT_IMPLEMENTED`。
 
+## Reader 真实 PNG 冒烟（不改变验收状态）
+
+DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发送到已授权的 OpenCode Go / `deepseek-v4.1-flash`；原生 Reader 返回可校验的 `provisional` IR（4 器件、8 端子、3 网络、6 条未决项）。原回执经本地 Default SVG 重绘，端子网标与夹具匹配，机械源码、SPICE 和严格预设仍拒绝。见[实际回执、预览与复跑命令](evidence/reader-rlc/README.md)。这不是混合标准、模糊交点或其他负例样本，未做人工确认或安装后重绘，T03/T07/T11/T12/T14 保持 `BLOCKED`；作业耗时不纳入 T16。
+
 ## T03 混合来源夹具与逻辑门预览
 
 [合成夹具](../tests/fixtures/mixed-gates.ir.json)记录 IEEE、IEC、GB/T 候选家族及手工设置的图面观察。`vp exec node --test tests/render/mixed-gates.test.js` 核对 8 个逻辑及电阻端子分属 6 个网络。Default 和 IEEE Classic 使用两输入 AND/OR 的特征形候选，Custom 可显式选择 IEC 或 GB/T 矩形候选；预设切换保留原 IR、源观察及拓扑指纹。逻辑端子仅限已声明连接的 A/B/Y，不代表封装引脚或供电完整性。严格预设、逻辑门机械后端和 SPICE 不放行。

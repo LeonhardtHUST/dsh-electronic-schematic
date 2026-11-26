@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderSchematic } from '../../src/render/index.js';
+import { exportSpice, topologyFingerprint } from '../../src/core/index.js';
 const load = (name) =>
   JSON.parse(
     readFileSync(
@@ -24,6 +25,55 @@ test('SVG rendering is self-contained and reports candidate status', () => {
   assert.ok(result.warnings.some((warning) => warning.includes('Limited candidate')));
   assert.equal(result.report.electrical_netlist_unchanged, true);
 });
+test('the real RLC Reader result can be previewed without renaming terminals or permitting export', () => {
+  const {
+    data: { ir },
+  } = JSON.parse(
+    readFileSync(new URL('../../docs/evidence/reader-rlc/result.json', import.meta.url), 'utf8'),
+  );
+  const original = structuredClone(ir);
+  const expectedFingerprint = topologyFingerprint(ir);
+  const result = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  assert.match(
+    result.svg,
+    /data-component="V1" data-net-1="VIN" data-net-2="GND" data-pin-1="\+" data-pin-2="-"/,
+  );
+  assert.match(result.svg, /UNRESOLVED CONNECTIVITY/);
+  assert.equal(result.report.read_status, 'provisional');
+  assert.equal(result.report.topology_fingerprint, expectedFingerprint);
+  assert.deepEqual(result.report.components.find(({ id }) => id === 'V1').terminals, {
+    '+': 'VIN',
+    '-': 'GND',
+  });
+  assert.deepEqual(ir, original);
+  for (const backend of ['schemdraw', 'circuitikz']) {
+    assert.throws(() => renderSchematic(ir, { backend }), {
+      code: 'RENDER_UNSUPPORTED',
+      message: /unresolved/,
+    });
+  }
+  assert.throws(() => renderSchematic(ir, { preset: 'gbt-strict' }), {
+    code: 'SYMBOL_UNVERIFIED',
+  });
+  assert.throws(() => exportSpice(ir), /verified\/author-confirmed connectivity/);
+  ir.components.find(({ id }) => id === 'C1').device_class = 'resistor';
+  assert.throws(() => renderSchematic(ir), /unknown device_class: resistor/);
+});
+
+test('polarity keys are SVG-only and mixed terminal keys fail closed', () => {
+  const ir = load('rc-verified');
+  const source = ir.components.find(({ type }) => type === 'energy.dc_voltage_source');
+  const { 1: positive, 2: negative } = source.terminals;
+  source.terminals = { '-': negative, '+': positive };
+  const preview = renderSchematic(ir, { backend: 'svg' });
+  assert.match(preview.svg, /data-pin-1="\+" data-pin-2="-"/);
+  for (const backend of ['schemdraw', 'circuitikz']) {
+    assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+  }
+  source.terminals = { '+': positive, 2: negative };
+  assert.throws(() => renderSchematic(ir, { backend: 'svg' }), { code: 'RENDER_UNSUPPORTED' });
+});
+
 test('auto resolves to SVG and preset changes resistor geometry', () => {
   const ir = load('rc-verified');
   const ieee = renderSchematic(ir, { backend: 'auto', preset: 'ieee-classic' });

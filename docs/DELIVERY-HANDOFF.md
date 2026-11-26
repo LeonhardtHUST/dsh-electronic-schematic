@@ -6,6 +6,8 @@
 
 第 84 轮另在真实 DSH home 的专用 profile `schematic-acceptance` 完成安装（5/5、归档 417,916 B / `f39e7626…`）、页面工作台/boot entry 与官方卸载清理；未登录模型、未做命令/面板交互，Windows 未测。
 
+真实 Reader 已取得[固定 RLC PNG 的候选 IR 与本地重绘证据](evidence/reader-rlc/README.md)：在 Linux 的 DSH rc.5 测试会话从聊天命令上传 PNG，经 OpenCode Go / `deepseek-v4.1-flash` 成功返回 `provisional` IR。此前为这次取证用插件管理器在 `web` profile 启用了工作区链接，并使用后续已停止的测试实例；不能把这一链接配置当作候选归档验收或隔离 profile。此轮没有重启当前 GUI；修复后的 SVG 为离线复跑，未在运行中的 Host 重新加载。仍需指定样本与人工复核，T16 未采集。
+
 候选包没有固定摘要：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包；第 83 轮归档 SHA-256 `18b0debc…` 只对应干净 HEAD 构建的这一份产物，重新构建或打包会变化，用户 profile 安装前仍需现场复算。T01–T18 现为 **12 项限定 `PASS`、6 项 `BLOCKED`、0 项 `NOT_IMPLEMENTED`**，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)、[第 83 轮检查点](CHECKPOINT-83.md)与[第 84 轮检查点](CHECKPOINT-84.md)。
 
 ## 验收目标（type:goal）
@@ -20,7 +22,7 @@
 
 1. **用户专用 profile + Windows 复验（隔离冒烟已完成）**：第 82 轮已在隔离 web-template profile 完成安装、Client 激活、工作台、示例、Validate、报告/CSV/ERC/仿真请求/网表/内置 SVG Render 与卸载清理（见[第 82 轮检查点](CHECKPOINT-82.md)）。仍需在获授权的用户专用 profile 和 Windows 上重复安装/重启，按[宿主验收规程](HOST-ACCEPTANCE.md)补 `/schematic {"action":"status"}` 聊天命令、面板与清理证据，并记录脚本现场产出的归档摘要。不要对当前 web profile 或运行中的实例直接安装。
 2. **固定 RLC 双后端（已完成，限定）**：第 84 轮已在隔离环境直接执行 Schemdraw 0.23 与 CircuiTikZ，保存源码、实际 SVG、工具版本、回执，并从实际产物独立回读端子组与参考地（见[第 84 轮检查点](CHECKPOINT-84.md)与[证据目录](evidence/rlc-backends/README.md)）。仍缺 Host 受信 runner、运放/逻辑门等其他器件与 Windows/用户 profile 证据；这些不得由固定 RLC 结果外推。
-3. 按[真图 Reader 验收规程](READER-ACCEPTANCE.md)准备独立标注，待图片和接收路由获授权后实测 Reader、人工确认和重绘；保留源观察、不确定性与人工修订记录。
+3. 按[真图 Reader 验收规程](READER-ACCEPTANCE.md)准备 T03/T07 指定样本及独立标注；复用已验证的 OpenCode Go 视觉路由，在测试会话记录实际派发、人工确认及安装后重绘，保留源观察、不确定性与人工修订记录。
 4. 按 [T16 采集规程](TOKEN-BASELINE.md)采集 idle/auto/always 各十轮真实请求，再用离线命令汇总脱敏记录；宿主是否提供请求级指标仍需先确认。
 5. **固定 RLC 工作点（已完成，限定）**：第 84 轮已用真实 `ngspice-42` 执行显式直流源 `op`，保存输入、原始输出、回执并离线核对（见[第 84 轮检查点](CHECKPOINT-84.md)与[仿真证据](evidence/rlc-ngspice/README.md)）。仍缺 Host 受控 runner、`tran`/`ac`、其他模型与波形金标准；请求准备和模拟回执不能替代求解结果。
 6. 按 [P2 独立验收计划](P2-ACCEPTANCE.md)保留多页、模型、EDA、性能与扩展图元的验证；现有作用域回归仅覆盖观察层分组。

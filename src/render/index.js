@@ -21,6 +21,14 @@ const SUPPORTED = new Map([
   ['energy.dc_voltage_source', 'V'],
   ['energy.dc_current_source', 'I'],
 ]);
+// Exact type/class pairs observed in image-derived IR. These are presentation
+// aliases only, not proof of a device model or canonical IR classification.
+const PREVIEW_CLASS_ALIASES = new Map([
+  ['passive.resistor', 'resistor'],
+  ['passive.inductor', 'inductor'],
+  ['passive.capacitor', 'non_polarized_capacitor'],
+  ['energy.dc_voltage_source', 'ideal_dc_voltage_source'],
+]);
 const WARNING =
   'Limited candidate symbols only; glyph-level standards audit required. No IEEE/IEC/GB/T certification is claimed.';
 const COLORS = { line: '#253447', muted: '#526174', accent: '#b45309' };
@@ -223,16 +231,20 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitt
       content += opampSvg(row, y);
       continue;
     }
-    content += `<g data-component="${xml(row.component.id)}" data-net-1="${xml(row.terminals['1'])}" data-net-2="${xml(row.terminals['2'])}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
+    const [leftPin, rightPin] = row.svgPins ?? ['1', '2'];
+    const leftNet = row.terminals[leftPin],
+      rightNet = row.terminals[rightPin];
+    const pinAttributes = row.svgPins ? ' data-pin-1="+" data-pin-2="-"' : '';
+    content += `<g data-component="${xml(row.component.id)}" data-net-1="${xml(leftNet)}" data-net-2="${xml(rightNet)}"${pinAttributes} fill="none" stroke="${COLORS.line}" stroke-width="2">`;
     content += symbolSvg(row.kind, row.origin.system, y);
     content += `<circle cx="200" cy="${y}" r="4" fill="white"/><circle cx="500" cy="${y}" r="4" fill="white"/>`;
     content += label(
       190,
       y + 5,
-      row.terminals['1'],
+      leftNet,
       'text-anchor="end" fill="#253447" stroke="none" font-size="13"',
     );
-    content += label(510, y + 5, row.terminals['2'], 'fill="#253447" stroke="none" font-size="13"');
+    content += label(510, y + 5, rightNet, 'fill="#253447" stroke="none" font-size="13"');
     content += label(
       350,
       y - 42,
@@ -487,11 +499,20 @@ export function renderSchematic(ir, options = {}) {
       throw unsupported(
         `unsupported render component/model: ${component.id} type=${component.type}`,
       );
-    const signalPins = opamp ? OPAMP_SIGNAL_PINS : ['1', '2'];
     const hasConnectedPins = (table, pins) =>
       table &&
       Object.keys(table).length === pins.length &&
       pins.every((pin) => has(table, pin) && typeof table[pin] === 'string' && table[pin].trim());
+    // Reader may transcribe literal polarity keys. Change only where they are
+    // drawn, not the terminal IDs in the report, IR, or any export contract.
+    const polarityPins = ['+', '-'];
+    const svgPins =
+      backend === 'svg' &&
+      component.type === 'energy.dc_voltage_source' &&
+      hasConnectedPins(component.terminals, polarityPins)
+        ? polarityPins
+        : null;
+    const signalPins = svgPins ?? (opamp ? OPAMP_SIGNAL_PINS : ['1', '2']);
     if (!hasConnectedPins(component.terminals, signalPins))
       throw unsupported(
         `${component.id}: renderer requires exactly connected terminals ${signalPins.join(', ')}`,
@@ -535,10 +556,14 @@ export function renderSchematic(ir, options = {}) {
             component_overrides,
             category_overrides,
           });
+    const previewClassAlias =
+      backend === 'svg' &&
+      ['draft', 'provisional'].includes(ir.read_status) &&
+      PREVIEW_CLASS_ALIASES.get(component.type) === component.device_class;
     const power_presentation = resolvePower({
       ...powerPresentation,
       device_class:
-        component.device_class ??
+        (previewClassAlias ? undefined : component.device_class) ??
         (opamp
           ? 'independently_powered_ic'
           : component.type.startsWith('passive.')
@@ -557,6 +582,7 @@ export function renderSchematic(ir, options = {}) {
     return {
       component,
       terminals: { ...component.terminals },
+      ...(svgPins ? { svgPins } : {}),
       ...(opamp ? { power_terminals: { ...component.power_terminals } } : {}),
       kind: opamp ? 'opamp' : SUPPORTED.get(component.type),
       origin,

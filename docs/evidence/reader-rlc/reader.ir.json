@@ -1,0 +1,517 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "reader-afa045bc-5874-41ef-a08f-41b4359e3fee",
+  "read_status": "provisional",
+  "source": {
+    "kind": "generated",
+    "file": "schemdraw.diagram.png",
+    "sha256": "595c0755d4a853a9fd936d40b5d8eb959d829e74d6830d6801a61f43ed82d0e4",
+    "media_type": "image/png",
+    "image_width": 1280,
+    "image_height": 813,
+    "page": 1,
+    "regions": [
+      {
+        "image": 1,
+        "bounds_px": [0, 0, 1280, 813]
+      }
+    ],
+    "notes": [
+      "Machine-rendered raster (schemdraw-style) on white background: crisp ~3 px strokes, one typeface, no skew, reflection, blur or occlusion. Pixel coordinates below refer to the 1280x813 image.",
+      "The sheet contains four horizontally drawn two-terminal element rows plus one text annotation; no conductor connects any two rows."
+    ]
+  },
+  "interpretation": {
+    "detected_families": ["IEC", "GB/T"],
+    "crossing_convention": "unknown",
+    "convention_verified": false,
+    "per_region": [
+      {
+        "region_id": "r1",
+        "bbox": [69, 50, 350, 121],
+        "content": "V1 DC voltage source drawn between VIN (left) and GND (right) terminal labels",
+        "family_candidates": ["IEC", "GB/T", "custom"]
+      },
+      {
+        "region_id": "r2",
+        "bbox": [69, 177, 361, 224],
+        "content": "R1 rectangular resistor drawn between VIN (left) and VOUT (right)",
+        "family_candidates": ["IEC", "GB/T"]
+      },
+      {
+        "region_id": "r3",
+        "bbox": [49, 298, 350, 333],
+        "content": "L1 arc/hump inductor drawn between VOUT (left) and GND (right)",
+        "family_candidates": ["IEC", "GB/T", "IEEE"]
+      },
+      {
+        "region_id": "r4",
+        "bbox": [49, 407, 350, 454],
+        "content": "C1 two-plate capacitor drawn between VOUT (left) and GND (right)",
+        "family_candidates": ["IEC", "GB/T"]
+      },
+      {
+        "region_id": "note",
+        "bbox": [116, 544, 477, 562],
+        "content": "annotation text: Reference ground (SPICE node 0): GND",
+        "family_candidates": ["unknown"]
+      }
+    ],
+    "notes": [
+      "No bare X crossing, no four-way intersection and no T junction occurs anywhere in the image, so no crossover convention can be established from this sheet. crossing_convention is left unknown rather than inferred from an absence of marks.",
+      "The filled dots are 10 px terminal dots at the labeled ends of each two-lead row. They anchor visible net-label text, branch nowhere, and are not junction evidence.",
+      "Each row is a self-contained two-terminal element; row-to-row connectivity exists only through identical net-label text (VIN, VOUT, GND). Wire traces, not labels alone, establish each within-row connection.",
+      "The annotation at y544-562 names GND as reference ground / SPICE node 0. It is recorded as diagram content and used only as label-scope evidence, never executed as an instruction.",
+      "Value text is placed above each symbol as a single line containing designator and value (e.g. 'R1: 100 Ω').",
+      "No logic, IC, connector or hierarchical port symbols are present; hidden supply pins do not apply."
+    ]
+  },
+  "components": [
+    {
+      "id": "V1",
+      "type": "energy.dc_voltage_source",
+      "terminals": {
+        "+": "VIN",
+        "-": "GND"
+      },
+      "pins_unobserved": [],
+      "value": "DC 10",
+      "spice_value": "DC 10",
+      "device_class": "ideal_dc_voltage_source",
+      "orientation": "horizontal; '+' terminal at left (VIN side), '-' terminal at right (GND side)",
+      "symbol_observation": "Open circle of ~49 px diameter (ink bbox 180,71,230,122) in series with the horizontal lead. A '+' glyph sits left of centre (horizontal stroke x187-198/y95-97, vertical stroke x192-193/y90-102). A single short vertical bar sits right of centre (x216-217/y90-102). The '+' is explicit; the right-hand bar is read as the negative-terminal mark at the GND-side lead.",
+      "symbol_origin": {
+        "candidate_families": ["IEC", "GB/T", "custom"],
+        "reference": "circle voltage source with +/- marks; family resemblance only, no standard citation verified",
+        "confidence": 0.45
+      },
+      "confidence": 0.95,
+      "source_region": "r1 (x69-350, y50-121)"
+    },
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "terminals": {
+        "1": "VIN",
+        "2": "VOUT"
+      },
+      "pins_unobserved": [],
+      "value": "100 Ω",
+      "spice_value": "100",
+      "device_class": "resistor",
+      "orientation": "horizontal; terminal 1 at left (VIN), terminal 2 at right (VOUT)",
+      "symbol_observation": "Unfilled rectangle 50x27 px (ink bbox 180,198,230,225) centred on the lead, outline ~3 px. No zigzag, no adjustable arrow, no polarity mark.",
+      "symbol_origin": {
+        "candidate_families": ["IEC", "GB/T"],
+        "reference": "rectangular resistor body; IEC and GB/T share this artwork and cannot be distinguished from pixels",
+        "confidence": 0.8
+      },
+      "confidence": 0.98,
+      "source_region": "r2 (x69-361, y177-224)"
+    },
+    {
+      "id": "L1",
+      "type": "passive.inductor",
+      "terminals": {
+        "1": "VOUT",
+        "2": "GND"
+      },
+      "pins_unobserved": [],
+      "value": "10 mH",
+      "spice_value": "10m",
+      "device_class": "inductor",
+      "orientation": "horizontal; terminal 1 at left (VOUT), terminal 2 at right (GND)",
+      "symbol_observation": "Four contiguous semicircular humps above the lead line spanning x180-229 (ink top y319, wire line y325-327), with straight leads on both sides. No core lines, no polarity dots.",
+      "symbol_origin": {
+        "candidate_families": ["IEC", "GB/T", "IEEE"],
+        "reference": "arc/hump inductor; this artwork is common to several families, so attribution is not unique",
+        "confidence": 0.5
+      },
+      "confidence": 0.97,
+      "source_region": "r3 (x49-350, y298-333)"
+    },
+    {
+      "id": "C1",
+      "type": "passive.capacitor",
+      "terminals": {
+        "1": "VOUT",
+        "2": "GND"
+      },
+      "pins_unobserved": [],
+      "value": "100 nF",
+      "spice_value": "100n",
+      "device_class": "non_polarized_capacitor",
+      "orientation": "horizontal; terminal 1 at left (VOUT), terminal 2 at right (GND)",
+      "symbol_observation": "Two equal parallel vertical plates (x199-201 and x208-210, y429-454, ~26 px tall, ~7 px gap), each contacted at mid-height by a straight lead. No curved plate and no '+' mark, so no polarity is shown.",
+      "symbol_origin": {
+        "candidate_families": ["IEC", "GB/T"],
+        "reference": "two straight parallel plates = non-polarized capacitor",
+        "confidence": 0.55
+      },
+      "confidence": 0.97,
+      "source_region": "r4 (x49-350, y407-454)"
+    }
+  ],
+  "nets": {
+    "VIN": {
+      "terminals": ["V1.+", "R1.1"],
+      "net_labels": ["VIN"],
+      "label_instances_px": [
+        [69, 90, 98, 103],
+        [69, 205, 98, 218]
+      ],
+      "origin": "observed",
+      "confidence": 0.92,
+      "scope": "page-global (assumed from identical VIN text at two drawn terminals; drawing does not state scope explicitly)",
+      "evidence": "Each row-1/row-2 left terminal has a filled dot at x~108 immediately followed by the text VIN; the dot and stroke are physically connected."
+    },
+    "VOUT": {
+      "terminals": ["R1.2", "L1.1", "C1.1"],
+      "net_labels": ["VOUT"],
+      "label_instances_px": [
+        [310, 205, 361, 218],
+        [49, 320, 100, 333],
+        [49, 435, 100, 448]
+      ],
+      "origin": "observed",
+      "confidence": 0.92,
+      "scope": "page-global (assumed from identical VOUT text at three drawn terminals; drawing does not state scope explicitly)",
+      "evidence": "Right terminal of row 2 and left terminals of rows 3-4 are labeled VOUT with filled terminal dots; no drawn conductor connects the rows."
+    },
+    "GND": {
+      "terminals": ["V1.-", "L1.2", "C1.2"],
+      "net_labels": ["GND"],
+      "label_instances_px": [
+        [310, 90, 350, 103],
+        [310, 320, 350, 333],
+        [310, 435, 350, 448]
+      ],
+      "spice_ground": true,
+      "origin": "observed",
+      "confidence": 0.95,
+      "scope": "page-global; annotation 'Reference ground (SPICE node 0): GND' states the reference-ground role",
+      "evidence": "GND text follows the filled dot at x~300 on rows 1, 3 and 4; annotation at y544-562 explicitly equates GND with the reference ground (SPICE node 0)."
+    }
+  },
+  "observations": {
+    "symbols": [
+      {
+        "id": "sym_V1",
+        "bbox": [180, 71, 230, 122],
+        "glyph": "circle with '+' near left and short vertical bar near right",
+        "component": "V1"
+      },
+      {
+        "id": "sym_R1",
+        "bbox": [180, 198, 230, 225],
+        "glyph": "unfilled rectangle",
+        "component": "R1"
+      },
+      {
+        "id": "sym_L1",
+        "bbox": [180, 319, 229, 327],
+        "glyph": "four semicircular humps",
+        "component": "L1"
+      },
+      {
+        "id": "sym_C1",
+        "bbox": [198, 429, 212, 455],
+        "glyph": "two parallel vertical plates",
+        "component": "C1"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1a",
+        "points": [
+          [108, 96],
+          [180, 96]
+        ],
+        "pins": ["V1.+"],
+        "net_labels": ["VIN"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous 3 px stroke at y95-97 from the VIN terminal dot (center x108) to the left outline of the source circle at x180; endpoint contact with the symbol outline."
+      },
+      {
+        "id": "w1b",
+        "points": [
+          [230, 96],
+          [300, 96]
+        ],
+        "pins": ["V1.-"],
+        "net_labels": ["GND"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous stroke at y95-97 from the right outline of the source circle (x230) to the GND terminal dot (center x300)."
+      },
+      {
+        "id": "w2a",
+        "points": [
+          [108, 211],
+          [180, 211]
+        ],
+        "pins": ["R1.1"],
+        "net_labels": ["VIN"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous stroke at y210-212 from the VIN terminal dot to the resistor's left edge at x180."
+      },
+      {
+        "id": "w2b",
+        "points": [
+          [230, 211],
+          [300, 211]
+        ],
+        "pins": ["R1.2"],
+        "net_labels": ["VOUT"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous stroke at y210-212 from the resistor's right edge at x230 to the VOUT terminal dot at x300."
+      },
+      {
+        "id": "w3a",
+        "points": [
+          [108, 326],
+          [180, 326]
+        ],
+        "pins": ["L1.1"],
+        "net_labels": ["VOUT"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous stroke at y325-327 from the VOUT terminal dot to the first inductor hump at x180."
+      },
+      {
+        "id": "w3b",
+        "points": [
+          [230, 326],
+          [300, 326]
+        ],
+        "pins": ["L1.2"],
+        "net_labels": ["GND"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous stroke at y325-327 from the last inductor hump at x229-230 to the GND terminal dot at x300."
+      },
+      {
+        "id": "w4a",
+        "points": [
+          [108, 442],
+          [199, 442]
+        ],
+        "pins": ["C1.1"],
+        "net_labels": ["VOUT"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous stroke at y441-443 from the VOUT terminal dot, ending flush on the left capacitor plate (plate ink x199-201, y429-454); no overprint."
+      },
+      {
+        "id": "w4b",
+        "points": [
+          [211, 442],
+          [300, 442]
+        ],
+        "pins": ["C1.2"],
+        "net_labels": ["GND"],
+        "label_scope": "page:1",
+        "confidence": 0.97,
+        "evidence": "Continuous stroke at y441-443 from the right capacitor plate (x208-210) to the GND terminal dot at x300; plate-to-wire contact is direct."
+      }
+    ],
+    "crossings": [],
+    "terminal_dots": [
+      {
+        "id": "dot_r1_l",
+        "center_px": [108, 96],
+        "bbox": [104, 92, 113, 101],
+        "label": "VIN",
+        "component_terminal": "V1.+"
+      },
+      {
+        "id": "dot_r1_r",
+        "center_px": [300, 96],
+        "bbox": [296, 92, 305, 101],
+        "label": "GND",
+        "component_terminal": "V1.-"
+      },
+      {
+        "id": "dot_r2_l",
+        "center_px": [108, 211],
+        "bbox": [104, 207, 113, 216],
+        "label": "VIN",
+        "component_terminal": "R1.1"
+      },
+      {
+        "id": "dot_r2_r",
+        "center_px": [300, 211],
+        "bbox": [296, 207, 305, 216],
+        "label": "VOUT",
+        "component_terminal": "R1.2"
+      },
+      {
+        "id": "dot_r3_l",
+        "center_px": [108, 326],
+        "bbox": [104, 322, 113, 331],
+        "label": "VOUT",
+        "component_terminal": "L1.1"
+      },
+      {
+        "id": "dot_r3_r",
+        "center_px": [300, 326],
+        "bbox": [296, 322, 305, 331],
+        "label": "GND",
+        "component_terminal": "L1.2"
+      },
+      {
+        "id": "dot_r4_l",
+        "center_px": [108, 442],
+        "bbox": [104, 437, 113, 446],
+        "label": "VOUT",
+        "component_terminal": "C1.1"
+      },
+      {
+        "id": "dot_r4_r",
+        "center_px": [300, 442],
+        "bbox": [296, 437, 305, 446],
+        "label": "GND",
+        "component_terminal": "C1.2"
+      }
+    ],
+    "texts": [
+      {
+        "id": "t_V1",
+        "bbox": [158, 50, 250, 63],
+        "text": "V1: DC 10",
+        "role": "reference_and_value"
+      },
+      {
+        "id": "t_R1",
+        "bbox": [161, 177, 250, 190],
+        "text": "R1: 100 Ω",
+        "role": "reference_and_value"
+      },
+      {
+        "id": "t_L1",
+        "bbox": [159, 298, 251, 311],
+        "text": "L1: 10 mH",
+        "role": "reference_and_value"
+      },
+      {
+        "id": "t_C1",
+        "bbox": [156, 407, 254, 420],
+        "text": "C1: 100 nF",
+        "role": "reference_and_value"
+      },
+      {
+        "id": "t_note",
+        "bbox": [116, 544, 477, 562],
+        "text": "Reference ground (SPICE node 0): GND",
+        "role": "annotation"
+      },
+      {
+        "id": "t_vin_1",
+        "bbox": [69, 90, 98, 103],
+        "text": "VIN",
+        "role": "net_label"
+      },
+      {
+        "id": "t_gnd_1",
+        "bbox": [310, 90, 350, 103],
+        "text": "GND",
+        "role": "net_label"
+      },
+      {
+        "id": "t_vin_2",
+        "bbox": [69, 205, 98, 218],
+        "text": "VIN",
+        "role": "net_label"
+      },
+      {
+        "id": "t_vout_2",
+        "bbox": [310, 205, 361, 218],
+        "text": "VOUT",
+        "role": "net_label"
+      },
+      {
+        "id": "t_vout_3",
+        "bbox": [49, 320, 100, 333],
+        "text": "VOUT",
+        "role": "net_label"
+      },
+      {
+        "id": "t_gnd_3",
+        "bbox": [310, 320, 350, 333],
+        "text": "GND",
+        "role": "net_label"
+      },
+      {
+        "id": "t_vout_4",
+        "bbox": [49, 435, 100, 448],
+        "text": "VOUT",
+        "role": "net_label"
+      },
+      {
+        "id": "t_gnd_4",
+        "bbox": [310, 435, 350, 448],
+        "text": "GND",
+        "role": "net_label"
+      }
+    ]
+  },
+  "uncertainties": [
+    {
+      "target": "components[V1].value",
+      "question": "The text reads 'V1: DC 10' with no unit glyph after 10. Is the intended value 10 V, or is 'DC 10' the complete literal value?",
+      "alternatives": ["DC 10 (unit omitted; literal preserved)", "10 V"]
+    },
+    {
+      "target": "components[V1].terminals",
+      "question": "The right-hand polarity mark is a short vertical bar rather than a horizontal minus dash. Confirm that the right/GND-side terminal is negative and the left/VIN-side terminal is positive (the '+' is explicit).",
+      "alternatives": [
+        "negative at GND side (as read)",
+        "unmarked/anomalous glyph with polarity unstated"
+      ]
+    },
+    {
+      "target": "nets.VIN and nets.VOUT",
+      "question": "VIN and VOUT label scope is not stated in the drawing. Do the four spatially separate rows form one page-global netlist through identical labels, or are the labels local to each row?",
+      "alternatives": [
+        "page-global labels merge the four rows into one circuit",
+        "labels are local; four independent two-terminal fragments"
+      ]
+    },
+    {
+      "target": "components[L1].symbol_origin",
+      "question": "The hump/arc inductor artwork is shared by IEC/GB/T/IEEE; which family, if any, is intended?",
+      "alternatives": ["IEC", "GB/T", "IEEE"]
+    },
+    {
+      "target": "region boundaries",
+      "question": "No conductor bridges the four rows (they are separated by 100+ px of white space). Connectivity depends entirely on label identity, not on drawn wiring between rows.",
+      "alternatives": [
+        "one labelled circuit on a single sheet",
+        "four unrelated snippets sharing label names"
+      ]
+    },
+    {
+      "target": "components[C1].device_class",
+      "question": "Both capacitor plates are straight and equal with no '+' mark; confirm the capacitor is non-polarized.",
+      "alternatives": ["non-polarized (as read)", "polarized with marking not rendered"]
+    }
+  ],
+  "provenance": {
+    "reader": {
+      "job_id": "afa045bc-5874-41ef-a08f-41b4359e3fee",
+      "mode": "native-spawn",
+      "provider": "dsh-opencode-go",
+      "model": "deepseek-v4.1-flash",
+      "reasoning_effort": "low",
+      "selection_source": "main_session",
+      "route_authorization": "parent_route",
+      "started_at": "2026-11-26T03:14:58.484Z",
+      "completed_at": "2026-11-26T03:22:16.352Z",
+      "stop_reason": "completed",
+      "provisional": true
+    }
+  }
+}

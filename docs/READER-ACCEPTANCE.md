@@ -1,6 +1,6 @@
 # 真图 Reader 验收与取证
 
-本规程对应 [PRD §7、§13.3、§15](../spec/delivery-v1.0/DSH-Schematic-PRD.md#7-读图流水线与视觉模型) 与 [T03、T07、T12、T14、T17](ACCEPTANCE.md)。目前只有本地模拟，未取得真实图片、视觉模型、人工复核及重绘的完整证据。
+本规程对应 [PRD §7、§13.3、§15](../spec/delivery-v1.0/DSH-Schematic-PRD.md#7-读图流水线与视觉模型) 与 [T03、T07、T12、T14、T17](ACCEPTANCE.md)。已取得[固定 RLC 的真实 PNG → Reader 候选 IR → 本地 Default SVG 证据](evidence/reader-rlc/README.md)，实际路由为 OpenCode Go / `deepseek-v4.1-flash`。这不是 T03/T07 的指定样本，也不含人工确认或安装后重绘；完整验收仍待执行。
 
 ## 准备样本与路由
 
