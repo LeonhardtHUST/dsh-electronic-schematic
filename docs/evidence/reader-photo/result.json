@@ -1,0 +1,740 @@
+{
+  "ok": true,
+  "data": {
+    "ir": {
+      "ir_version": "schematic-ir/1.0",
+      "document_id": "reader-b39762d8-7a3f-45d9-a79f-14b024b5499a",
+      "read_status": "provisional",
+      "source": {
+        "kind": "photo",
+        "file": "dans-crossing.png",
+        "sha256": "6d10b53f779ebc7c5d4955033041d270ea6073c668fab84c3d5f4c06dabd81e5",
+        "image_width": 500,
+        "image_height": 350,
+        "page": 1,
+        "region": "image:1, full frame. Hand-drawn content occupies approximately x 0-445, y 0-200; the band below y~270 is a wooden table, not drawing. The drawing is cut by the top and left crop edges.",
+        "transform": {
+          "rotation_deg": 0,
+          "scale": 1,
+          "mirror": false,
+          "perspective_corrected": false
+        },
+        "provenance_note": "The crop is byte-identical (sha256) to docs/evidence/reader-photo-failure/input.png; that local evidence record identifies it as a 500x350 crop of the public-domain Wikimedia Commons photo 'Dans knife switch circuit' by OJW. This reading uses only pixels of the supplied crop; the provenance record was not used as electrical evidence."
+      },
+      "interpretation": {
+        "detected_families": ["custom", "unknown"],
+        "crossing_convention": "unknown",
+        "convention_verified": false,
+        "per_region": [
+          {
+            "region": "drawing-region",
+            "extent": [0, 0, 445, 200],
+            "convention": "unknown",
+            "components": ["SW1", "SW2"],
+            "evidence": "Only two intersections exist in the frame, both involving the dashed stroke W7. Neither has a visible junction dot or bridge arc: the upper crossing falls in a dash gap and the lower crossing is where the lowest dash ends on a blade. No independent dot or arc example exists anywhere in the crop, so dot_plain, dot_bridge and plain_bridge cannot be distinguished."
+          }
+        ],
+        "notes": [
+          "Hand-drawn dark ink on paper, stroke width about 3-4 px, mildly blurred and low resolution; no colour coding.",
+          "Two open single-throw knife-switch-like symbols are drawn one above the other. Each is made of two hollow pen rings joined by a straight blade angled away from the left-hand ring.",
+          "The dashed stroke runs between the two blades for its whole visible length. A mechanical coupling between the two switch blades is the least improbable reading, but a nonstandard dashed conductor or an annotation/construction line cannot be excluded from the pixels alone.",
+          "No filled junction dots and no jump/bridge arcs occur anywhere in the frame.",
+          "No ground/reference symbol, source, reference designator, component value or supply marking is visible.",
+          "The handwritten numerals '3' and '5' are preserved as text with unresolved roles; they are not used to merge nets.",
+          "The drawing is cropped at the top edge (upper blade and upper-right lead) and at the left edge (upper-left lead). The lower-left lead instead ends 8 px inside the frame. No complete netlist, ERC or simulation claim is made."
+        ]
+      },
+      "components": [
+        {
+          "id": "SW1",
+          "type": "switch_control.spst",
+          "device_class": "switch",
+          "value": null,
+          "terminals": {
+            "1": "N-SW1-JAW",
+            "2": "N-SW1-PIVOT"
+          },
+          "terminal_geometry": {
+            "1": [96, 46],
+            "2": [246, 47]
+          },
+          "pins_unobserved": [],
+          "state": "open",
+          "state_evidence": "The blade leaves the right-hand hinge ring up-left and is cut by the top image edge at about (124,0); over its visible length it stays about 50 px or more from the left-hand jaw ring at (96,46). The blade tip is outside the crop. The pole is therefore drawn open, although the far end of the blade is not observed.",
+          "symbol_observation": "Hand-drawn open single-throw knife switch. Left hollow pen ring (jaw/fixed contact) centred near (96,46), fed by lead W1 from the left. Right hollow pen ring (hinge) centred near (246,47), fed by lead W3 and carrying blade W2, which leaves the ring up-left through the top crop edge at about (124,0). No standard-family-specific linework (for example an IEC rectangle) is present.",
+          "symbol_origin": {
+            "candidate_families": ["custom", "unknown"],
+            "reference": null,
+            "confidence": 0.55
+          },
+          "source_region": [82, 0, 260, 60],
+          "mechanical_coupling_candidate": {
+            "stroke": "W7",
+            "verified": false
+          }
+        },
+        {
+          "id": "SW2",
+          "type": "switch_control.spst",
+          "device_class": "switch",
+          "value": null,
+          "terminals": {
+            "1": "N-SW2-JAW",
+            "2": "N-SW2-PIVOT"
+          },
+          "terminal_geometry": {
+            "1": [104, 175],
+            "2": [243, 178]
+          },
+          "pins_unobserved": [],
+          "state": "open",
+          "state_evidence": "The blade leaves the right-hand hinge ring toward the upper left and ends free at about (88,114), roughly 50 px clear of the left-hand jaw ring at (104,175). Both the blade tip and both rings are visible; the pole is drawn open.",
+          "symbol_observation": "Hand-drawn open single-throw knife switch. Left hollow pen ring (jaw) centred near (104,175), fed by lead W6. Right hollow pen ring (hinge) centred near (243,178), fed by lead W5 and carrying blade W4, which ends free at about (88,114). No reference designator or value is written.",
+          "symbol_origin": {
+            "candidate_families": ["custom", "unknown"],
+            "reference": null,
+            "confidence": 0.55
+          },
+          "source_region": [88, 114, 260, 189],
+          "mechanical_coupling_candidate": {
+            "stroke": "W7",
+            "verified": false
+          }
+        }
+      ],
+      "nets": {
+        "N-SW1-JAW": {
+          "origin": "observed",
+          "confidence": 0.9,
+          "spice_ground": false,
+          "members": ["SW1.1"],
+          "wires": ["W1"],
+          "boundary": "W1 leaves the left image edge at (0,49.5); its continuation is outside the crop.",
+          "note": "No visible junction, label or second pin joins this net within the frame."
+        },
+        "N-SW1-PIVOT": {
+          "origin": "observed",
+          "confidence": 0.9,
+          "spice_ground": false,
+          "members": ["SW1.2"],
+          "wires": ["W2", "W3"],
+          "adjacent_text": [
+            {
+              "id": "L-3",
+              "text": "3",
+              "association": "along the vertical part of W3, gap about 22 px",
+              "role": "unresolved"
+            }
+          ],
+          "boundary": "W3 leaves the top image edge at about (404,0); its continuation is outside the crop.",
+          "note": "The hinge ring bonds the blade W2 and lead W3 into one node. Crossing X1 with the dashed stroke W7 is unresolved and does not merge this net with anything else."
+        },
+        "N-SW2-JAW": {
+          "origin": "observed",
+          "confidence": 0.85,
+          "spice_ground": false,
+          "members": ["SW2.1"],
+          "wires": ["W6"],
+          "note": "W6 ends free at about (8,174), 8 px inside the left frame edge; there is blank paper to its left, so this end is not cut by the crop and no terminal glyph is drawn there.",
+          "dangling_visible_end": true
+        },
+        "N-SW2-PIVOT": {
+          "origin": "observed",
+          "confidence": 0.9,
+          "spice_ground": false,
+          "members": ["SW2.2"],
+          "wires": ["W4", "W5"],
+          "adjacent_text": [
+            {
+              "id": "L-5",
+              "text": "5",
+              "association": "about 4 px beyond the free end of W5",
+              "role": "unresolved"
+            }
+          ],
+          "note": "The hinge ring bonds the blade W4 and lead W5 into one node. W5 ends free at about (409,171.5) next to the numeral 5. Crossing X2 with the dashed stroke W7 is unresolved and does not merge this net with anything else."
+        }
+      },
+      "observations": {
+        "regions": [
+          {
+            "id": "drawing-region",
+            "bbox": [0, 0, 445, 200],
+            "kind": "hand_drawn_schematic_fragment",
+            "description": "Two horizontally drawn switch symbols stacked vertically, each with two hollow rings and an open blade; one dashed stroke runs between the two blades; numerals 3 and 5 sit at the outer right.",
+            "edges": {
+              "top": "cropped: upper blade and upper-right lead are cut at y=0",
+              "left": "cropped: upper-left lead reaches x=0; lower-left lead ends 8 px inside the frame",
+              "right": "inside the paper; the outermost ink is the numeral 3 at x=444",
+              "bottom": "inside the paper; blank below about y=200, then the table surface"
+            }
+          }
+        ],
+        "symbols": [
+          {
+            "id": "SYM-SW1",
+            "bbox": [82, 0, 260, 60],
+            "glyph": "open knife switch: hollow ring, straight blade, hollow ring",
+            "role": "component_symbol",
+            "component": "SW1",
+            "source_fragment": "drawing-region"
+          },
+          {
+            "id": "SYM-SW2",
+            "bbox": [88, 114, 260, 189],
+            "glyph": "open knife switch: hollow ring, straight blade, hollow ring",
+            "role": "component_symbol",
+            "component": "SW2",
+            "source_fragment": "drawing-region"
+          },
+          {
+            "id": "L-3",
+            "bbox": [426, 21, 444, 49],
+            "glyph": "3",
+            "role": "unresolved_text_near_wire",
+            "source_fragment": "drawing-region",
+            "note": "Handwritten numeral with a flat top bar and a long lower tail. '3' is the best reading; 'Z' or a malformed '2' are possible at this resolution."
+          },
+          {
+            "id": "L-5",
+            "bbox": [412, 158, 437, 176],
+            "glyph": "5",
+            "role": "unresolved_text_at_wire_end",
+            "source_fragment": "drawing-region",
+            "note": "Handwritten numeral 5, clearly readable."
+          }
+        ],
+        "terminal_rings": [
+          {
+            "id": "R-SW1-JAW",
+            "bbox": [82, 33, 111, 58],
+            "centre": [96, 46],
+            "component": "SW1",
+            "pin": "1"
+          },
+          {
+            "id": "R-SW1-HINGE",
+            "bbox": [231, 36, 260, 59],
+            "centre": [246, 47],
+            "component": "SW1",
+            "pin": "2"
+          },
+          {
+            "id": "R-SW2-JAW",
+            "bbox": [90, 162, 121, 187],
+            "centre": [104, 175],
+            "component": "SW2",
+            "pin": "1"
+          },
+          {
+            "id": "R-SW2-HINGE",
+            "bbox": [227, 167, 259, 189],
+            "centre": [243, 178],
+            "component": "SW2",
+            "pin": "2"
+          }
+        ],
+        "wires": [
+          {
+            "id": "W1",
+            "kind": "lead",
+            "points": [
+              [0, 49.5],
+              [25, 47.5],
+              [55, 46],
+              [82, 45]
+            ],
+            "pins": ["SW1.1"],
+            "net_labels": [],
+            "confidence": 0.95,
+            "endpoints": [
+              {
+                "xy": [0, 49.5],
+                "at_image_boundary": true
+              },
+              {
+                "xy": [82, 45],
+                "contact": "edge of the SW1.1 jaw ring"
+              }
+            ],
+            "note": "Upper-left lead, drawn nearly horizontal, rising slightly to the right."
+          },
+          {
+            "id": "W2",
+            "kind": "switch_blade",
+            "points": [
+              [124, 0],
+              [155, 16],
+              [181, 30],
+              [213, 42],
+              [232, 46]
+            ],
+            "pins": ["SW1.2"],
+            "net_labels": [],
+            "confidence": 0.93,
+            "endpoints": [
+              {
+                "xy": [124, 0],
+                "at_image_boundary": true
+              },
+              {
+                "xy": [232, 46],
+                "contact": "edge of the SW1.2 hinge ring"
+              }
+            ],
+            "note": "SW1 blade, drawn open. Its free tip is cut off by the top edge and is not observed; the visible line never contacts the SW1.1 jaw."
+          },
+          {
+            "id": "W3",
+            "kind": "lead",
+            "points": [
+              [258, 45],
+              [290, 41],
+              [330, 38],
+              [375, 34],
+              [403, 33],
+              [404, 0]
+            ],
+            "pins": ["SW1.2"],
+            "net_labels": [],
+            "confidence": 0.94,
+            "endpoints": [
+              {
+                "xy": [258, 45],
+                "contact": "right edge of the SW1.2 hinge ring"
+              },
+              {
+                "xy": [404, 0],
+                "at_image_boundary": true
+              }
+            ],
+            "adjacent_text": [
+              {
+                "id": "L-3",
+                "association": "along the upper vertical part of W3",
+                "gap_px": 22
+              }
+            ],
+            "note": "Upper-right lead with a bend at about (403,33); it rises and leaves the crop through the top edge."
+          },
+          {
+            "id": "W4",
+            "kind": "switch_blade",
+            "points": [
+              [88, 114],
+              [130, 132],
+              [170, 150],
+              [205, 164],
+              [227, 171]
+            ],
+            "pins": ["SW2.2"],
+            "net_labels": [],
+            "confidence": 0.95,
+            "endpoints": [
+              {
+                "xy": [88, 114],
+                "at_image_boundary": false,
+                "termination": "free blade tip in the open position"
+              },
+              {
+                "xy": [227, 171],
+                "contact": "edge of the SW2.2 hinge ring"
+              }
+            ],
+            "note": "SW2 blade, fully visible and clearly drawn away from the SW2.1 jaw."
+          },
+          {
+            "id": "W5",
+            "kind": "lead",
+            "points": [
+              [257, 176],
+              [300, 175.5],
+              [350, 174],
+              [395, 172],
+              [409, 171.5]
+            ],
+            "pins": ["SW2.2"],
+            "net_labels": [],
+            "confidence": 0.93,
+            "endpoints": [
+              {
+                "xy": [257, 176],
+                "contact": "right edge of the SW2.2 hinge ring"
+              },
+              {
+                "xy": [409, 171.5],
+                "at_image_boundary": false,
+                "termination": "free end in frame, about 4 px short of numeral L-5"
+              }
+            ],
+            "adjacent_text": [
+              {
+                "id": "L-5",
+                "association": "wire-end proximity",
+                "gap_px": 4
+              }
+            ],
+            "note": "Lower-right lead, rising very slightly to the right."
+          },
+          {
+            "id": "W6",
+            "kind": "lead",
+            "points": [
+              [8, 174],
+              [50, 172.5],
+              [90, 171.5]
+            ],
+            "pins": ["SW2.1"],
+            "net_labels": [],
+            "confidence": 0.88,
+            "endpoints": [
+              {
+                "xy": [90, 171.5],
+                "contact": "left edge of the SW2.1 jaw ring"
+              },
+              {
+                "xy": [8, 174],
+                "at_image_boundary": false,
+                "termination": "free end inside the frame; no terminal glyph"
+              }
+            ],
+            "note": "Lower-left lead. The left end stops 8 px short of the image edge with blank paper to its left, so it is not cut by the crop."
+          },
+          {
+            "id": "W7",
+            "kind": "dashed_stroke",
+            "points": [
+              [170.5, 2],
+              [169, 33],
+              [165, 70],
+              [164, 105],
+              [163.5, 147]
+            ],
+            "dashes": [
+              [
+                [169.5, 2],
+                [170.5, 14]
+              ],
+              [
+                [166.5, 33],
+                [169.5, 53]
+              ],
+              [
+                [164, 69],
+                [166, 86]
+              ],
+              [
+                [163, 100],
+                [165, 127]
+              ],
+              [
+                [163, 140],
+                [164, 147]
+              ]
+            ],
+            "pins": [],
+            "net_labels": [],
+            "conductor_status": "unresolved",
+            "role_candidates": [
+              "mechanical_link_between_the_two_switch_blades",
+              "nonstandard_dashed_conductor",
+              "annotation_or_construction_line"
+            ],
+            "confidence": 0.9,
+            "note": "Observed as five separate dashes, not one continuous stroke. The uppermost dash starts inside the frame at y=2; the lowest dash ends on the lower blade at about (164,147). The polyline records the dashed stroke centreline for intersection accounting only. Its electrical role is unresolved and no net membership is assigned."
+          }
+        ],
+        "crossings": [
+          {
+            "id": "X1",
+            "wire_a": "W2",
+            "wire_b": "W7",
+            "xy": [169.4, 24],
+            "geometry": "X",
+            "dot": "absent",
+            "bridge": "absent",
+            "resolution": "ambiguous",
+            "reason": "Bare intersection of the upper switch blade W2 and the dashed stroke W7. No junction dot and no jump/bridge arc are discernible. The intersection falls in a gap between two dashes, so the meaning of the meeting is not fixed by ink contact: an incidental dash spacing and a deliberate non-joining pass are both compatible with the pixels. No other junction or arc example exists in the crop to establish the document convention.",
+            "evidence_strength": "Direct pixel inspection of the 500x350 crop, stroke width about 3-4 px. No dot or arc glyph; low resolution limits detection of sub-3 px marks.",
+            "confidence": 0.6
+          },
+          {
+            "id": "X2",
+            "wire_a": "W4",
+            "wire_b": "W7",
+            "xy": [164, 146.5],
+            "geometry": "T",
+            "dot": "absent",
+            "bridge": "absent",
+            "resolution": "ambiguous",
+            "reason": "The lowest dash of W7 ends against the lower switch blade W4, forming a T-like meeting. No junction dot and no bridge arc are discernible; the slight thickening at the meeting is consistent with the dash stroke ending on a 3-4 px line rather than a drawn dot glyph. Whether the meeting is an electrical junction, a mechanical attachment of a linkage, or an unmarked contact is unresolved; electrical endpoint contact is therefore not asserted. The document convention is unknown.",
+            "evidence_strength": "Direct pixel inspection; dash and blade ink merge at about (164,146-148); no dot or arc glyph; low resolution.",
+            "confidence": 0.55
+          }
+        ],
+        "boundary_fragments": [
+          {
+            "id": "BF-TOP",
+            "bbox": [184, 0, 193, 1],
+            "appearance": "Isolated horizontal ink sliver about 10 px wide and 2 px tall, clipped by the top image edge, unconnected to any other stroke in the frame.",
+            "candidate_roles": [
+              "bottom edge of a stroke above the crop",
+              "stray ink or a short dash",
+              "part of a label or symbol above the crop"
+            ]
+          }
+        ]
+      },
+      "uncertainties": [
+        {
+          "target": "X1",
+          "question": "Do the upper switch blade (W2) and the dashed stroke (W7) connect at about (169.4,24.0), or do they merely cross?",
+          "alternatives": [
+            "connected electrical junction (a dot hidden by the dash gap or by resolution)",
+            "non-connecting crossover",
+            "not an electrical intersection at all (W7 is a mechanical or annotation stroke)"
+          ],
+          "smallest_resolving_evidence": "A higher-resolution or wider crop, or the original 1600x1200 source around this crossing, showing a dot or bridge; alternatively a legend stating the drawing convention.",
+          "impact": "If connected, W7 would join the SW1 hinge net N-SW1-PIVOT; W7's own electrical role is unresolved, so the merged net could extend to the second row. This IR keeps every net separate and asserts no full netlist."
+        },
+        {
+          "target": "X2",
+          "question": "At about (164,146.5) the lowest dash of W7 ends on the lower switch blade W4. Is this an electrical junction, a mechanical attachment of a linkage, or an unmarked contact?",
+          "alternatives": [
+            "connected electrical junction",
+            "mechanical attachment of a non-electrical linkage",
+            "contact of unresolved electrical meaning"
+          ],
+          "smallest_resolving_evidence": "A higher-resolution crop showing whether a dot or bridge is drawn at the meeting, plus a wider view showing what the dashed stroke is attached to at its top.",
+          "impact": "If electrically connected, W7 would also join the SW2 hinge net N-SW2-PIVOT and potentially bridge the two switch rows. The IR does not merge them."
+        },
+        {
+          "target": "observations.wires.W7",
+          "question": "What does the dashed vertical stroke represent: a mechanical coupling between the two knife-switch blades, a nonstandard dashed conductor, or an annotation/construction line?",
+          "alternatives": [
+            "mechanical link ganging two switch poles",
+            "electrical conductor drawn dashed",
+            "annotation, construction line or boundary"
+          ],
+          "smallest_resolving_evidence": "The full drawing or source photo showing the top end of the dashed stroke and whether dashed lines are used elsewhere as conductors or as mechanical links.",
+          "impact": "Determines whether X1 and X2 are electrical crossings and whether the two switch rows are one ganged device. This IR does not merge any net under either hypothesis."
+        },
+        {
+          "target": "components.SW1",
+          "question": "Is the upper symbol an open SPST knife-switch pole hinged at the right-hand ring, with the left-hand ring as its jaw contact?",
+          "alternatives": [
+            "open knife-switch pole, best fit",
+            "two unrelated terminal rings joined by a diagonal wire",
+            "an open switch using a different contact convention"
+          ],
+          "smallest_resolving_evidence": "A wider crop showing the complete upper blade and the surrounding circuit, or the original drawing.",
+          "impact": "Changes the component classification and whether the two left/right rings are one two-terminal device. The provisional net partition would change only if the rings were instead independent terminals."
+        },
+        {
+          "target": "components.SW2",
+          "question": "Are the two switch rows two poles of one mechanically ganged DPST switch, or two independent switches?",
+          "alternatives": [
+            "two poles of one ganged DPST device",
+            "two independent SPST switches",
+            "one switch plus an unrelated symbol or annotation"
+          ],
+          "smallest_resolving_evidence": "The rest of the drawing showing the actuator/mechanical link and the numerals 3 and 5 in context.",
+          "impact": "Affects component identity and device count, not the provisional net partition, because both poles are drawn open."
+        },
+        {
+          "target": "observations.symbols.L-3",
+          "question": "Is the numeral 3 a net or wire number for the adjacent SW1 lead, a terminal/pin number of the switch, or an annotation key?",
+          "alternatives": [
+            "net or wire number naming N-SW1-PIVOT",
+            "switch terminal or pin number",
+            "annotation or figure key"
+          ],
+          "smallest_resolving_evidence": "A wider crop showing where the wire goes and whether other conductors in the drawing carry the same numbering scheme.",
+          "impact": "If it is a net label, it would name (not merge) the SW1 hinge net within the drawing sheet; no second '3' appears in this crop."
+        },
+        {
+          "target": "observations.symbols.L-5",
+          "question": "Is the numeral 5 a net or wire number for the adjacent SW2 lead, a terminal/pin number, or an annotation key?",
+          "alternatives": [
+            "net or wire number naming N-SW2-PIVOT",
+            "switch terminal or pin number",
+            "annotation or figure key"
+          ],
+          "smallest_resolving_evidence": "A wider crop showing the continuation or the counterpart of this labelled lead.",
+          "impact": "If it is a net label, it would name (not merge) the SW2 hinge net; no second '5' appears in this crop."
+        },
+        {
+          "target": "observations.wires.W6",
+          "question": "Does the lower-left lead really end 8 px inside the frame at about (8,174), or is the apparent end a drawing or scan artifact?",
+          "alternatives": [
+            "free wire end in the original drawing",
+            "stroke fade or scan loss near the frame edge",
+            "intentional gap before an off-image connection"
+          ],
+          "smallest_resolving_evidence": "The uncropped original photograph or a scan with more margin at the left.",
+          "impact": "If it continues off-image, N-SW2-JAW would be an external net rather than a visible stub; the in-frame reading is unchanged."
+        },
+        {
+          "target": "observations.boundary_fragments.BF-TOP",
+          "question": "What is the isolated 10x2 px ink sliver at (184..193, 0..1) cut by the top edge?",
+          "alternatives": [
+            "bottom edge of a stroke above the crop",
+            "stray ink or a short dash",
+            "part of a label or symbol above the crop"
+          ],
+          "smallest_resolving_evidence": "A crop including the paper above the current top edge.",
+          "impact": "It cannot be assigned to any component or net from this crop."
+        },
+        {
+          "target": "source.region",
+          "question": "Where do the three cut or off-frame leads (W1 left, W2 top, W3 top) continue, and what lies above and left of this crop?",
+          "alternatives": [
+            "they continue to more circuit elements outside the crop",
+            "they terminate at labels or pins just outside the crop",
+            "the leads are deliberately open in the original drawing"
+          ],
+          "smallest_resolving_evidence": "The uncropped original 1600x1200 photograph.",
+          "impact": "A complete netlist cannot be claimed; this IR records only the visible fragment."
+        }
+      ],
+      "validation": {
+        "scope": "Local, deterministic JSON-schema and graph checks only. This is not electrical verification, not a standards audit and not a simulation.",
+        "schema": {
+          "validator": "ajv 8.20.0 (JSON Schema 2020-12) against spec/dsh-schematic-spec/schema/schematic-ir.schema.json",
+          "valid": true,
+          "errors": []
+        },
+        "topology": {
+          "checker": "src/core/topology.js analyzeIR + src/core/ir-lifecycle.js validateIRLifecycle (local, deterministic)",
+          "valid": true,
+          "ambiguous_crossings": ["X1", "X2"],
+          "groups": [
+            {
+              "wires": ["W1"],
+              "pins": ["SW1.1"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W2", "W3"],
+              "pins": ["SW1.2"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W4", "W5"],
+              "pins": ["SW2.2"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W6"],
+              "pins": ["SW2.1"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W7"],
+              "pins": [],
+              "net_labels": []
+            }
+          ],
+          "issues": [],
+          "safe_for_full_netlist": false
+        },
+        "note": "Validation confirms only that this is a well-formed provisional IR with both ambiguities preserved and linked to uncertainties. It does not verify either connection, and read_status stays provisional. No ERC, DRC, netlist or SPICE result is claimed."
+      },
+      "provenance": {
+        "reader": {
+          "job_id": "b39762d8-7a3f-45d9-a79f-14b024b5499a",
+          "mode": "native-spawn",
+          "provider": "dsh-opencode-go",
+          "model": "deepseek-v4.1-flash",
+          "reasoning_effort": "max",
+          "selection_source": "main_session",
+          "route_authorization": "parent_route",
+          "started_at": "2026-11-26T12:07:42.249Z",
+          "completed_at": "2026-11-26T12:32:57.196Z",
+          "stop_reason": "completed",
+          "provisional": true
+        }
+      }
+    },
+    "provisional": true,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "crossings": [
+        {
+          "id": "X1",
+          "wire_a": "W2",
+          "wire_b": "W7",
+          "xy": [169.4, 24],
+          "geometry": "X",
+          "dot": "absent",
+          "bridge": "absent",
+          "resolution": "ambiguous",
+          "reason": "bare X may be connected or unconnected; convention unverified",
+          "evidence_strength": "insufficient",
+          "confidence": 0.6
+        },
+        {
+          "id": "X2",
+          "wire_a": "W4",
+          "wire_b": "W7",
+          "xy": [164, 146.5],
+          "geometry": "T",
+          "dot": "absent",
+          "bridge": "absent",
+          "resolution": "ambiguous",
+          "reason": "insufficient geometry and connection evidence",
+          "evidence_strength": "insufficient",
+          "confidence": 0.55
+        }
+      ],
+      "topology": {
+        "groups": [
+          {
+            "wires": ["W1"],
+            "pins": ["SW1.1"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W2", "W3"],
+            "pins": ["SW1.2"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W4", "W5"],
+            "pins": ["SW2.2"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W6"],
+            "pins": ["SW2.1"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W7"],
+            "pins": [],
+            "net_labels": []
+          }
+        ],
+        "ambiguous_crossings": ["X1", "X2"],
+        "issues": [],
+        "safe_for_full_netlist": false
+      }
+    },
+    "warnings": [
+      "Reader output is provisional; it is not verified and must not be exported as a verified netlist."
+    ],
+    "job": {
+      "id": "b39762d8-7a3f-45d9-a79f-14b024b5499a",
+      "startedAt": "2026-11-26T12:07:42.249Z",
+      "completedAt": "2026-11-26T12:32:57.196Z",
+      "configHash": "3e0151f507952e15",
+      "route": {
+        "provider": "dsh-opencode-go",
+        "model": "deepseek-v4.1-flash",
+        "reasoning_effort": "max"
+      },
+      "stopReason": "completed"
+    }
+  }
+}

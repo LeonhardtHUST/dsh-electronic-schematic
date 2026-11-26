@@ -1,0 +1,41 @@
+{
+  "schema_version": "reader-photo-check/1.0",
+  "input_sha256": "6d10b53f779ebc7c5d4955033041d270ea6073c668fab84c3d5f4c06dabd81e5",
+  "schema_valid": true,
+  "lifecycle_valid": true,
+  "components": [
+    {
+      "id": "SW1",
+      "type": "switch_control.spst"
+    },
+    {
+      "id": "SW2",
+      "type": "switch_control.spst"
+    }
+  ],
+  "crossings": [
+    {
+      "id": "X1",
+      "geometry": "X",
+      "dot": "absent",
+      "bridge": "absent",
+      "resolution": "ambiguous"
+    },
+    {
+      "id": "X2",
+      "geometry": "T",
+      "dot": "absent",
+      "bridge": "absent",
+      "resolution": "ambiguous"
+    }
+  ],
+  "linked_uncertainties": ["X1", "X2"],
+  "assertive_netlist": false,
+  "spice_refusal": "unresolved crossings: X1, X2",
+  "route": {
+    "provider": "dsh-opencode-go",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "max"
+  },
+  "job_completed_at": "2026-11-26T12:32:57.196Z"
+}

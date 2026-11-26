@@ -8,7 +8,7 @@
 
 真实 Reader 已取得[固定 RLC PNG 的候选 IR 与本地重绘证据](evidence/reader-rlc/README.md)：在 Linux 的 DSH rc.5 测试会话从聊天命令上传 PNG，经 OpenCode Go / `deepseek-v4.1-flash` 成功返回 `provisional` IR。此前为这次取证用插件管理器在 `web` profile 启用了工作区链接，并使用后续已停止的测试实例；不能把这一链接配置当作候选归档验收或隔离 profile。此轮没有重启当前 GUI；修复后的 SVG 为离线复跑，未在运行中的 Host 重新加载。仍需指定样本与人工复核，T16 未采集。
 
-候选包没有固定摘要：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包；第 83 轮归档 SHA-256 `18b0debc…` 只对应干净 HEAD 构建的这一份产物，重新构建或打包会变化，用户 profile 安装前仍需现场复算。T01–T18 现为 **18 项限定 `PASS`、1 项 `BLOCKED`、0 项 `NOT_IMPLEMENTED`**，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)、[第 83 轮检查点](CHECKPOINT-83.md)与[第 84 轮检查点](CHECKPOINT-84.md)。
+候选包没有固定摘要：第 72 轮摘要 `5ed29f48…` 在本机已不可取得，需由 `install-plugin` 现场重新打包；第 83 轮归档 SHA-256 `18b0debc…` 只对应干净 HEAD 构建的这一份产物，重新构建或打包会变化，用户 profile 安装前仍需现场复算。T01–T18 现为 **19 项限定 `PASS`、0 项 `BLOCKED`、0 项 `NOT_IMPLEMENTED`**，总体 DoD 未达到。详见[第 82 轮检查点](CHECKPOINT-82.md)、[第 83 轮检查点](CHECKPOINT-83.md)与[第 84 轮检查点](CHECKPOINT-84.md)。
 
 ## 验收目标（type:goal）
 
