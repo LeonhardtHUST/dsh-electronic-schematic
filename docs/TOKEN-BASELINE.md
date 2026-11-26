@@ -1,6 +1,6 @@
 # T16：十轮普通会话的 Token 对照
 
-本规程用于采集 [PRD §9 和 §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md) 要求的真实证据。DSH rc.5 的 settled `assistant/message.data.usage` 与 `request/header` 已能投影出请求级用量和工具快照；[单轮真实试跑](evidence/t16-smoke/README.md)验证了读取管道，但三组各十轮仍未采集。验收仍为 `BLOCKED`。
+本规程用于采集 [PRD §9 和 §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md) 要求的真实证据。DSH rc.5 的 settled `assistant/message.data.usage` 与 `request/header` 已能投影出请求级用量和工具快照；[三组各十轮真实采集](evidence/t16-three-arm/README.md)已完成，T16 为限定 `PASS`。最终 provider wire 投影与 skill/symbol 归因仍未观察。
 
 ## 对照条件
 

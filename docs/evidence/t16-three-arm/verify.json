@@ -1,0 +1,63 @@
+{
+  "schema_version": "t16-three-arm-check/1.0",
+  "scope": "one-route one-session-per-arm ten-turns-host-snapshots",
+  "turns": {
+    "idle": 10,
+    "auto": 10,
+    "always": 10
+  },
+  "tools": {
+    "idle": [],
+    "auto": ["schematic_status", "schematic_activate"],
+    "always": ["schematic", "schematic_status"]
+  },
+  "prompt_markers": {
+    "idle": {
+      "schematic": false,
+      "reader": false
+    },
+    "auto": {
+      "schematic": false,
+      "reader": false
+    },
+    "always": {
+      "schematic": true,
+      "reader": true
+    },
+    "skill_or_symbol": null
+  },
+  "token_sums": {
+    "idle": {
+      "input": 398281,
+      "cached": 357760,
+      "output": 161
+    },
+    "auto": {
+      "input": 399443,
+      "cached": 359424,
+      "output": 205
+    },
+    "always": {
+      "input": 402436,
+      "cached": 361472,
+      "output": 265
+    }
+  },
+  "raw_deltas": {
+    "auto_minus_idle": {
+      "input": 1162,
+      "cached": 1664,
+      "output": 44
+    },
+    "always_minus_idle": {
+      "input": 4155,
+      "cached": 3712,
+      "output": 104
+    }
+  },
+  "caveats": [
+    "Host request/header tool snapshots, not proven final provider wire projection.",
+    "Prompt markers derive from persisted system/message events; skill/symbol attribution is null.",
+    "Raw sums grow with conversation history; deltas are not causal overhead."
+  ]
+}

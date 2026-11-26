@@ -1,0 +1,105 @@
+{
+  "schema_version": "schematic-token-summary/1.0",
+  "scope": "supplied-observations-only",
+  "modes": {
+    "idle": {
+      "requests": 10,
+      "observed_turns": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "missing_turns": [],
+      "first_attempts": {
+        "requests": 10,
+        "tokens": {
+          "input_tokens": { "known": 10, "missing": 0, "sum": 398281 },
+          "cached_input_tokens": { "known": 9, "missing": 1, "sum": 357760 },
+          "output_tokens": { "known": 10, "missing": 0, "sum": 161 },
+          "schematic_tool_schema_tokens": { "known": 0, "missing": 10, "sum": null },
+          "schematic_prompt_tokens": { "known": 0, "missing": 10, "sum": null }
+        }
+      },
+      "all_attempts": {
+        "requests": 10,
+        "tokens": {
+          "input_tokens": { "known": 10, "missing": 0, "sum": 398281 },
+          "cached_input_tokens": { "known": 9, "missing": 1, "sum": 357760 },
+          "output_tokens": { "known": 10, "missing": 0, "sum": 161 },
+          "schematic_tool_schema_tokens": { "known": 0, "missing": 10, "sum": null },
+          "schematic_prompt_tokens": { "known": 0, "missing": 10, "sum": null }
+        }
+      },
+      "visibility": {
+        "heavy_tool_present": { "present": 0, "absent": 0, "missing": 10 },
+        "schematic_prompt_present": { "present": 0, "absent": 0, "missing": 10 },
+        "reader_prompt_present": { "present": 0, "absent": 0, "missing": 10 },
+        "schematic_skill_present": { "present": 0, "absent": 0, "missing": 10 },
+        "symbol_inventory_present": { "present": 0, "absent": 0, "missing": 10 }
+      },
+      "outcomes": { "ok": 10, "error": 0, "tool": 0, "compacted": 0, "route-changed": 0 }
+    },
+    "auto": {
+      "requests": 0,
+      "observed_turns": [],
+      "missing_turns": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "first_attempts": {
+        "requests": 0,
+        "tokens": {
+          "input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "cached_input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "output_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_tool_schema_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_prompt_tokens": { "known": 0, "missing": 0, "sum": null }
+        }
+      },
+      "all_attempts": {
+        "requests": 0,
+        "tokens": {
+          "input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "cached_input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "output_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_tool_schema_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_prompt_tokens": { "known": 0, "missing": 0, "sum": null }
+        }
+      },
+      "visibility": {
+        "heavy_tool_present": { "present": 0, "absent": 0, "missing": 0 },
+        "schematic_prompt_present": { "present": 0, "absent": 0, "missing": 0 },
+        "reader_prompt_present": { "present": 0, "absent": 0, "missing": 0 },
+        "schematic_skill_present": { "present": 0, "absent": 0, "missing": 0 },
+        "symbol_inventory_present": { "present": 0, "absent": 0, "missing": 0 }
+      },
+      "outcomes": { "ok": 0, "error": 0, "tool": 0, "compacted": 0, "route-changed": 0 }
+    },
+    "always": {
+      "requests": 0,
+      "observed_turns": [],
+      "missing_turns": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "first_attempts": {
+        "requests": 0,
+        "tokens": {
+          "input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "cached_input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "output_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_tool_schema_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_prompt_tokens": { "known": 0, "missing": 0, "sum": null }
+        }
+      },
+      "all_attempts": {
+        "requests": 0,
+        "tokens": {
+          "input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "cached_input_tokens": { "known": 0, "missing": 0, "sum": null },
+          "output_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_tool_schema_tokens": { "known": 0, "missing": 0, "sum": null },
+          "schematic_prompt_tokens": { "known": 0, "missing": 0, "sum": null }
+        }
+      },
+      "visibility": {
+        "heavy_tool_present": { "present": 0, "absent": 0, "missing": 0 },
+        "schematic_prompt_present": { "present": 0, "absent": 0, "missing": 0 },
+        "reader_prompt_present": { "present": 0, "absent": 0, "missing": 0 },
+        "schematic_skill_present": { "present": 0, "absent": 0, "missing": 0 },
+        "symbol_inventory_present": { "present": 0, "absent": 0, "missing": 0 }
+      },
+      "outcomes": { "ok": 0, "error": 0, "tool": 0, "compacted": 0, "route-changed": 0 }
+    }
+  }
+}

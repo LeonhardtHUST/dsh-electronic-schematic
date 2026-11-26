@@ -1,0 +1,33 @@
+{
+  "schema_version": "t16-prompt-markers/1.0",
+  "method": "Read-only scan of the dedicated sessions' system/message events and request/header tool snapshots; no prompt bodies retained.",
+  "arms": {
+    "idle": {
+      "activation": "off",
+      "system_messages": 1,
+      "schematic_prompt_present": false,
+      "reader_prompt_present": false,
+      "schematic_skill_present": null,
+      "symbol_inventory_present": null,
+      "observed_tools": []
+    },
+    "auto": {
+      "activation": "auto",
+      "system_messages": 1,
+      "schematic_prompt_present": false,
+      "reader_prompt_present": false,
+      "schematic_skill_present": null,
+      "symbol_inventory_present": null,
+      "observed_tools": ["schematic_status", "schematic_activate"]
+    },
+    "always": {
+      "activation": "always",
+      "system_messages": 1,
+      "schematic_prompt_present": true,
+      "reader_prompt_present": true,
+      "schematic_skill_present": null,
+      "symbol_inventory_present": null,
+      "observed_tools": ["schematic", "schematic_status"]
+    }
+  }
+}

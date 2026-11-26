@@ -138,9 +138,9 @@
 
 ### 生命周期与 Token
 
-- [ ] 在真实宿主观察 auto/explicit/always/off 下工具与提示词的可见性（依赖：已安装候选包与授权会话；对应 T16）
+- [x] 在真实宿主用三组各十轮会话观察 off/auto/always 的工作台工具与提示可见性：off 无、auto 轻量、always 重型；Token 合计与原始差值已记录（[证据](docs/evidence/t16-three-arm/README.md)；对应 T16，限定）。
 - [x] 从真实 DSH rc.5 测试会话日志投影首轮脱敏用量与工具快照，新增 CLI 与回归；单轮 auto 试跑，不改变 T16（[证据](docs/evidence/t16-smoke/README.md)、[检查点](docs/CHECKPOINT-85.md)）。
-- [ ] 按[采集规程](docs/TOKEN-BASELINE.md)采集 idle/auto/always 各十轮真实请求并离线汇总（依赖：隔离 DSH_HOME 启动三次不同 `--patch` 配置；对应 T16）
+- [x] 按[采集规程](docs/TOKEN-BASELINE.md)用 `--patch` 启动三实例采集 idle/auto/always 各十轮并离线汇总（[证据](docs/evidence/t16-three-arm/README.md)；对应 T16，限定）。
 - [ ] 实测原生角色预设、预算与重试统计（依赖：角色与 Spawn 授权；无直接 T 编号，属 P1-3）
 
 ### 仿真
