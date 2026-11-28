@@ -1,6 +1,6 @@
 # 第 86 轮 Windows 宿主验收检查点
 
-2026-11-26。首次在真实 Windows 宿主机上完成 DSH Desktop 自带运行时的专用 profile 安装、加载、工作台与卸载。不改变 T01–T18 计数（仍为 19 项限定 PASS、0 BLOCKED）。
+2026-11-26。首次在真实 Windows 宿主机上完成 DSH Desktop 自带运行时的专用 profile 安装、加载、工作台与卸载。不改变 T01–T18 计数（仍为 18 项限定 PASS、0 BLOCKED）。
 
 ## 环境
 

@@ -1,4 +1,4 @@
-# RLC 直流工作点验收
+# 固定 RLC 仿真验收
 
 本规程针对 [P1-2 电路分析](../spec/delivery-v1.0/DSH-Schematic-PRD.md) 的第一项实际 ngspice 数值检查。第 84 轮已取得固定 RLC 的显式直流源 `op` 真实 `ngspice-42` 结果，见[证据](evidence/rlc-ngspice/README.md)。T15 仍为限定 `PASS`：真实求解来自隔离目录中的本地 runner，不是 Host 受信 runner；不覆盖 `tran`/`ac`、波形金标准或其他模型。以下规程仍为扩展要求。
 
@@ -34,3 +34,21 @@
 运行 `vp exec node --test scripts/verify-rlc-op.test.mjs tests/core/simulation-runner.test.js`。固定 RLC 的 `op` 请求经过执行器的内存模拟 runner 生成回执，再交给离线命令。金标准数值可通过；若 `i(v1)` 反向，即使执行器生成的网表和波形摘要均有效，离线命令仍返回 `op-value-mismatch`。测试未调用或模拟宿主授权界面，未运行 ngspice；`source_execution: executed` 来自测试回调的成功返回，不是求解器证据（真实 `op` 证据见开头）。
 
 `simulate` 仍只准备请求。只有受信 runner 和逐次授权同时具备时，`simulate_execute` 才可执行；取消或停用要在派发前生效。第 84 轮的真实 `op` 不改变 Host 执行边界，也不把 T15 或 P1-2 扩大为 `tran`/`ac`、波形或 Host runner 验收；其他图与模型仍需按本规程取证。
+
+## 固定 RLC tran/ac 离线波形核验
+
+[核验器](../scripts/verify-rlc-waveform.mjs)只读已取得的样本文件，既不生成执行输入也不调用 ngspice。以上固定拓扑的电压传递函数为 `H(s) = sL / (RLC·s² + Ls + R)`。本节是将来获授权的固定夹具求解规程，不开放任意激励或修改插件执行门槛。
+
+| 模式   | 待执行时固定的激励与取样                                                                                      | `columns` 按顺序                                                      | 判据                                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `tran` | 初始工作点为零；VIN 保持 0 V 至 10 µs，线性升至 11 µs 的 10 V 后保持；建议最大时间步 0.1 µs，不跳过初始工作点 | `time`, `v(vin)`, `v(vout)`                                           | 时间单位 `s`，严格递增，覆盖 0–500 µs（端点容差 1 ns），相邻实际样本距离不超过 0.2 µs；两列电压误差各不超过 20 mV |
+| `ac`   | VIN 直流为 10 V，小信号为 1 V 零相位；线性三点在 2516.460605、5032.921210、7549.381816 Hz                     | `frequency`, `re(v(vin))`, `im(v(vin))`, `re(v(vout))`, `im(v(vout))` | 频率单位 `Hz`，每点容差 0.001 Hz，实部/虚部各不超过 0.001 V                                                       |
+
+将实际输出按列转录为无 BOM 的 UTF-8 JSON：`schema_version` 固定 `rlc-waveform-samples/1.0`，`analysis` 为 `tran` 或 `ac`，并提供 `axis_unit`、`voltage_unit: "V"`、`columns` 和数值矩阵 `rows`。不得插值、补齐缺测或混入解析期望。参考点举例：瞬态 `VOUT` 在 20、40、100 µs 约为 6.04035、8.31590、4.70369 V；AC 三点的 `VOUT` 分别约为 `0.81633+j0.38722`、`1+j0`、`0.93506−j0.24641` V。阈值不是已测求解器精度。
+
+```sh
+vp exec node scripts/verify-rlc-waveform.mjs samples.json
+vp exec node --test scripts/verify-rlc-waveform.test.mjs
+```
+
+退出码 `0` 仅表示提交样本与解析基准相符，`2` 表示疑似缺测、时轴或数值不匹配，`1` 表示输入无效。归档时另留原准备网表、实际执行输入及其摘要、版本/参数、原始输出和列/单位映射。当前只有用合成数据验证的核验器，**没有新的 `tran` 或 `ac` 求解结果，也没有 Host 执行或授权证据**。

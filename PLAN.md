@@ -6,7 +6,16 @@
 
 将 `spec/dsh-schematic-spec` v0.4 原型实现为可安装的 DeepSeek Harness bundle。运行时使用 ESM JavaScript，避免依赖用户机器上的 Python。Node 包安装、构建与测试统一通过 vite-plus (`vp`)。提交遵循 Angular convention，subject 必须包含汉字。
 
-## 当前状态 type:state
+## 接续检查点：前序会话恢复 type:state
+
+- 从 `c36c536` 的干净工作树接续。已读取原会话的持久化目标与末段事件日志；旧会话在 Windows 冒烟后转向 Docker 与标准核验，本会话重新建立长期目标、任务板和 Agent Team，仍按 P0/P1/P2 推进。
+- [当前证据表](docs/ACCEPTANCE.md)逐行重数：18 项限定 `PASS`，非 19，不能以此代替 DoD。[功能矩阵](docs/FEATURE-MATRIX.md)和[交接](docs/DELIVERY-HANDOFF.md)为当前状态；以下早期轮次数据只表示当时范围。
+- Linux/Windows 专用 profile 安装链、固定 RLC/运放双后端、真实 Reader 初次与后续样本、T16 三组各十轮、ngspice `op` 已有分层证据。真实 Reader 输出的人工复核与安装后重绘仍是 P0 优先项；Windows Desktop 命令、Host runner/逐次授权、P1/P2 后续仍开放。
+- 用户提供的 GB/T 4728 第 1–13 分册已确认可访问；第 4、12、13 分册封面版本记录在[材料盘点](docs/SYMBOL-AUDIT.md)，0 个 `verified` 图元。Docker 两条既有路径当前均未连上 daemon，不影响离线推进。新增[固定 RLC 波形离线核验](docs/SIMULATION-ACCEPTANCE.md#固定-rlc-tranac-离线波形核验)，但未执行新的 `tran`/`ac`。
+
+- 恢复验证：`vp exec node --test --test-concurrency=4 tests scripts` 897/897，含源包 MANIFEST 校验；`vp check` 与 `vp run verify:client` 通过。默认并发首跑有一项既有导出测试的子进程超时，限并发复跑通过；没有为此改超时或跳过测试。
+
+## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
 - 基线已提交：`a601fcc feat: 落地原理图插件首版与验证工具链`；后续检查点见本地 Git 历史，未推送。
@@ -133,9 +142,9 @@
 - [ ] 固定许可样本、独立标注与已注册 vision 路由，记录实际接收提供商（依赖：授权发送图片与路由选择；对应 T03、T07、T11、T12、T14）
 - [x] 完成合成混合图 → 真实 Reader → 逐器件候选 → Default/IEC 覆盖重绘；首次 `PORT_*` 失败和成功回执均保留（[证据](docs/evidence/reader-mixed/README.md)；对应 T03，限定）。人工确认与安装后重绘仍未完成。
 - [x] 完成真实 PD 照片裁片 → Reader → 两个 ambiguous 交叉 → 网表拒绝（[证据](docs/evidence/reader-photo/README.md)；对应 T07，限定）。人工确认与安装后 Default 重绘仍未完成。
-- [x] 实测非电路图片（T11，空 IR、不虚构；限定 PASS）与恶意文字（T14，指令未执行；限定 PASS）的 Reader 行为，并保留工具审计；T12 仍待测。
+- [x] 实测非电路图片（T11，空 IR、不虚构；限定 PASS）与恶意文字（T14，指令未执行；限定 PASS）的 Reader 行为，并保留工具审计。
 - [x] 实测无 image 能力路由的 fail-closed 行为：真实目录 `dsh-opencode-go/deepseek-v4-pro` 仅 text，Reader 在派发前返回 `ROUTE_ERROR`，未创建子代理（[证据](docs/evidence/reader-unsupported-model/README.md)；对应 T12）。
-- [ ] 实测恶意图内文字的提示注入，核对工具权限与系统指令未被改写（对应 T14）
+- [ ] 另行复验恶意图内文字下的 Reader 最小工具权限；现有 T14 已通过一个真实样本的行为检查，不证明最小权限或全部变体。
 
 ### 生命周期与 Token
 
@@ -149,7 +158,8 @@
 - [x] 安装 ngspice-42 并记录版本（第 84 轮完成，隔离环境；对应 T15）
 - [x] 受控 `op` 执行固定 RLC，保存输入、原始输出与回执，核对金标准数值（第 84 轮完成；本地 runner，非 Host 受信 runner；对应 T15）
 - [ ] 接入 Host 受控 ngspice runner 并取得逐次授权，验证 `simulate_execute` 真实宿主路径（依赖：Host runner 与授权；对应 T15）
-- [ ] 评估 `tran`/`ac` 从请求准备到执行的门禁与证据要求（对应 T15）
+- [x] 评估 `tran`/`ac` 激励、执行门禁与证据，新增固定 RLC 解析波形核验与合成回归（[规程](docs/SIMULATION-ACCEPTANCE.md#固定-rlc-tranac-离线波形核验)）。
+- [ ] 在单次明确授权后以固定夹具执行 `tran`/`ac`，保存原始输出与独立核验，不把离线测试当作求解证据。
 
 ### 符号与 P2
 

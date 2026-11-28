@@ -80,4 +80,10 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 ## 复现与剩余验收
 
-`vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。第 84 轮已在隔离环境直接执行两后端并完成独立回读（[证据](evidence/rlc-backends/README.md)）；Host `render_execute` 受信 runner 仍未接通，双后端也仅覆盖固定 RLC。
+`vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。第 84 轮已在隔离环境直接执行两后端并完成独立回读（[证据](evidence/rlc-backends/README.md)）；Host `render_execute` 受信 runner 仍未接通，双后端实测覆盖固定 RLC 与固定反相/同相运放夹具。
+
+### DSH rc.5 执行接入的未验证边界
+
+源码审计发现：宿主 `subprocess` 管理进程而非完整隔离；`sandbox.confine` 的文件约束不能代替禁网、读隔离、硬资源上限。`approval.request` 需要已打开的 Agent turn；空闲工作台的 `commands.execute` 本身不创建 turn，因此默认不能把执行授权接在该路径上。问答 UI 可作为后续测试候选，但它本身不是审批策略或审计，不能用于绕过 `never`。先在获准的专用 Host 用无执行副作用的 fake runner 验证拒绝、授权摘要绑定、取消和防重放，再考虑实体 runner。
+
+Docker CLI 能连接 daemon 不代表已满足宿主隔离；终止 CLI 也不代表容器已经退出。部署 runner 必须独立验证容器身份、实际资源与输出配额、文件边界、禁网及取消/超时清理；不能从 Agent 直接暴露 daemon 控制权。恢复时 Windows Docker CLI 无法连接 Desktop Linux engine，WSL socket 也不存在。默认继续拒绝两类外部执行。

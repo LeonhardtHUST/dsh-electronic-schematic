@@ -1,6 +1,6 @@
 # 第 85 轮 Reader 预览与 T16 投影检查点
 
-2026-11-26。本轮更新 T 状态：**19 项限定 PASS、0 项 BLOCKED、0 项 NOT_IMPLEMENTED**。新增 T11/T14/T12/T03/T16/T07 限定 PASS；T01–T18 均有证据，但总体 DoD 仍未达到（Host runner、Windows、严格符号/P2）。
+2026-11-26。本轮更新 T 状态：**18 项限定 PASS、0 项 BLOCKED、0 项 NOT_IMPLEMENTED**。新增 T11/T14/T12/T03/T16/T07 限定 PASS；T01–T18 均有证据，但总体 DoD 仍未达到（Host runner、Windows、严格符号/P2）。
 
 ## 真实 Reader 试跑
 

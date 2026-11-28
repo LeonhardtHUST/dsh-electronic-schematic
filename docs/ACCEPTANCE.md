@@ -2,7 +2,7 @@
 
 权威契约：[acceptance.yaml](../spec/delivery-v1.0/acceptance.yaml)，详细条件见 [PRD §13](../spec/delivery-v1.0/DSH-Schematic-PRD.md#13-验收指标与测试矩阵)。原文件保持未改；本表记录当前证据，不回填成计划PASS。
 
-验收基线：2026-11-18；第 50 轮复核：2026-11-19；[第 80 轮检查点](CHECKPOINT-80.md)复核了证据范围与计数；[第 82 轮隔离宿主冒烟](CHECKPOINT-82.md)记录了真实 DSH 页面上的安装/加载/面板/命令链与卸载清理；[第 84 轮双后端与 ngspice 检查点](CHECKPOINT-84.md)、[第 85 轮 Reader/T16 投影检查点](CHECKPOINT-85.md)、[第 86 轮 Windows 宿主检查点](CHECKPOINT-86.md)依据固定 RLC 的真实双后端执行与独立回读把 T01/T18 升为限定 `PASS`，第 84 轮补充的双后端运放执行与回读把 T02 升为限定 `PASS`，内置 SVG 的浏览器/独立回读把 T08/T09/T10 升为限定 `PASS`，真实 Reader 负例把 T11/T14/T12 升为限定 `PASS`，混合图 Reader/Default 重绘把 T03 升为限定 `PASS`，真实三组十轮投影把 T16 升为限定 `PASS`，真实照片裁片把 T07 升为限定 `PASS`。当前计数：**19 项限定 `PASS`、0 项 `BLOCKED`、0 项 `NOT_IMPLEMENTED`**。状态只用 PASS / FAIL / NOT_IMPLEMENTED / BLOCKED。PASS的范围写在证据列；fixture、mock和源码生成不等于真实图片模型、安装Host或原生后端执行。
+验收基线：2026-11-18。以「当前状态」表重数：**18 项限定 `PASS`，`FAIL`、`BLOCKED`、`NOT_IMPLEMENTED` 均为 0**；早先摘要的 19 是计数错误，不是新增场景。各项仅覆盖表列证据，不代表 PRD 交付完成。下方专项章节保留证据的阶段性上下文，状态以当前表为准。实测检查点：[隔离 Linux 宿主](CHECKPOINT-82.md)、[双后端与 ngspice](CHECKPOINT-84.md)、[Reader 与三组十轮 Token](CHECKPOINT-85.md)、[Windows 专用 profile](CHECKPOINT-86.md)。fixture、mock 和源码生成不等于真实图片模型、安装 Host 或原生后端执行。
 
 ## 复现命令索引
 
@@ -44,19 +44,19 @@
 
 Schemdraw 源码遵循 0.23 的[运放锚点](https://schemdraw.readthedocs.io/en/0.23/elements/electrical.html#operational-amplifiers)和[放置契约](https://schemdraw.readthedocs.io/en/0.23/usage/placement.html)：同相、反相、输出分别绑定 `in2`、`in1`、`out`；显示供电脚时从 `vd`、`vs` 引出网标，隐藏时省略这两条引线但保留报告和 IR 的供电映射。
 
-CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texlive.info/CTAN/tree/graphics/pgf/contrib/circuitikz/doc/circuitikzmanual.tex?id=1bac51c9be71358b55925783e16f3d8bc03d630b#39)，测试 `+`、`-`、`out`、`up`、`down` 的端子绑定及供电脚显隐。固定版本的手册全文未取得，未编译验证。标签中的 `Ω` 转为固定 LaTeX 命令 `\ensuremath{\Omega}`，其余用户标签仍按文本转义。
+CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texlive.info/CTAN/tree/graphics/pgf/contrib/circuitikz/doc/circuitikzmanual.tex?id=1bac51c9be71358b55925783e16f3d8bc03d630b#39)，测试 `+`、`-`、`out`、`up`、`down` 的端子绑定及供电脚显隐。固定版本的手册全文未取得，本节条目最初只验证源码；后续已完成实际编译与回读。标签中的 `Ω` 转为固定 LaTeX 命令 `\ensuremath{\Omega}`，其余用户标签仍按文本转义。
 
-图元未核验，严格预设仍拒绝。SPICE 仍不支持运放。两种源码尚未运行，缺实际产物及独立几何回读；T02 整体保持 `NOT_IMPLEMENTED`。
+图元未核验，严格预设仍拒绝。SPICE 仍不支持运放。实际产物与回读见[运放证据](evidence/opamp-backends/README.md)。
 
 ## Reader 真实 PNG 冒烟（不改变验收状态）
 
-DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发送到已授权的 OpenCode Go / `deepseek-v4.1-flash`；原生 Reader 返回可校验的 `provisional` IR（4 器件、8 端子、3 网络、6 条未决项）。原回执经本地 Default SVG 重绘，端子网标与夹具匹配，机械源码、SPICE 和严格预设仍拒绝。见[实际回执、预览与复跑命令](evidence/reader-rlc/README.md)。这不是混合标准、模糊交点或其他负例样本，未做人工确认或安装后重绘，T03/T07/T11/T12/T14 保持 `BLOCKED`；作业耗时不纳入 T16。
+DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发送到已授权的 OpenCode Go / `deepseek-v4.1-flash`；原生 Reader 返回可校验的 `provisional` IR（4 器件、8 端子、3 网络、6 条未决项）。原回执经本地 Default SVG 重绘，端子网标与夹具匹配，机械源码、SPICE 和严格预设仍拒绝。见[实际回执、预览与复跑命令](evidence/reader-rlc/README.md)。这不是混合标准、模糊交点或其他负例样本，未做人工确认或安装后重绘；T03/T07/T11/T12/T14 的独立后续记录见上表。作业耗时不纳入 T16。
 
 ## T03 混合来源夹具与逻辑门预览
 
 [合成夹具](../tests/fixtures/mixed-gates.ir.json)记录 IEEE、IEC、GB/T 候选家族及手工设置的图面观察。`vp exec node --test tests/render/mixed-gates.test.js` 核对 8 个逻辑及电阻端子分属 6 个网络。Default 和 IEEE Classic 使用两输入 AND/OR 的特征形候选，Custom 可显式选择 IEC 或 GB/T 矩形候选；预设切换保留原 IR、源观察及拓扑指纹。逻辑端子仅限已声明连接的 A/B/Y，不代表封装引脚或供电完整性。严格预设、逻辑门机械后端和 SPICE 不放行。
 
-此证据来自本地合成 IR 和内置 SVG 结构，不是实际图片识别、浏览器图面验收或独立几何回读。真实混合图识读及重绘闭环仍未验证，T03 保持 `BLOCKED`。
+此证据来自本地合成 IR 和内置 SVG 结构，不是实际图片识别、浏览器图面验收或独立几何回读。后续已接入真实 Reader 并离线重绘，见[混合图证据](evidence/reader-mixed/README.md)；同一宿主人工复核闭环仍待验。
 
 ## P0-1 供电单元映射校验
 
@@ -68,7 +68,7 @@ DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发
 
 `vp exec node --test tests/core/policies.test.js` 验证工程图和 SPICE 上下文的供电检查：同一脚在内联表与供电单元表中指向不同网络时报告冲突，任一表中的空接或未声明网络不会被另一表覆盖。检查不改 IR；允许两张表分别提供不同的供电脚。数字教材与显式理想模型的既有适用范围不变，不代表新增仿真模型。
 
-[SN74HC00N 夹具](../tests/fixtures/sn74hc00n-quad.ir.json)按 [TI 第 5 节引脚表](https://www.ti.com/document-viewer/ja-jp/SN74HC00/datasheet/GUID-D57CCD52-85C8-4FA9-97A7-F983EE15EC92)记录一个 PDIP-14 封装、四个 NAND 单元和唯一一对共享供电脚（7→GND、14→VCC）。`vp exec node --test tests/core/shared-power-golden.test.js` 对照独立录入的 14 个端子与 11 个网络，验证显示策略不改 IR，缺失、交换或冲突的供电映射不能通过对应的检查。网络是演示数据，不是 TI 应用电路。内置 SVG 仅支持此型号明确且正确的 `package_units` 映射，绘制 A–D 四个门及最多一组共享电源。工程图若要求隐藏门上的供电脚，必须保留单独的可见供电单元。报告仍保留一个物理封装和完整端子映射。测试核对 SVG 结构、引线和标签，未进行浏览器视觉验收、外部后端执行或独立图形回读；T08 保持 `NOT_IMPLEMENTED`。
+[SN74HC00N 夹具](../tests/fixtures/sn74hc00n-quad.ir.json)按 [TI 第 5 节引脚表](https://www.ti.com/document-viewer/ja-jp/SN74HC00/datasheet/GUID-D57CCD52-85C8-4FA9-97A7-F983EE15EC92)记录一个 PDIP-14 封装、四个 NAND 单元和唯一一对共享供电脚（7→GND、14→VCC）。`vp exec node --test tests/core/shared-power-golden.test.js` 对照独立录入的 14 个端子与 11 个网络，验证显示策略不改 IR，缺失、交换或冲突的供电映射不能通过对应的检查。网络是演示数据，不是 TI 应用电路。内置 SVG 仅支持此型号明确且正确的 `package_units` 映射，绘制 A–D 四个门及最多一组共享电源。工程图若要求隐藏门上的供电脚，必须保留单独的可见供电单元。报告仍保留一个物理封装和完整端子映射。测试核对 SVG 结构、引线和标签，浏览器与独立回读另见[内置 SVG 证据](evidence/builtin-package-preview/README.md)，外部后端尚未支持。
 
 ## T09 比较器供电与外部上拉
 
@@ -76,7 +76,7 @@ DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发
 
 `vp exec node --test tests/core/lm393-pullups.test.js` 用独立定义的 12 个端子和 9 个分组验证 IR，检测上拉电阻遗漏、输出误接及两条电源网被合并。内置 SVG 按固定 PDIP-8 器件映射绘制两个开集电极比较器单元及共享供电，默认显示 IR 已有的上拉电阻。工程图隐藏供电脚时须保留独立的可见供电单元。严格预设、机械源码及 SPICE 导出仍拒绝该器件。
 
-仅在连通性确定的 `analog_analysis` 内置预览中，`external_pullups: hide-with-note` 可用说明替换上拉电阻图形。LM393P 实例须在 `external_pullup_branches` 中分别以物理输出脚 `1` 和 `7` 声明 `{ resistor_id, rail_net }`。每项须指向不同的现有电阻，其两端必须接至声明的上拉网和对应输出网。上拉网不能是芯片供电网或任一比较器输出网。省略的电阻、输出网和上拉网均在图内注明，并列入 `report.omitted_pullups`；完整元件表、IR 和拓扑不变。声明缺失、接线不符、连通性不确定或不在模拟分析上下文时拒绝省略。尚缺浏览器显示、外部后端及产物回读证据，T09 保持 `NOT_IMPLEMENTED`。
+仅在连通性确定的 `analog_analysis` 内置预览中，`external_pullups: hide-with-note` 可用说明替换上拉电阻图形。LM393P 实例须在 `external_pullup_branches` 中分别以物理输出脚 `1` 和 `7` 声明 `{ resistor_id, rail_net }`。每项须指向不同的现有电阻，其两端必须接至声明的上拉网和对应输出网。上拉网不能是芯片供电网或任一比较器输出网。省略的电阻、输出网和上拉网均在图内注明，并列入 `report.omitted_pullups`；完整元件表、IR 和拓扑不变。声明缺失、接线不符、连通性不确定或不在模拟分析上下文时拒绝省略。浏览器与独立回读另见[内置 SVG 证据](evidence/builtin-package-preview/README.md)，外部后端尚未支持。
 
 ## T10 ADC 多电源域与基准
 
@@ -86,7 +86,7 @@ DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发
 
 ADS8681W 专用 ERC 核对七个供电、回流和基准角色及其端子归属。供电或基准误接回流、REFIO 与 REFCAP 共网、REFGND 未接 AGND 均报错。模拟与数字供电或回流显式共网不自动报错；基准与供电共网会提示核查，不改变端子角色，也不证明参考模式、电压或设计有效。检查只适用于明确标为 `mixed_signal.adc` 的 `ADS8681W`，不改 IR 或 Schema。
 
-内置 SVG 按模拟、数字、供电和基准分组绘制 ADS8681W 编号端子。`supply_pins` 控制供电组，`reference_voltage_pins` 单独控制 REFIO（VREF）脚，REFCAP 始终保留。域标题的显隐不影响引脚或网名。工程图和 SPICE 上下文拒绝隐藏供电或 REFIO。报告保留全部端子、角色和两项实际显隐状态，预览不改 IR。此处仅验证 SVG 结构，不涵盖浏览器布局、机械后端、SPICE 模型或独立产物回读；T10 保持 `NOT_IMPLEMENTED`。
+内置 SVG 按模拟、数字、供电和基准分组绘制 ADS8681W 编号端子。`supply_pins` 控制供电组，`reference_voltage_pins` 单独控制 REFIO（VREF）脚，REFCAP 始终保留。域标题的显隐不影响引脚或网名。工程图和 SPICE 上下文拒绝隐藏供电或 REFIO。报告保留全部端子、角色和两项实际显隐状态，预览不改 IR。此处仅验证 SVG 结构；浏览器与独立回读另见[内置 SVG 证据](evidence/builtin-package-preview/README.md)，机械后端和 SPICE 不在范围内。
 
 ## T01/T18 绘图执行授权
 
@@ -190,7 +190,7 @@ agent-browser --session $session close
 
 `vp exec node --test tests/core/simulation.test.js tests/core/simulation-runner.test.js tests/host/simulation.test.js` 验证：`simulate` 只准备 `op`、`tran`、`ac`；`simulate_execute` 默认拒绝，不向模型工具公开。有受信 runner 时仍须逐次授权，只允许带显式直流源的 `op`。用模拟回执验证版本、采样边界及网表和波形摘要。回执中的拓扑指纹来自输入 IR，不是对求解器输出的连通性回读。第 84 轮已在隔离环境运行真实 `ngspice-42` 的固定 RLC `op` 并取得可复现回执；Host 受信 runner 仍未接通。真实接入前，宿主须提供逐次授权及受控 runner，并实测文件根、网络、CPU、内存、超时与产物上限；取消信号不证明进程已终止。
 
-[固定 RLC 工作点验收规程](SIMULATION-ACCEPTANCE.md)给出独立解析值、方向、容差与网表及回执核验命令。`vp exec node --test scripts/verify-rlc-op.test.mjs` 覆盖本地准备网表、双摘要、极性、容差和缺测。第 79 轮追加内存模拟 runner 与离线命令的串联回归：执行器生成的摘要均有效时，反向电流仍返回 `op-value-mismatch`。第 84 轮已执行真实 ngspice `op`，T15 仍为限定 `PASS`，不包含 `tran`/`ac`、波形或 Host runner。
+[固定 RLC 工作点验收规程](SIMULATION-ACCEPTANCE.md)给出独立解析值、方向、容差与网表及回执核验命令。`vp exec node --test scripts/verify-rlc-op.test.mjs` 覆盖本地准备网表、双摘要、极性、容差和缺测。第 79 轮追加内存模拟 runner 与离线命令的串联回归：执行器生成的摘要均有效时，反向电流仍返回 `op-value-mismatch`。第 84 轮已执行真实 ngspice `op`，T15 仍为限定 `PASS`。另有[`tran`/`ac` 离线波形核验](SIMULATION-ACCEPTANCE.md#固定-rlc-tranac-离线波形核验)，仅测试合成样本，不增加求解或 Host runner 证据。
 
 ## P1-3 角色派发边界
 
@@ -198,7 +198,7 @@ agent-browser --session $session close
 
 ## P0-3 Reader 图片准入
 
-`vp exec node --test tests/host/reader-admission.test.js tests/host/host.test.js tests/host/roles.test.js`：Host 模拟验证，Reader 在向附件服务提交编码图片前检查目标模型的图像能力和会话授权，并合计已有图片与待准入图片数量。请求只能收紧配置上限；附件服务返回缺项或无效图片时拒绝整批继续派发。准入等待后重新检查父路由、会话授权、取消和停用状态。检查不撤销宿主已经接收的命令附件或已完成的存储；图片字节验证由宿主负责。未发送真实图片，T12 仍为 `BLOCKED`，T17 的证据仍限于本地模拟。
+`vp exec node --test tests/host/reader-admission.test.js tests/host/host.test.js tests/host/roles.test.js`：Host 模拟验证，Reader 在向附件服务提交编码图片前检查目标模型的图像能力和会话授权，并合计已有图片与待准入图片数量。请求只能收紧配置上限；附件服务返回缺项或无效图片时拒绝整批继续派发。准入等待后重新检查父路由、会话授权、取消和停用状态。检查不撤销宿主已经接收的命令附件或已完成的存储；图片字节验证由宿主负责。本回归未发送图片；T12 的真实 text-only 拒绝另见上表，T17 仍限于本地模拟。
 
 ## P0-3 人工确认与重绘
 
@@ -208,12 +208,12 @@ agent-browser --session $session close
 
 ## P0-3 Reader 输出与人工证据
 
-`vp exec node --test tests/host/host.test.js tests/host/reader-admission.test.js`：Reader 在校验拓扑前拒绝模型输出中的 `revision_state`、交点 `user_confirmation` 或不确定项 `resolution_status`，返回 `READER_INVALID_IR`，不输出部分 IR。正常读图结果保留交点观测与不确定性，状态只能为 `draft` 或 `provisional`。本地模拟只验证 Reader 的输出边界，不验证通用 IR 的证据真实性；未用真实图片验证 T14，状态仍为 `BLOCKED`。
+`vp exec node --test tests/host/host.test.js tests/host/reader-admission.test.js`：Reader 在校验拓扑前拒绝模型输出中的 `revision_state`、交点 `user_confirmation` 或不确定项 `resolution_status`，返回 `READER_INVALID_IR`，不输出部分 IR。正常读图结果保留交点观测与不确定性，状态只能为 `draft` 或 `provisional`。本地模拟只验证 Reader 的输出边界，不验证通用 IR 的证据真实性；T14 的真实 Reader 单样本证据另见上表。
 
 ## 待补证据
 
 - Windows/Linux CI目前仅有配置，未推送/远端执行。不能替代安装E2E。
 - 原Python测试本机缺jsonschema：52 discovered、50通过、2错误；不是68通过。见 [环境记录](ENVIRONMENT.md)。
-- 固定 RLC 双后端已完成（第 84 轮）；继续扩充运放/逻辑门、Reader 图像闭环与 Host runner。缺依赖需明确环境授权，不另起不受 DSH 约束的 HTTP 或 Agent 循环。
-- [第 82 轮隔离宿主冒烟](CHECKPOINT-82.md)只覆盖隔离 Linux web-template profile 的安装/Client 激活/工作台/示例/Validate/报告/元件 CSV/非认证 ERC/仿真请求/网表/内置 SVG Render/卸载清理；不覆盖用户 web profile、Windows、`/schematic status` 聊天命令、真实模型/Token/角色或 Reader 真图。第 84 轮另行把 T01/T18 升为限定 `PASS`（固定 RLC、隔离直接执行、非 Host runner）；其余 T 状态不变。
+- 固定 RLC 双后端已完成（第 84 轮）；固定运放也已完成（限定）；继续补逻辑门、Reader 图像闭环与 Host runner。缺依赖需明确环境授权，不另起不受 DSH 约束的 HTTP 或 Agent 循环。
+- [第 82 轮隔离宿主冒烟](CHECKPOINT-82.md)只覆盖隔离 Linux web-template profile 的安装/Client 激活/工作台/示例/Validate/报告/元件 CSV/非认证 ERC/仿真请求/网表/内置 SVG Render/卸载清理；不覆盖用户 web profile、Windows、`/schematic status` 聊天命令、真实模型/Token/角色或 Reader 真图。第 84 轮另行把 T01/T18 升为限定 `PASS`（固定 RLC、隔离直接执行、非 Host runner）；其他场景后续范围见上表。
 - 总体DoD仍未达到。此表随验证产物与命令结果更新，不能在单阶段结束时批量置PASS。
