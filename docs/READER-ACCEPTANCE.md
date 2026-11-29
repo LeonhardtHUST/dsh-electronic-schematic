@@ -17,7 +17,7 @@
 
 ## 本地复核回放与安装后取证
 
-`vp exec node --test tests/client/crossing-review.test.js tests/client/workbench-crossing.test.js` 使用 Workbench 事件处理器、测试用 React 绑定及实际 Host 操作层，不启动浏览器、DSH 或模型。归档照片的 X1/X2 应出现在待定列表，**均不可按现有裁片确认**；网表因两个未决点拒绝，Default SVG 则因开关器件不受支持而拒绝。归档 RLC 无观测交点，可重绘带未决警告的 Default SVG，不能确认虚构交点。另用合成示例测试明确选择、工作台草稿重置、审计修订与重绘；合成确认不能替代照片人工确认。
+`vp exec node --test tests/client/crossing-review.test.js tests/client/workbench-crossing.test.js` 使用 Workbench 事件处理器、测试用 React 绑定及实际 Host 操作层，不启动浏览器、DSH 或模型。归档照片的 X1/X2 应出现在待定列表，**均不可按现有裁片确认**；网表因两个未决点拒绝，Default SVG 可显示两个明确标为打开的 SPST 候选及四个原有端子网标，仍在单独区域标出两个交点待定。预览重排不是照片几何重建，不会把潜在机械联动解释成电气连接。归档 RLC 无观测交点，可重绘带未决警告的 Default SVG，不能确认虚构交点。另用合成示例测试明确选择、工作台草稿重置、审计修订与重绘；合成确认不能替代照片人工确认。
 
 在同一已安装工作台衔接正例时，可使用[自有 RLC 打印母本](evidence/reader-review-fixture/README.md)，再采集能读出元件、但看不清一处弧桥的实拍照片。母本已核对浏览器几何，实拍和独立盲标尚未采集；如果 Reader 可访问母本或参考答案，只能作为非盲试跑。该交点应在两条可独立辨认的网络之间；先由人员基于母本盲标、锁定两份图的摘要和局部区域，仅向获准的 Reader 路由送照片。若照片不能读出必要拓扑或 Reader 未保留候选，就记录失败并换样本；不改写原始 Reader IR 以制造成功。只有比对到明晰母本后，才在工作台对该交点提交 `disconnected` 并验证原图观测、IR 状态与导出门禁仍保留。该规程未新增采样或模型派发；源码及回放测试不代表当前运行中的 DSH 已加载该版本。
 

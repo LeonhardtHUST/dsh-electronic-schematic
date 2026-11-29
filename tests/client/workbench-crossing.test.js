@@ -108,7 +108,7 @@ function panel() {
   return { calls, click, fill, get, editor: () => get('aria-label', 'editor').props.value };
 }
 
-test('workbench presents archived photo observations but does not resolve them or export SPICE', async () => {
+test('workbench previews archived photo switches without resolving crossings or exporting SPICE', async () => {
   const ui = panel();
   const photo = fixture('reader-photo');
   ui.fill('editor', JSON.stringify(photo));
@@ -130,18 +130,40 @@ test('workbench presents archived photo observations but does not resolve them o
   assert.match(evidence, /1600x1200 source/);
   ui.fill('crossingNote', 'This review found no independent evidence.');
   assert.equal(ui.get('data-action', 'confirm_crossing').props.disabled, true);
+  const rendered = await ui.click('render');
+  assert.equal(rendered.ok, true, rendered.error?.message);
+  const preview = ui.get('className', 'ses-preview');
+  assert.equal(
+    preview?.props.src,
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rendered.data.svg)}`,
+  );
+  assert.match(rendered.data.svg, /UNRESOLVED CONNECTIVITY/);
+  assert.deepEqual(rendered.data.report.unresolved_crossings, ['X1', 'X2']);
+  assert.deepEqual(
+    rendered.data.report.components.map(({ id, switch_state, symbol_origin }) => [
+      id,
+      switch_state,
+      symbol_origin.audit,
+    ]),
+    [
+      ['SW1', 'open', 'not-registered'],
+      ['SW2', 'open', 'not-registered'],
+    ],
+  );
+  assert.equal(rendered.data.report.topology_fingerprint, validation.data.topology_fingerprint);
+  const result = JSON.parse(ui.get('className', 'ses-result').children[0]);
+  assert.ok(result.warnings.some((warning) => /UNRESOLVED connectivity/.test(warning)));
+  assert.ok(result.warnings.some((warning) => /candidate symbols/i.test(warning)));
+  assert.equal(ui.get('data-action', 'confirm_crossing').props.disabled, true);
   const netlist = await ui.click('netlist');
   assert.equal(netlist.ok, false);
   assert.match(netlist.error.message, /unresolved crossings: X1, X2/);
-  const rendered = await ui.click('render');
-  assert.equal(rendered.ok, false);
-  assert.match(rendered.error.message, /switch_control\.spst/);
   const { revision_state, ...retained } = JSON.parse(ui.editor());
   assert.equal(revision_state.revision, 0);
   assert.deepEqual(retained, photo);
   assert.deepEqual(
     ui.calls.map(({ request }) => request.action),
-    ['validate', 'netlist', 'render'],
+    ['validate', 'render', 'netlist'],
   );
 });
 

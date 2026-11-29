@@ -43,10 +43,18 @@ function line(x1, y1, x2, y2, extra = '') {
 function label(x, y, value, extra = '') {
   return `<text x="${x}" y="${y}" ${extra}>${xml(value)}</text>`;
 }
-function symbolSvg(kind, system, y) {
+function symbolSvg(kind, system, y, switchState) {
   const x1 = 290,
     x2 = 410;
   const leads = line(200, y, x1, y) + line(x2, y, 500, y);
+  if (kind === 'switch') {
+    const bladeY = switchState === 'open' ? y - 25 : y;
+    return (
+      leads +
+      line(294, y, 406, bladeY) +
+      `<circle cx="290" cy="${y}" r="4" fill="white"/><circle cx="410" cy="${y}" r="4" fill="white"/>`
+    );
+  }
   if (kind === 'R') {
     const body =
       system === 'IEEE'
@@ -235,8 +243,9 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitt
     const leftNet = row.terminals[leftPin],
       rightNet = row.terminals[rightPin];
     const pinAttributes = row.svgPins ? ' data-pin-1="+" data-pin-2="-"' : '';
-    content += `<g data-component="${xml(row.component.id)}" data-net-1="${xml(leftNet)}" data-net-2="${xml(rightNet)}"${pinAttributes} fill="none" stroke="${COLORS.line}" stroke-width="2">`;
-    content += symbolSvg(row.kind, row.origin.system, y);
+    const switchAttribute = row.kind === 'switch' ? ` data-switch-state="${row.switch_state}"` : '';
+    content += `<g data-component="${xml(row.component.id)}" data-net-1="${xml(leftNet)}" data-net-2="${xml(rightNet)}"${pinAttributes}${switchAttribute} fill="none" stroke="${COLORS.line}" stroke-width="2">`;
+    content += symbolSvg(row.kind, row.origin.system, y, row.switch_state);
     content += `<circle cx="200" cy="${y}" r="4" fill="white"/><circle cx="500" cy="${y}" r="4" fill="white"/>`;
     content += label(
       190,
@@ -254,7 +263,9 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitt
     content += label(
       350,
       y + 53,
-      row.value,
+      row.kind === 'switch'
+        ? `Stated position: ${row.switch_state}${row.value ? ` — ${row.value}` : ''}`
+        : row.value,
       'text-anchor="middle" fill="#526174" stroke="none" font-size="12"',
     );
     content += '</g>';
@@ -508,7 +519,24 @@ export function renderSchematic(ir, options = {}) {
       );
     }
     const opamp = component.type === 'analog.opamp';
-    if (!opamp && !SUPPORTED.has(component.type))
+    const switchPreview = backend === 'svg' && component.type === 'switch_control.spst';
+    if (
+      switchPreview &&
+      (!['open', 'closed'].includes(component.state) ||
+        (component.device_class !== undefined && component.device_class !== 'switch') ||
+        component.pins_unobserved?.length ||
+        component.required_supply_pins?.length ||
+        component.power_terminals !== undefined ||
+        component.power_unit_connections !== undefined ||
+        component.package_id !== undefined ||
+        component.spice_value !== undefined ||
+        component.model !== undefined)
+    ) {
+      throw unsupported(
+        `${component.id}: switch preview requires an explicit open/closed state and two observed terminals without package power or a device model`,
+      );
+    }
+    if (!opamp && !switchPreview && !SUPPORTED.has(component.type))
       throw unsupported(
         `unsupported render component/model: ${component.id} type=${component.type}`,
       );
@@ -553,10 +581,10 @@ export function renderSchematic(ir, options = {}) {
     for (const net of Object.values(component.terminals)) text(net);
     if (opamp) for (const net of Object.values(component.power_terminals)) text(net);
     const origin =
-      opamp || component.type === 'energy.dc_current_source'
+      opamp || switchPreview || component.type === 'energy.dc_current_source'
         ? {
             element: component.type,
-            system: opamp ? null : 'GB/T',
+            system: opamp || switchPreview ? null : 'GB/T',
             standard: null,
             style: 'generic-unregistered',
             audit: 'not-registered',
@@ -576,7 +604,7 @@ export function renderSchematic(ir, options = {}) {
     const power_presentation = resolvePower({
       ...powerPresentation,
       device_class:
-        (previewClassAlias ? undefined : component.device_class) ??
+        (previewClassAlias || switchPreview ? undefined : component.device_class) ??
         (opamp
           ? 'independently_powered_ic'
           : component.type.startsWith('passive.')
@@ -597,7 +625,8 @@ export function renderSchematic(ir, options = {}) {
       terminals: { ...component.terminals },
       ...(svgPins ? { svgPins } : {}),
       ...(opamp ? { power_terminals: { ...component.power_terminals } } : {}),
-      kind: opamp ? 'opamp' : SUPPORTED.get(component.type),
+      kind: opamp ? 'opamp' : switchPreview ? 'switch' : SUPPORTED.get(component.type),
+      ...(switchPreview ? { switch_state: component.state } : {}),
       origin,
       power_presentation,
       value: text(component.value ?? component.spice_value ?? ''),
@@ -625,6 +654,10 @@ export function renderSchematic(ir, options = {}) {
     if (row.kind === 'opamp')
       warnings.push(
         `${row.component.id}: generic op amp preview; no standards mapping or compliance claim.`,
+      );
+    if (row.kind === 'switch')
+      warnings.push(
+        `${row.component.id}: generic SPST candidate depicts only the stated ${row.switch_state} position. No switching behavior, mechanical linkage, or standards mapping is verified; terminal-net assignments are unchanged.`,
       );
     if (row.component.type === 'energy.dc_current_source')
       warnings.push(
@@ -660,6 +693,7 @@ export function renderSchematic(ir, options = {}) {
       type: row.component.type,
       terminals: row.terminals,
       ...(row.kind === 'logic-gate' ? { logic_shape: row.logic_shape } : {}),
+      ...(row.kind === 'switch' ? { switch_state: row.switch_state } : {}),
       ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
       ...(row.kind === 'ads8681w'
         ? {

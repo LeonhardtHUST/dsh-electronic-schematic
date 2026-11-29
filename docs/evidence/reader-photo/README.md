@@ -18,7 +18,11 @@
 - 10 条 uncertainties，包含 X1/X2 与裁片边界；`exportSpice` 以 `unresolved crossings: X1, X2` 拒绝，没有断言式网表。
 - 校验：[verify.json](verify.json)；复跑：`vp exec node docs/evidence/reader-photo/verify.mjs`。
 
+## 归档 IR 的本地 Default 重绘
+
+`vp exec node docs/evidence/reader-photo/verify.mjs --preview` 复验原始回执和输入摘要，输出[本地预览](preview.svg)，SHA-256 `78d217c977143736fafea417a9a66969c96febe26c5e882548c6284d10e7f19d`。在 Chromium 打开落盘 SVG，DOM 中两把开关的刀片均离开右触点，两侧网标可见且位置一致；X1/X2 仍显示 `ambiguous`，画面有未决连接警告。四个现有端子网标未变。渲染不合并网络，不画未经确认的机械联动，源图片中的线迹几何不复原。严格式、机械源码和 SPICE 保持拒绝；未执行实际后端。
+
 ## 边界
 
 - 单张 500×350 裁片，不是完整照片/整页；模型初版曾把 ambiguous 与 connected 写成矛盾而被 Host 拒绝（[失败证据](../reader-photo-failure/README.md)），这次在一致性约束下成功。
-- 未做人工确认或安装后重绘；Reader 继承父会话工具。T07 仅按该真实照片裁片升为限定 `PASS`，不外推到其他低清照片或完整电路。
+- 未做人工确认或安装后重绘；本地重绘不代表重新调用 Reader。历史 Reader 继承父会话工具。T07 仅按该真实照片裁片升为限定 `PASS`，不外推到其他低清照片或完整电路。

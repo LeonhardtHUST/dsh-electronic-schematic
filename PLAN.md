@@ -48,6 +48,11 @@
 - 核对 GB/T 4728.4—2018 现行状态以及用户提供 PDF 中的 `S00555` 条目；[审计记录](docs/SYMBOL-AUDIT.md#s00555通用电阻内置-svg待核验)绑定具体内置 SVG 候选与固定夹具，新增矩形体、引线轴与端子回读测试。
 - 仅核对基本构型，不等同于规范比例、授权或后端级验证。严格预设继续拒绝，T03/T13 与总体验收状态不变。原版文件均未入仓。
 
+## 低清照片开关候选重绘 type:progress
+
+- 增加仅内置 SVG 的通用 SPST 候选：必须有明确开/闭位置及两个已观察端子，不接收封装、供电或仿真模型；不改变端子网表，不声称标准符合性，不推断联动。以[真实照片存档 IR](docs/evidence/reader-photo/README.md#归档-ir-的本地-default-重绘)本地回放，两个开关与四个端子网标可预览，X1/X2 仍待定。
+- 产物在 Chromium 核对线段和文字，不算安装工作台测试或重新调用模型。真实同纸本人工复核、两种机械源与严格符号仍各按其验收范围处理。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

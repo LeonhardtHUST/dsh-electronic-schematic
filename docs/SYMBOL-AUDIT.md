@@ -30,4 +30,6 @@
 
 `vp exec node --test tests/render/rlc-golden.test.js` 锁定现有候选的几何、端子映射、`pending-per-symbol` 与两个严格式拒绝。此测试刻画当前实现，不将当前几何当作规范几何。后续须以获准条目资产核对几何、端子锚点、变体和每个后端；图形再分发条件须另确认。
 
+[照片回放的 SPST 候选](evidence/reader-photo/README.md#归档-ir-的本地-default-重绘)使用独立实现的通用刀片和触点，未映射标准号（`not-registered`）。当前仅有开/闭位置几何与端子回归，未与开关分册逐图元核对，不能作为标准实现资产。
+
 **当前仍为 0 个 `verified` 运行时图元。** 本地条目核对与候选回归不改变 `gbt-strict` / `iec-standard` 的 `SYMBOL_UNVERIFIED` 门禁，也不扩大 T03 或 T13 的限定范围。
