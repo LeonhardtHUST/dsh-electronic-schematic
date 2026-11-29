@@ -88,6 +88,11 @@
 - [发行版服务探针](docs/HOST-ACCEPTANCE.md#rc5-有界自动激活)验证 `auto` 从本轮直接用户文本首步展示重工具和提示，后续仅在本轮有效；手动启用保持旧行为。预路由不发送模型、读取附件或扫描历史。
 - rc.5 工具/提示先冻结，随后 `pre-step` 核对输入。候选被下游移除，拒绝陈旧声明的执行并阻止下一步注入，但不能撤回此次冻结内容。实际 AgentLoop 已用本地假适配器完成直接请求、原生工具 Default RC SVG 与释放测试，并确认下游拒绝不发适配器请求。真模型/Token 与新版安装的照片闭环仍要分别取证。
 
+## T17 发行版 Loader 重载证据 type:progress
+
+- [T17 探针](docs/HOST-ACCEPTANCE.md#t17发行版-loader-重载期间的-reader-作业)使用锁定 rc.5 命令服务与实际内存 Loader，配置 B 生效后新单图作业先完成、双图拒绝；已派发 A 后完成且保留原 effort 和来源、不同配置摘要。停用后新 Reader 不派发。
+- 未使用 ConfigEditor 或生产 profile，目录/附件存储/子作业均为替身。保留安装后保存、原生 Spawn 生命周期及真实模型证据。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

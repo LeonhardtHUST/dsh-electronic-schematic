@@ -107,6 +107,20 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 这只证明当前请求的重工具声明与提示段，不表示已删除前轮历史消息或工具结果。不测真实模型能否理解指令、provider wire、计费 Token、已安装工作台、真图或外部后端执行。
 
+## T17：发行版 Loader 重载期间的 Reader 作业
+
+```sh
+vp exec node scripts/probe-dsh-job-remount.mjs
+```
+
+将 `DSH_INSTALL_DIR` 指向锁定版绝对路径。探针在全新 Cordis Context 加载 DSH `0.2.2-rc.5` 的命令和附件基类、Cordis Loader `1.1.0`，用不落盘的 `cordis:` 入口和真实插件配置 schema 挂载项目 Host。目录、附件存储、Session 事件收集和 Spawn 为替身。未挂载 Include、ConfigEditor、真实用户 profile 或模型。
+
+- A 用两张合成图派发，来源 `main_session`，effort `high`，搁置假子作业的完成回执。
+- 用实际 Loader 把同一入口改为 B；插件重新 `apply`。新 `settings` 命令读到限制 1 张及显式 `low`；在 B 下两图被插件拒绝且不派发；单图作业使用 `dsh_catalog`/`low` 并先完成。父模型和 effort 始终不变。
+- A 延后完成，仍为 `main_session`/`high`，两个作业的 `configHash` 不同。再重载到停用配置，新 Reader 在派发前返回 `SCHEMATIC_DISABLED`。六对命令生命周期 ID 完整，两个子作业都是替身。
+
+此证据覆盖真实 Loader 重载与命令入口，不等同于 ConfigEditor 落盘、实际中止/保留原生子代理、真实模型请求或已连接页面的 T17。这里的“派发前拒绝”不撤销命令入口可能已经接收的附件。
+
 ## 工作台与新增行为
 
 1. 在已连接、获授权的 DSH 页面确认「原理图工作台」侧栏与主面板都可访问。在面板选定本次专用会话后，从源码提交 `d093774` 取得[合成混合逻辑门 IR](../tests/fixtures/mixed-gates.ir.json)（安装包不含此夹具），记录所用文件的 SHA-256。导入后先校验，再选 Default 和 SVG 做预览。记录输出报告的 AND/OR `logic_shape: distinctive-shape`、A/B/Y 端子映射、`source_execution: not-executed` 及候选警告；检查面板无加载错误、标签可读，必要时人工下载预览 SVG 并保留原文件。该新增行为用于区分旧 Host；不能仅凭它确认 Client 字节或标准符合性。
