@@ -6,6 +6,7 @@
  * host theme tokens and stay inside the page (no document.body writes).
  */
 import { listCrossingReview } from './crossing-review.js';
+import { LOGIC_STYLES } from '../core/logic-styles.js';
 import {
   ACTIVATION_VALUES,
   BACKEND_VALUES,
@@ -227,6 +228,7 @@ export function createWorkbench({ React, commands }) {
       backend: '',
       powerContext: '',
       overrides: {},
+      logicStyles: {},
       readerPrompt: '',
       readerGoal: '',
       modelKey: '',
@@ -437,6 +439,7 @@ export function createWorkbench({ React, commands }) {
         preset: settings.preset,
         backend: settings.backend,
         powerPresentation: powerPresentation(),
+        logicStyles: settings.logicStyles,
       });
     const handlers = {
       validate: () => runWithIr('validate', { includePreset: true, includePower: true }),
@@ -922,6 +925,26 @@ export function createWorkbench({ React, commands }) {
             (value) => (value === '' ? t('presetDefault') : value),
             true,
           ),
+          ...[
+            ['category', 'logicStyleCategory'],
+            ['and', 'logicStyleAnd'],
+            ['or', 'logicStyleOr'],
+          ].map(([key, label]) =>
+            selectField(
+              t(label),
+              `ses-logic-style-${key}`,
+              Object.keys(LOGIC_STYLES),
+              settings.logicStyles[key] ?? '',
+              (value) => update({ logicStyles: { ...settings.logicStyles, [key]: value } }),
+              (value) =>
+                t(
+                  { ieee: 'logicStyleIeee', iec: 'logicStyleIec', gbt: 'logicStyleGbt' }[value] ??
+                    'logicStyleInherit',
+                ),
+              true,
+            ),
+          ),
+          h('p', { className: 'ses-hint' }, t('logicStyleNote')),
           field(
             t('backend'),
             'ses-backend',

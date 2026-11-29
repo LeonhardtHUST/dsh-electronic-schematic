@@ -6,7 +6,13 @@
  * live DSH services are the only source of model facts.
  */
 import { createHash } from 'node:crypto';
-import { readSpec, validateRoutingConfig } from '../core/data.js';
+import { readSpec, requireRecord, validateRoutingConfig } from '../core/data.js';
+import {
+  LOGIC_CATEGORY,
+  LOGIC_GATE_TYPES,
+  LOGIC_STYLES,
+  canonicalLogicType,
+} from '../core/logic-styles.js';
 import { analyzeIR } from '../core/topology.js';
 import {
   validateIRLifecycle,
@@ -160,13 +166,64 @@ function normalizePowerPresentation(value, defaultContext) {
   };
 }
 
-const RENDER_OPTIONS = ['preset', 'backend', 'powerPresentation'];
+const RENDER_OPTIONS = [
+  'preset',
+  'backend',
+  'powerPresentation',
+  'category_overrides',
+  'component_overrides',
+];
+
+function logicOverrides(ir, options) {
+  const fields = ['system', 'standard', 'style'];
+  const reject = () => {
+    throw new ProtocolError(
+      'INVALID_REQUEST',
+      'render overrides require a supported AND/OR scope and complete candidate style',
+    );
+  };
+  function record(value) {
+    try {
+      return requireRecord(value, 'logic overrides');
+    } catch {
+      return reject();
+    }
+  }
+  const components = Array.isArray(ir.components) ? ir.components : [];
+  const used = new Set(components.map((component) => canonicalLogicType(component?.type)));
+  const result = {};
+  for (const [key, allowed] of [
+    ['category_overrides', LOGIC_GATE_TYPES.some((type) => used.has(type)) ? [LOGIC_CATEGORY] : []],
+    ['component_overrides', LOGIC_GATE_TYPES.filter((type) => used.has(type))],
+  ]) {
+    if (options[key] === undefined) continue;
+    result[key] = Object.fromEntries(
+      Object.entries(record(options[key])).map(([scope, input]) => {
+        if (!allowed.includes(scope)) return reject();
+        const value = record(input);
+        const choice = Object.values(LOGIC_STYLES).find(
+          (candidate) =>
+            Object.keys(value).length === fields.length &&
+            fields.every((field) => candidate[field] === value[field]),
+        );
+        if (!choice) return reject();
+        return [scope, choice];
+      }),
+    );
+  }
+  return result;
+}
 
 function renderOptions(ir, options, config) {
+  const overrides =
+    options.category_overrides === undefined && options.component_overrides === undefined
+      ? {}
+      : logicOverrides(ir, options);
   return {
     preset: options.preset ?? ir.render_request?.preset ?? config.preset ?? 'default',
     backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
     powerPresentation: normalizePowerPresentation(options.powerPresentation, config.diagramContext),
+    ...overrides,
   };
 }
 

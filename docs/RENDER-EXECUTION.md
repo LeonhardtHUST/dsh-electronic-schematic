@@ -93,6 +93,8 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 复验 `vp exec node --test tests/render/mixed-gates.test.js`。源级测试检查不同门形、六个端子组、引脚锚点、标签转义和拒绝分支；严格预设仍返回 `SYMBOL_UNVERIFIED`，真实 provisional 存档仍拒绝机械源。这不是编译、实际 SVG 回读、标准核验或 Host runner 证据。待另行获准后执行固定夹具，分别从实际 SVG 回读锚点、功能标识、端子分组及参考地，不把同时返回的内置 SVG 当作机械产物。
 
+工作台高级选项的逻辑门候选为本次出图参数。「分类」仅影响本实现支持的 AND/OR；AND/OR 类型覆盖优先，不是按位号或变体。选择「继承」撤销，报告逐器件显示实际 `symbol_origin` 和 `logic_shape`。同一 Host `render`/`render_execute` 接受 `options.category_overrides.logic_basic` 和 `options.component_overrides['logic_basic.and'|'logic_basic.or']`；值须是固定的 `{system, standard, style}` 候选三元组，例如 `{"system":"IEC","standard":"IEC 60617:2026 DB","style":"rectangular"}`。无对应器件、未知范围或组合直接拒绝；不改变 IR、Reader 或宿主设置。后端执行仍校验源码哈希并单独授权。
+
 ### DSH rc.5 执行接入的未验证边界
 
 源码审计发现：宿主 `subprocess` 管理进程而非完整隔离；`sandbox.confine` 的文件约束不能代替禁网、读隔离、硬资源上限。`approval.request` 需要已打开的 Agent turn；空闲工作台的 `commands.execute` 本身不创建 turn，因此默认不能把执行授权接在该路径上。问答 UI 可作为后续测试候选，但它本身不是审批策略或审计，不能用于绕过 `never`。先在获准的专用 Host 用无执行副作用的 fake runner 验证拒绝、授权摘要绑定、取消和防重放，再考虑实体 runner。

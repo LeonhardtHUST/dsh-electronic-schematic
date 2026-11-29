@@ -6,6 +6,7 @@ import {
   topologyFingerprint,
 } from '../core/index.js';
 import { requireRecord, has } from '../core/data.js';
+import { canonicalLogicType, LOGIC_GATE_TYPES } from '../core/logic-styles.js';
 import { text, xml, tex, py } from './escape.js';
 import { assertRenderVerification } from './verification.js';
 import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
@@ -521,13 +522,8 @@ export function renderSchematic(ir, options = {}) {
         },
       };
     }
-    const logicAlias =
-      component.type === 'logic.and'
-        ? 'logic_basic.and'
-        : component.type === 'logic.or'
-          ? 'logic_basic.or'
-          : component.type;
-    if (['logic_basic.and', 'logic_basic.or'].includes(logicAlias)) {
+    const logicAlias = canonicalLogicType(component.type);
+    if (LOGIC_GATE_TYPES.includes(logicAlias)) {
       if (
         backend !== 'svg' &&
         !['verified', 'author-confirmed', 'born-digital'].includes(ir.read_status)

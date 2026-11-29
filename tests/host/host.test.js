@@ -1,5 +1,7 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { apply } from '../../src/host/plugin.js';
 import { createOperations } from '../../src/host/operations.js';
 import { clearCatalogCache } from '../../src/host/catalog.js';
@@ -8,6 +10,25 @@ import { stringifyEnvelope } from '../../src/host/protocol.js';
 
 const RC = JSON.parse(readSpec('examples/rc-verified.ir.json'));
 const AMBIGUOUS = JSON.parse(readSpec('examples/ambiguous-crossing.ir.json'));
+const MIXED_GATES = JSON.parse(
+  readFileSync(new URL('../fixtures/mixed-gates.ir.json', import.meta.url), 'utf8'),
+);
+const CATEGORY_LOGIC_OVERRIDE = {
+  preset: 'custom',
+  category_overrides: {
+    logic_basic: { system: 'IEC', standard: 'IEC 60617:2026 DB', style: 'rectangular' },
+  },
+};
+const MIXED_LOGIC_OVERRIDES = {
+  ...CATEGORY_LOGIC_OVERRIDE,
+  component_overrides: {
+    'logic_basic.or': {
+      system: 'IEEE',
+      standard: 'IEEE/ANSI 91/91a-1991',
+      style: 'distinctive-shape',
+    },
+  },
+};
 const IMAGE = {
   type: 'image',
   attachment: {
@@ -885,6 +906,163 @@ test(
     assert.equal(executed.data.report.source_execution, 'executed');
   },
 );
+
+test('render applies Custom category and canonical symbol type overrides without changing topology', async () => {
+  const { operations } = makeRenderOperations();
+  const ir = clone(MIXED_GATES);
+  const preview = (options) =>
+    operations.operate({ action: 'render', ir, options: { ...options, backend: 'svg' } });
+  const baseline = await preview({ preset: 'custom' });
+  assert.equal(baseline.ok, true, baseline.error?.message);
+  assert.match(baseline.data.report.topology_fingerprint, /^[a-f0-9]{64}$/);
+
+  for (const [options, orSystem, orShape] of [
+    [CATEGORY_LOGIC_OVERRIDE, 'IEC', 'rectangular'],
+    [MIXED_LOGIC_OVERRIDES, 'IEEE', 'distinctive-shape'],
+  ]) {
+    const result = await preview(options);
+    assert.equal(result.ok, true, result.error?.message);
+    const { format, report, svg } = result.data;
+    assert.equal(format, 'svg');
+    assert.equal(report.preset, 'custom');
+    assert.equal(report.claim_strict_compliance, false);
+    assert.equal(report.requires_standards_audit, true);
+    assert.equal(report.topology_fingerprint, baseline.data.report.topology_fingerprint);
+    assert.deepEqual(
+      report.components.map(({ id, terminals }) => ({ id, terminals })),
+      ir.components.map(({ id, terminals }) => ({ id, terminals })),
+    );
+    for (const [id, system, shape] of [
+      ['U1', 'IEC', 'rectangular'],
+      ['U2', orSystem, orShape],
+    ]) {
+      const row = report.components.find((entry) => entry.id === id);
+      assert.equal(row.symbol_origin.system, system);
+      assert.equal(row.logic_shape, shape);
+      assert.match(svg, new RegExp(`data-component="${id}"[^>]*data-logic-shape="${shape}"`));
+    }
+  }
+  assert.deepEqual(ir, MIXED_GATES);
+});
+
+test('render_execute authorizes the same Custom mixed-gate source bytes as render', async () => {
+  const authorizerCalls = [];
+  const runnerCalls = [];
+  const { operations } = makeRenderOperations({
+    authorizeRender: async (payload) => (authorizerCalls.push(payload), true),
+    renderRunner: runnerStub(runnerCalls),
+  });
+  const agent = makeAgent();
+  const request = {
+    ir: clone(MIXED_GATES),
+    options: { ...MIXED_LOGIC_OVERRIDES, backend: 'circuitikz' },
+  };
+  const preview = await operations.operate({ ...request, action: 'render' }, { agent });
+  assert.equal(preview.ok, true, preview.error?.message);
+  assert.equal(preview.data.format, 'tex');
+  assert.match(preview.data.source, /shape=european and port/);
+  assert.match(preview.data.source, /shape=ieeestd or port/);
+  assert.equal(preview.data.report.source_execution, 'not-executed');
+  assert.deepEqual(authorizerCalls, []);
+  assert.deepEqual(runnerCalls, []);
+
+  const timeoutMs = 2000;
+  const executed = await operations.operate(
+    { ...request, action: 'render_execute', options: { ...request.options, timeoutMs } },
+    { agent },
+  );
+  assert.equal(executed.ok, true, executed.error?.message);
+  const source_sha256 = createHash('sha256').update(preview.data.source, 'utf8').digest('hex');
+  assert.deepEqual(authorizerCalls, [
+    {
+      agent,
+      signal: undefined,
+      backend: 'circuitikz',
+      preset: 'custom',
+      timeoutMs,
+      source_sha256,
+      topology_fingerprint: preview.data.report.topology_fingerprint,
+    },
+  ]);
+  assert.equal(runnerCalls.length, 1);
+  assert.equal(runnerCalls[0].source, preview.data.source);
+  assert.equal(executed.data.source, preview.data.source);
+  assert.equal(executed.data.source_sha256, source_sha256);
+  assert.equal(executed.data.report.source_execution, 'executed');
+  assert.equal(executed.data.report.claim_strict_compliance, false);
+  assert.equal(executed.data.report.topology_fingerprint, preview.data.report.topology_fingerprint);
+});
+
+test('render and render_execute fail closed with unsupported or invalid explicit overrides', async () => {
+  const authorizerCalls = [];
+  const runnerCalls = [];
+  const { operations } = makeRenderOperations({
+    authorizeRender: async (payload) => (authorizerCalls.push(payload), true),
+    renderRunner: runnerStub(runnerCalls),
+  });
+  const agent = makeAgent();
+  const rejectedPayload = 'invalid-override-value-must-not-echo';
+  const rejectedKey = 'invalid-override-key-must-not-echo';
+  const cases = [
+    [MIXED_GATES, { ...MIXED_LOGIC_OVERRIDES, backend: 'schemdraw' }, 'RENDER_UNSUPPORTED'],
+    ...['gbt-strict', 'iec-standard'].map((preset) => [
+      MIXED_GATES,
+      { ...MIXED_LOGIC_OVERRIDES, backend: 'circuitikz', preset },
+      'SYMBOL_UNVERIFIED',
+    ]),
+    [
+      MIXED_GATES,
+      {
+        ...MIXED_LOGIC_OVERRIDES,
+        backend: 'circuitikz',
+        // U2 is a real refdes, but only canonical types can be override keys.
+        component_overrides: { U2: MIXED_LOGIC_OVERRIDES.component_overrides['logic_basic.or'] },
+      },
+      'INVALID_REQUEST',
+    ],
+    [RC, { ...MIXED_LOGIC_OVERRIDES, backend: 'circuitikz' }, 'INVALID_REQUEST'],
+    [
+      MIXED_GATES,
+      {
+        ...MIXED_LOGIC_OVERRIDES,
+        backend: 'circuitikz',
+        category_overrides: {
+          [rejectedKey]: CATEGORY_LOGIC_OVERRIDE.category_overrides.logic_basic,
+        },
+      },
+      'INVALID_REQUEST',
+    ],
+    [
+      MIXED_GATES,
+      {
+        ...MIXED_LOGIC_OVERRIDES,
+        backend: 'circuitikz',
+        category_overrides: {
+          logic_basic: {
+            ...CATEGORY_LOGIC_OVERRIDE.category_overrides.logic_basic,
+            style: rejectedPayload,
+          },
+        },
+      },
+      'INVALID_REQUEST',
+    ],
+  ];
+  for (const [ir, options, code] of cases) {
+    for (const action of ['render', 'render_execute']) {
+      const result = await operations.operate({ action, ir: clone(ir), options }, { agent });
+      assert.equal(result.ok, false, `${action}: ${code}`);
+      assert.equal(result.error.code, code, `${action}: ${result.error.message}`);
+      if (code === 'RENDER_UNSUPPORTED') assert.match(result.error.message, /rectangular/i);
+      assert.equal(result.data, undefined);
+      const serialized = JSON.stringify(result);
+      assert.doesNotMatch(serialized, /"(?:category_overrides|component_overrides)":/);
+      assert.ok(!serialized.includes(rejectedKey));
+      assert.ok(!serialized.includes(rejectedPayload));
+    }
+  }
+  assert.deepEqual(authorizerCalls, []);
+  assert.deepEqual(runnerCalls, []);
+});
 
 test(
   'render_execute does not run the renderer when authorization is cancelled',

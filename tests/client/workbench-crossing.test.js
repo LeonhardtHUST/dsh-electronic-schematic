@@ -88,12 +88,14 @@ function panel() {
   function get(key, value) {
     return [...nodes(tree)].find(({ props }) => props[key] === value);
   }
-  function fill(label, value) {
-    const input = get('aria-label', label);
+  function change(key, label, value) {
+    const input = get(key, label);
     assert.ok(input, label);
     input.props.onChange({ target: { value } });
     render();
   }
+  const fill = (label, value) => change('aria-label', label, value);
+  const select = (id, value) => change('id', id, value);
   async function click(action) {
     const button = get('data-action', action);
     assert.ok(button && !button.props.disabled, action);
@@ -105,8 +107,47 @@ function panel() {
     return result;
   }
   render();
-  return { calls, click, fill, get, editor: () => get('aria-label', 'editor').props.value };
+  return { calls, click, fill, get, select, editor: () => get('aria-label', 'editor').props.value };
 }
+
+test('workbench sends render-only candidate overrides and restoring Inherit removes them', async () => {
+  const ui = panel();
+  const original = readFileSync(
+    new URL('../fixtures/mixed-gates.ir.json', import.meta.url),
+    'utf8',
+  );
+  ui.fill('editor', original);
+  ui.select('ses-logic-style-category', 'iec');
+  ui.select('ses-logic-style-or', 'ieee');
+  const mixed = await ui.click('render');
+  assert.equal(mixed.ok, true);
+  assert.deepEqual(
+    mixed.data.report.components.slice(0, 2).map(({ logic_shape }) => logic_shape),
+    ['rectangular', 'distinctive-shape'],
+  );
+  assert.equal(mixed.data.report.claim_strict_compliance, false);
+  assert.equal(ui.calls.at(-1).request.options.category_overrides.logic_basic.system, 'IEC');
+  assert.equal(
+    ui.calls.at(-1).request.options.component_overrides['logic_basic.or'].system,
+    'IEEE',
+  );
+  assert.equal(ui.editor(), original, 'render does not replace editable input');
+  const validated = await ui.click('validate');
+  assert.equal(validated.ok, true);
+  assert.equal(ui.calls.at(-1).request.options?.category_overrides, undefined);
+  assert.equal(ui.calls.at(-1).request.options?.component_overrides, undefined);
+  const { revision_state, ...validatedIr } = JSON.parse(ui.editor());
+  assert.deepEqual(validatedIr, JSON.parse(original));
+  assert.deepEqual(revision_state.history, []);
+  ui.select('ses-logic-style-or', '');
+  ui.select('ses-logic-style-category', '');
+  const inherited = await ui.click('render');
+  assert.equal(inherited.ok, true);
+  assert.equal(inherited.data.report.components[0].logic_shape, 'distinctive-shape');
+  assert.equal(inherited.data.report.topology_fingerprint, mixed.data.report.topology_fingerprint);
+  assert.equal(ui.calls.at(-1).request.options?.component_overrides, undefined);
+  assert.equal(ui.calls.at(-1).request.options?.category_overrides, undefined);
+});
 
 test('workbench previews archived photo switches without resolving crossings or exporting SPICE', async () => {
   const ui = panel();

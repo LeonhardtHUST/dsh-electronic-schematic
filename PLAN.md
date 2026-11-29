@@ -58,6 +58,11 @@
 - [候选 AND/OR 源码](docs/RENDER-EXECUTION.md#二输入-andor-源码候选)使用明确的三端子与已确认/原生数字 IR；CircuiTikZ 生成特征形与矩形门，Schemdraw 生成特征形并拒绝矩形，不静默换符。
 - 本轮只验证生成文本、引脚映射和拒绝路径，未执行生成代码。固定 P0/P1 的双后端实际编译及回读仍按既有证据范围，严格式、临时照片导出和 SPICE 门禁不变。
 
+## 工作台有限逻辑门风格覆盖 type:progress
+
+- [出图覆盖](docs/RENDER-EXECUTION.md#二输入-andor-源码候选)通过同一 Host `render` / `render_execute` 传递；分类与 AND/OR 类型覆盖有固定候选并可撤销，结果列出实际体系与门形。按类型覆盖优先，不是按位号或符号变体。
+- 工作台回放、实际 Host 操作与假 runner 测试覆盖拓扑不变、拒绝未映射门形、严格门禁与授权摘要和实际源码一致；不计为安装 UI 或真实外部后端证据。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

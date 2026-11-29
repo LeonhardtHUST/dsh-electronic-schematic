@@ -5,6 +5,8 @@
  * and reused by the React view. No DOM, no Harness imports.
  */
 
+import { LOGIC_CATEGORY, LOGIC_STYLES } from '../core/logic-styles.js';
+
 /** Client bundle id, matching the package name and the loader factory id. */
 export const CLIENT_ID = 'dsh-electronic-schematic';
 
@@ -566,6 +568,7 @@ export function buildPowerPresentation(settings = {}) {
  * @param {string} [settings.preset]
  * @param {string} [settings.backend]
  * @param {Record<string, unknown>} [settings.powerPresentation]
+ * @param {{category?: string, and?: string, or?: string}} [settings.logicStyles]
  * @returns {Record<string, unknown> | undefined}
  */
 export function buildRenderOptions(settings = {}) {
@@ -578,6 +581,17 @@ export function buildRenderOptions(settings = {}) {
   if (settings.powerPresentation !== undefined) {
     options.powerPresentation = settings.powerPresentation;
   }
+  const choices = settings.logicStyles ?? {};
+  const mapping = (key) => (Object.hasOwn(LOGIC_STYLES, key) ? LOGIC_STYLES[key] : undefined);
+  const category = mapping(choices.category);
+  if (category) options.category_overrides = { [LOGIC_CATEGORY]: category };
+  const components = Object.fromEntries(
+    ['and', 'or'].flatMap((gate) => {
+      const choice = mapping(choices[gate]);
+      return choice ? [[`${LOGIC_CATEGORY}.${gate}`, choice]] : [];
+    }),
+  );
+  if (Object.keys(components).length) options.component_overrides = components;
   return Object.keys(options).length === 0 ? undefined : options;
 }
 
