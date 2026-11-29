@@ -72,6 +72,23 @@ test('projects exactly one passive RC triangle without renaming its explicit ref
   assert.deepEqual({ ir, footprints }, before);
 });
 
+test('maps an explicitly selected two-pin L0603 without swapping terminals or changing the IR', () => {
+  const { ir, footprints } = fixture();
+  Object.assign(ir.components[0], { id: 'L7', type: 'passive.inductor', value: '10 µH' });
+  delete footprints.R1;
+  footprints.L7 = 'L0603';
+  const before = structuredClone({ ir, footprints });
+  const design = toEprj3Design(ir, footprints);
+  assert.deepEqual(design.parts[0], {
+    id: 'L7',
+    symbol: 'IND',
+    footprint: 'L0603',
+    value: '10 µH',
+    pins: { 1: 'REF', 2: 'INPUT' },
+  });
+  assert.deepEqual({ ir, footprints }, before);
+});
+
 test('accepts explicit page one and passive class while preserving marked values and net names', () => {
   const { ir, footprints } = fixture();
   ir.source.page = 1;
@@ -107,7 +124,17 @@ const invalidCases = {
   },
   'multiple pages': ({ ir }) => (ir.pages = [{ id: 'P1' }, { id: 'P2' }]),
   'source page other than the sole allowed page': ({ ir }) => (ir.source.page = 2),
-  'non-RC component': ({ ir }) => (ir.components[0].type = 'passive.inductor'),
+  'non-RLC component': ({ ir }) => (ir.components[0].type = 'energy.dc_voltage_source'),
+  'inductor with a resistor reference': ({ ir, footprints }) => {
+    ir.components[0].type = 'passive.inductor';
+    footprints.R1 = 'L0603';
+  },
+  'inductor with a nominally similar resistor footprint': ({ ir, footprints }) => {
+    ir.components[0].id = 'L1';
+    ir.components[0].type = 'passive.inductor';
+    delete footprints.R1;
+    footprints.L1 = 'R0603';
+  },
   'duplicate reference designator': ({ ir }) => (ir.components[1].id = 'R1'),
   'lowercase reference designator': ({ ir, footprints }) => {
     ir.components[0].id = 'r1';

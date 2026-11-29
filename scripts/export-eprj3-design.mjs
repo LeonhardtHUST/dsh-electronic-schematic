@@ -23,6 +23,7 @@ const PASSIVE_FIELDS = ['id', 'type', 'terminals', 'value', 'device_class'];
 const MODELS = new Map([
   ['passive.resistor', { prefix: 'R', symbol: 'RES', footprint: 'R0603' }],
   ['passive.capacitor', { prefix: 'C', symbol: 'CAP', footprint: 'C0603' }],
+  ['passive.inductor', { prefix: 'L', symbol: 'IND', footprint: 'L0603' }],
 ]);
 const isRecord = (input) => input !== null && typeof input === 'object' && !Array.isArray(input);
 const allowed = (input, keys) =>
@@ -84,7 +85,7 @@ export function toEprj3Design(ir, footprints) {
       !new RegExp(`^${model.prefix}[1-9][0-9]{0,5}$`).test(id) ||
       !valueText(value)
     )
-      fail('Only plain two-terminal R/C components with explicit display values are supported');
+      fail('Only plain two-terminal R/L/C components with explicit display values are supported');
     if (!Object.hasOwn(footprints, id) || footprints[id] !== model.footprint)
       fail('Every part requires an explicit supported package preset');
     const a = terminals['1'];

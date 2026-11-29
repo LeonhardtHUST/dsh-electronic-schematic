@@ -145,6 +145,10 @@
 
 - [脱敏投影规程](docs/TOKEN-BASELINE.md#从锁定-dsh-会话日志投影脱敏记录)已修正 rc.5 空工具头和日志缺号处理。实测当前 Web 仍提示认证；未采集新版模型请求，旧版对照及合成证据不外推。
 
+## P2 单页无源 RLC 离线回读 type:progress
+
+- 适配器新增显式 `IND` / `L0603`，保留端子 1/2；未知封装、其他器件及多页仍拒绝。[固定样例](docs/evidence/eprj3-passive/README.md#044-单页无源-rlc-扩展)用 0.4.4 落盘并独立读取四网八端子及一个 REF，原 RC 归约回执保持一致。未打开客户端、未做复杂模型或仿真，不改变 T01–T18 判定。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

@@ -1,0 +1,36 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "eprj3-passive-rlc-loop",
+  "read_status": "born-digital",
+  "source": { "kind": "generated", "page": 1 },
+  "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+  "components": [
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "value": "100 Ω",
+      "terminals": { "1": "VIN", "2": "MID" }
+    },
+    {
+      "id": "L1",
+      "type": "passive.inductor",
+      "value": "10 µH",
+      "terminals": { "1": "MID", "2": "VOUT" }
+    },
+    {
+      "id": "C1",
+      "type": "passive.capacitor",
+      "value": "100 nF",
+      "terminals": { "1": "VOUT", "2": "REF" }
+    },
+    {
+      "id": "R2",
+      "type": "passive.resistor",
+      "value": "1 kΩ",
+      "terminals": { "1": "VIN", "2": "REF" }
+    }
+  ],
+  "nets": { "VIN": {}, "MID": {}, "VOUT": {}, "REF": { "spice_ground": true } },
+  "observations": { "symbols": [], "wires": [], "crossings": [] },
+  "uncertainties": []
+}
