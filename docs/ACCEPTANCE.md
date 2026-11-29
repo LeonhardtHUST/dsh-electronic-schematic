@@ -198,7 +198,7 @@ agent-browser --session $session close
 
 ## P0-3 Reader 图片准入
 
-`vp exec node --test tests/host/reader-admission.test.js tests/host/host.test.js tests/host/roles.test.js`：Host 模拟验证，Reader 在向附件服务提交编码图片前检查目标模型的图像能力和会话授权，并合计已有图片与待准入图片数量。请求只能收紧配置上限；附件服务返回缺项或无效图片时拒绝整批继续派发。准入等待后重新检查父路由、会话授权、取消和停用状态。新增[附件来源门禁](READER-ACCEPTANCE.md#入站附件来源门禁)：拒绝 `options.images` 裸/嵌套的持久引用与非法混合批次，Reader 和视觉角色在本地假宿主上均为零新增准入、零 Spawn。[发行版命令探针](READER-ACCEPTANCE.md#发行版命令准入与日志验证)另用真实命令服务、内存存储与假 Spawn 核对 Base64、来源拒绝、取消、命令配对及原始参数不复制入命令日志。检查不撤销宿主已经接收的命令附件或已完成的存储；图片字节验证由宿主负责。本回归未发送图片；T12 的真实 text-only 拒绝另见上表，T17 的 Loader 服务证据亦使用图像存储与 Spawn 替身。
+`vp exec node --test tests/host/reader-admission.test.js tests/host/host.test.js tests/host/roles.test.js`：Host 模拟验证，Reader 在向附件服务提交编码图片前检查目标模型的图像能力和会话授权，并合计已有图片与待准入图片数量。请求只能收紧配置上限；附件服务返回缺项或无效图片时拒绝整批继续派发。准入等待后重新检查父路由、会话授权、取消和停用状态。新增[附件来源门禁](READER-ACCEPTANCE.md#入站附件来源门禁)：拒绝 `options.images` 裸/嵌套的持久引用与非法混合批次，Reader 和视觉角色在本地假宿主上均为零新增准入、零 Spawn。[发行版命令探针](READER-ACCEPTANCE.md#发行版命令准入与日志验证)另用真实命令服务、内存存储与假 Spawn 核对 Base64、来源拒绝、取消、命令配对及原始参数不复制入命令日志。检查不撤销宿主已经接收的命令附件或已完成的存储；图片字节验证由宿主负责。[原生 Reader 集成探针](READER-ACCEPTANCE.md#发行版命令与原生-reader-联机前验证)另验证发行版本地附件库与实际 Spawn、未决网表拒绝及模型伪造人工修订字段拒绝；识读结果是固定夹具，不能提高 T07 的照片验收范围。本回归未发送图片；T12 的真实 text-only 拒绝另见上表，T17 的 Loader 服务证据亦使用图像存储与 Spawn 替身。
 
 ## P0-3 人工确认与重绘
 

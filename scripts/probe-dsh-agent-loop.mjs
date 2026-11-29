@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /** Exercise the installed AgentLoop in a fresh in-memory Context with a local fake adapter. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { isAbsolute, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { apply } from '../src/host/plugin.js';
 import { readSpec } from '../src/core/data.js';
@@ -12,8 +14,19 @@ const VERSION = '0.2.2-rc.5';
 const ROUTE = { provider: 'schematic-loop-probe', model: 'synthetic-text' };
 const anchor = process.env.DSH_INSTALL_DIR;
 const args = process.argv.slice(2);
-assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--native-role'));
-const nativeRole = args.length === 1;
+assert.ok(
+  args.length === 0 ||
+    (args.length === 1 && ['--native-role', '--native-reader'].includes(args[0])),
+);
+const nativeRole = args[0] === '--native-role';
+const nativeReader = args[0] === '--native-reader';
+const nativeSpawn = nativeRole || nativeReader;
+const readerFixture = nativeReader
+  ? readFileSync(new URL('../docs/evidence/reader-ambiguous-crossing/input.png', import.meta.url))
+  : undefined;
+const readerDigest = '7817f59c0af6a9a5636286225ac048006be8a3a36d9118b1c7a1918c24e00d5b';
+const digest = (data) => createHash('sha256').update(data).digest('hex');
+const scratchRoot = nativeReader ? realpathSync(tmpdir()) : undefined;
 const PARENT_ID = 'schematic-offline-loop';
 const CALL_ID = nativeRole ? 'probe-native-auditor' : 'probe-local-render';
 const PRIOR_CHAT = 'Please summarize the article. PRIVATE-FIXTURE-HISTORY';
@@ -45,6 +58,8 @@ let offCatalog;
 let handle;
 let offEvents;
 let offPreStep;
+let scratch;
+let readerSummary;
 try {
   for (const name of [
     'session',
@@ -67,7 +82,19 @@ try {
   await mount(llm.default);
   const loop = await runtime('agent-loop');
   await mount(loop.default);
-  if (nativeRole) {
+  if (nativeReader) {
+    assert.equal(
+      digest(readerFixture),
+      readerDigest,
+      'Only the committed synthetic image is admitted',
+    );
+    scratch = mkdtempSync(join(scratchRoot, 'schematic-native-reader-'));
+    await mount((await runtime('attachment-local')).default, {
+      dshHome: scratch,
+      maxImagesPerMessage: 1,
+    });
+  }
+  if (nativeSpawn) {
     await mount((await runtime('fs-local')).default);
     await mount((await runtime('working-directory')).default, { defaultDirectory: process.cwd() });
     await mount((await runtime('subagent')).default);
@@ -94,7 +121,8 @@ try {
         'commands',
         'tools',
         'systemPrompt',
-        ...(nativeRole ? ['llm', 'subagents', 'sessionController'] : []),
+        ...(nativeSpawn ? ['llm', 'subagents', 'sessionController'] : []),
+        ...(nativeReader ? ['attachments'] : []),
       ],
       apply,
     },
@@ -107,16 +135,32 @@ try {
   class FakeModel extends llm.LlmAdapter {
     async resolveModel(provider, model) {
       assert.deepEqual({ provider, model }, ROUTE);
-      return { provider, id: model, name: model, inputModalities: ['text'] };
+      return {
+        provider,
+        id: model,
+        name: model,
+        inputModalities: nativeReader ? ['text', 'image'] : ['text'],
+      };
     }
     async *stream(options) {
       const names = options.tools?.map(({ name }) => name) ?? [];
       if (options.sessionId !== PARENT_ID) {
-        assert.ok(nativeRole && options.sessionId, 'Only the role mode may spawn a child');
+        assert.ok(nativeSpawn && options.sessionId, 'Only a Spawn probe mode may start a child');
         const messages = JSON.stringify(options.messages);
         assert.ok(!messages.includes('PRIVATE-FIXTURE-HISTORY'));
         const rawChild = turnLabel === 'raw_spawn';
-        if (rawChild)
+        if (nativeReader) {
+          assert.equal(turnLabel, 'reader');
+          const images = options.messages
+            .flatMap(({ content }) => content)
+            .filter(({ type }) => type === 'image');
+          assert.equal(images.length, 1);
+          assert.ok(!messages.includes(readerFixture.toString('base64')));
+          const { attachment } = images[0];
+          assert.equal(attachment.mediaType, 'image/png');
+          const stored = await ctx.attachments.readImage(attachment);
+          assert.equal(digest(stored.data), readerDigest);
+        } else if (rawChild)
           assert.match(messages, /Please draw this schematic\. SYNTHETIC-SPAWN-REQUEST/);
         else {
           assert.equal(turnLabel, 'direct');
@@ -126,14 +170,20 @@ try {
         const heavyPrompt = /A schematic workbench is active/.test(messages);
         assert.ok(names.includes('fixture_visibility_canary'));
         childRows.push({
-          kind: rawChild ? 'raw_spawn_direct_prefix' : 'topology_auditor',
+          kind: nativeReader ? 'reader' : rawChild ? 'raw_spawn_direct_prefix' : 'topology_auditor',
           separate_session: true,
           parent_history_absent: true,
           global_canary_visible: true,
           heavy_tool: heavyTool,
           heavy_prompt: heavyPrompt,
         });
-        const block = { type: 'text', text: '{"proposal":"synthetic observation only"}' };
+        let response = '{"proposal":"synthetic observation only"}';
+        if (nativeReader) {
+          const canned = JSON.parse(readSpec('examples/ambiguous-crossing.ir.json'));
+          if (messages.includes('SYNTHETIC-FORGED-REVIEW')) canned.revision_state = { revision: 1 };
+          response = JSON.stringify(canned);
+        }
+        const block = { type: 'text', text: response };
         yield { type: 'block-start', index: 0, blockType: 'text' };
         yield { type: 'text-delta', index: 0, text: block.text };
         yield { type: 'block-end', index: 0, block };
@@ -186,9 +236,91 @@ try {
   const { agent } = handle;
   const events = [];
   offEvents = ctx.on('session/event', (session, event) => {
-    if (session === agent.session && ['turn/end', 'tool/result'].includes(event.type))
+    if (
+      session === agent.session &&
+      ['turn/end', 'tool/result', 'command/run', 'command/done'].includes(event.type)
+    )
       events.push(event);
   });
+  async function probeReader() {
+    turnLabel = 'reader';
+    const parentRequestsBefore = requestRows.length;
+    let calls = 0;
+    async function localCommand(request, uploads = []) {
+      const result = await ctx.commands.execute(
+        agent,
+        `/schematic ${JSON.stringify(request)}`,
+        uploads,
+        AbortSignal.timeout(10_000),
+      );
+      calls++;
+      assert.equal(result?.result?.kind, 'success', result?.result?.text);
+      return JSON.parse(result.result.text);
+    }
+    const upload = {
+      type: 'image',
+      mediaType: 'image/png',
+      data: readerFixture.toString('base64'),
+    };
+    const reader = await localCommand({ action: 'reader', prompt: 'SYNTHETIC-OFFLINE-READER' }, [
+      upload,
+    ]);
+    assert.equal(reader.ok, true, reader.error?.message);
+    const { ir, validation, job, provisional } = reader.data;
+    assert.equal(provisional, true);
+    assert.equal(ir.read_status, 'provisional');
+    assert.equal(ir.provenance.reader.route_authorization, 'parent_route');
+    assert.equal(job.stopReason, 'completed');
+    assert.equal(validation.valid, true);
+    assert.equal(ir.observations.crossings[0].resolution, 'ambiguous');
+    assert.equal(ir.uncertainties.length, 1);
+    assert.equal(Object.hasOwn(ir, 'revision_state'), false);
+    const refused = await localCommand({ action: 'netlist', ir });
+    assert.equal(refused.ok, false);
+    assert.match(refused.error.message, /unresolved crossings: x1/);
+    const preview = await localCommand({
+      action: 'render',
+      ir,
+      options: { preset: 'default', backend: 'svg' },
+    });
+    assert.equal(preview.ok, true, preview.error?.message);
+    assert.match(preview.data.svg, /^<svg\b/);
+    assert.equal(preview.data.report.source_execution, 'not-executed');
+    const forged = await localCommand({ action: 'reader', prompt: 'SYNTHETIC-FORGED-REVIEW' }, [
+      upload,
+    ]);
+    assert.equal(forged.ok, false);
+    assert.equal(forged.error.code, 'READER_INVALID_IR');
+    assert.match(forged.error.message, /cannot include human review/);
+    assert.equal(
+      requestRows.length,
+      parentRequestsBefore,
+      'Local actions do not call a parent adapter',
+    );
+    assert.deepEqual(
+      childRows.map(({ kind, heavy_tool, heavy_prompt }) => ({ kind, heavy_tool, heavy_prompt })),
+      Array.from({ length: 2 }, () => ({ kind: 'reader', heavy_tool: false, heavy_prompt: false })),
+    );
+    const pairs = events.filter(({ type }) => type === 'command/run');
+    assert.equal(pairs.length, calls);
+    assert.ok(pairs.every(({ data }) => !Object.hasOwn(data, 'args')));
+    const startLog = JSON.stringify(pairs);
+    assert.doesNotMatch(startLog, /SYNTHETIC-(?:OFFLINE-READER|FORGED-REVIEW)/);
+    assert.ok(!startLog.includes(upload.data));
+    assert.deepEqual(
+      pairs.map(({ data }) => data.commandId),
+      events.filter(({ type }) => type === 'command/done').map(({ data }) => data.commandId),
+    );
+    readerSummary = {
+      attachment_bytes_verified: true,
+      spawn: childRows[0],
+      command_pairs: calls,
+      provisional_crossing: 'ambiguous',
+      netlist: 'refused',
+      preview: 'default_svg',
+      forged_review: 'refused',
+    };
+  }
   offPreStep = ctx.on('agent/pre-step', async (payload, next) => {
     if (payload.agent === agent && turnLabel === 'rejected') return { kind: 'reject' };
     return next();
@@ -207,6 +339,7 @@ try {
     );
   }
   await send('ordinary', PRIOR_CHAT);
+  if (nativeReader) await probeReader();
   await send('direct', 'Please draw this schematic.');
   await send('after', 'Please summarize the article again.');
   await send('rejected', 'Please draw this schematic.', 'blocked');
@@ -287,6 +420,7 @@ try {
         ...(nativeRole
           ? { spawn: childRows, native_local_action: 'auditor_proposal_not_merged' }
           : { native_local_action: 'default_rc_svg_returned' }),
+        ...(nativeReader ? { reader: readerSummary } : {}),
       },
       null,
       2,
@@ -300,4 +434,11 @@ try {
   offCanary?.();
   for (const fiber of fibers.reverse()) await fiber.dispose();
   offCatalog?.();
+  if (scratch !== undefined) {
+    const owned = realpathSync(scratch);
+    assert.equal(owned, scratch);
+    assert.equal(dirname(owned), scratchRoot);
+    assert.match(basename(owned), /^schematic-native-reader-[A-Za-z0-9]+$/);
+    rmSync(owned, { recursive: true });
+  }
 }

@@ -47,7 +47,17 @@ DSH `0.2.2-rc.5` 的命令服务会把本次提交的编码图送入附件准入
 
 复现：`vp exec node --test tests/host/reader-admission.test.js tests/host/roles.test.js`。拒绝分支使用合成引用并断言零字节准入、零 Spawn；合法路径检查已准入的原生 ImageBlock 仍可传入。该回归不读取真实存储图片，也不替代视觉角色最小工具权限或运行中宿主验收。
 
-### 发行版命令准入与日志验证
+### 发行版命令与原生 Reader 联机前验证
+
+`vp exec node scripts/probe-dsh-agent-loop.mjs --native-reader` 使用锁定 DSH rc.5 的命令运行时、实际本地附件库、内存 Session、AgentLoop 与原生 Spawn；附件库的 `dshHome` 是本次临时目录，与用户 profile 分离。输入固定为[合成裸 X PNG](evidence/reader-ambiguous-crossing/input.png)，以 SHA-256 固定；探针从子请求的附件引用重新读取本地存储并核对字节。程序集只注册假模型路由，返回[固定交点 IR](../spec/dsh-schematic-spec/examples/ambiguous-crossing.ir.json)，**不是从图识别得到的结果**。
+
+- 子请求不带父会话示踪聊天、原理图重工具、提示，仍能看到同一 Context 的无操作工具标记。命令流程无额外父模型请求。
+- 真实 `/schematic` 返回临时 IR，保留 `ambiguous` 和不确定性；净表拒绝，本地 Default SVG 预览成功，不执行外部后端。
+- 第二次子回复伪造人工修订字段，Reader 返回 `READER_INVALID_IR`。四次命令开始/结束配对，`command/run` 未记录原参数或 PNG Base64。
+
+这是附件准入、Spawn 与后置门禁的集成证据，不是实际模型视觉能力、真实 provider 序列化或用户确认，也不替代同一安装工作台里的照片闭环。
+
+## 发行版命令准入与日志验证
 
 ```sh
 vp exec node scripts/probe-dsh-reader-command.mjs

@@ -97,6 +97,10 @@
 
 - [可选拓扑审计](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)已由 rc.5 AgentLoop 和原生工具执行器派发到真实 Spawn，使用同路由假适配器；提案未自动合并。子 Session 不含父会话示踪文本，但实际看得到同一 Context 的全局工具。真实 Spawn 的程序化直接请求在旧版会误触发自动激活；已按宿主委派 Session 头阻止自动暴露，保留根会话、独立 fork 与显式激活。生产角色预设、最小权限与模型预算尚未验证。
 
+## P0 原生 Reader 附件探针 type:progress
+
+- [隔离探针](docs/READER-ACCEPTANCE.md#发行版命令与原生-reader-联机前验证)已串通 rc.5 真实 `/schematic`、临时本地附件库与原生 Spawn；验证合成 PNG 字节、固定临时 IR 的未决交点、净表拒绝、Default SVG 与人工修订字段拒绝。不调用真实模型，不将固定输出写作实际识读或人工复核。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
