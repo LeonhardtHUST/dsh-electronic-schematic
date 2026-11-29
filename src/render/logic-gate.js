@@ -1,9 +1,44 @@
-import { has } from '../core/data.js';
+import { has, requireRecord } from '../core/data.js';
+import { canonicalLogicType, LOGIC_GATE_TYPES, LOGIC_STYLES } from '../core/logic-styles.js';
 import { resolvePower } from '../core/policies.js';
 import { text, xml, tex, py } from './escape.js';
 
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const empty = (value) => value === undefined || (record(value) && Object.keys(value).length === 0);
+
+/** Resolve a render-only override against the validated IR, never device observations. */
+export function logicInstanceOverrides(components, input) {
+  const reject = () => {
+    throw Object.assign(
+      new Error(
+        'symbol instance overrides require an exact AND/OR reference and complete candidate style',
+      ),
+      { code: 'RENDER_INSTANCE_OVERRIDE_INVALID' },
+    );
+  };
+  try {
+    requireRecord(input, 'symbol_instance_overrides');
+  } catch {
+    reject();
+  }
+  const allowed = new Set(
+    components
+      .filter(({ type }) => LOGIC_GATE_TYPES.includes(canonicalLogicType(type)))
+      .map(({ id }) => id),
+  );
+  const override = new Map();
+  const fields = ['system', 'standard', 'style'];
+  for (const [id, style] of Object.entries(input)) {
+    if (!allowed.has(id) || !record(style) || Object.keys(style).length !== fields.length) reject();
+    const choice = Object.values(LOGIC_STYLES).find((candidate) =>
+      fields.every((key) => has(style, key) && style[key] === candidate[key]),
+    );
+    if (!choice) reject();
+    override.set(id, choice);
+  }
+  return override;
+}
+
 export function prepareLogicGate(component, ir, origin, powerPresentation) {
   const reject = () => {
     throw Object.assign(

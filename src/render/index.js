@@ -14,6 +14,7 @@ import { prepareLm393, lm393SvgRows } from './lm393.js';
 import { prepareAds8681w, ads8681wSvgRows } from './ads8681w.js';
 import {
   prepareLogicGate,
+  logicInstanceOverrides,
   logicGateSvg,
   logicGateTex,
   logicGatePython,
@@ -472,6 +473,7 @@ export function renderSchematic(ir, options = {}) {
     powerPresentation = {},
     component_overrides = {},
     category_overrides = {},
+    symbol_instance_overrides,
   } = options;
   const backend = requested === 'auto' ? 'svg' : requested;
   if (!['svg', 'circuitikz', 'schemdraw'].includes(backend))
@@ -481,6 +483,10 @@ export function renderSchematic(ir, options = {}) {
   if (ir.components.length > 100 || analysis.crossings.length > 100)
     throw unsupported('unsupported render size: maximum 100 components and crossings');
   const profile = assertRenderVerification(ir, preset);
+  const instanceStyles =
+    symbol_instance_overrides === undefined
+      ? null
+      : logicInstanceOverrides(ir.components, symbol_instance_overrides);
   const compatibility = ir.render_request?.crossing_compatibility ?? 'standard';
   // Enforce strict/legacy policy even when this particular layout has no crossing.
   if (compatibility !== 'standard')
@@ -531,19 +537,25 @@ export function renderSchematic(ir, options = {}) {
         throw unsupported(
           'conceptual logic source export requires confirmed or born-digital connectivity',
         );
+      const instanceStyle = instanceStyles?.get(component.id);
       const origin = resolvePreset(preset, {
         element: logicAlias,
-        component_overrides,
+        component_overrides: instanceStyle
+          ? { ...component_overrides, [logicAlias]: instanceStyle }
+          : component_overrides,
         category_overrides,
       });
       // The Reader may emit the short logic.* alias; normalize only the
       // preview row so the IR and report retain the observed type.
-      return prepareLogicGate(
-        logicAlias === component.type ? component : { ...component, type: logicAlias },
-        ir,
-        origin,
-        powerPresentation,
-      );
+      return {
+        ...prepareLogicGate(
+          logicAlias === component.type ? component : { ...component, type: logicAlias },
+          ir,
+          origin,
+          powerPresentation,
+        ),
+        ...(instanceStyle ? { symbol_override_scope: 'instance' } : {}),
+      };
     }
     const opamp = component.type === 'analog.opamp';
     const switchPreview = backend === 'svg' && component.type === 'switch_control.spst';
@@ -720,6 +732,7 @@ export function renderSchematic(ir, options = {}) {
       type: row.component.type,
       terminals: row.terminals,
       ...(row.kind === 'logic-gate' ? { logic_shape: row.logic_shape } : {}),
+      ...(row.symbol_override_scope ? { symbol_override_scope: row.symbol_override_scope } : {}),
       ...(row.kind === 'switch' ? { switch_state: row.switch_state } : {}),
       ...(row.power_terminals ? { power_terminals: row.power_terminals } : {}),
       ...(row.kind === 'ads8681w'

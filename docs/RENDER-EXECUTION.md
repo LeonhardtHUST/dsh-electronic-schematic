@@ -95,6 +95,8 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 工作台高级选项的逻辑门候选为本次出图参数。「分类」仅影响本实现支持的 AND/OR；AND/OR 类型覆盖优先，不是按位号或变体。选择「继承」撤销，报告逐器件显示实际 `symbol_origin` 和 `logic_shape`。同一 Host `render`/`render_execute` 接受 `options.category_overrides.logic_basic` 和 `options.component_overrides['logic_basic.and'|'logic_basic.or']`；值须是固定的 `{system, standard, style}` 候选三元组，例如 `{"system":"IEC","standard":"IEC 60617:2026 DB","style":"rectangular"}`。无对应器件、未知范围或组合直接拒绝；不改变 IR、Reader 或宿主设置。后端执行仍校验源码哈希并单独授权。
 
+命令/API 另支持 `options.symbol_instance_overrides`，例如 `{ "U1": { "system": "IEC", "standard": "IEC 60617:2026 DB", "style": "rectangular" } }`。键是当前 IR 的精确位号（区分大小写），仅接受支持的二输入 AND/OR（含 Reader 的短类型别名）。位号覆盖优先于类型和分类，省略该键即恢复继承；报告对命中的器件增加 `symbol_override_scope: instance` 并返回最终门形与来源。未知位号、非 AND/OR、缺字段或额外审核字段报 `RENDER_INSTANCE_OVERRIDE_INVALID`；不会改输入 IR、读图证据、网络、其他器件或全局设定。Schemdraw 仍明确拒绝矩形门，严格预设仍拒绝未经核验的实现。测试确认覆盖会改变待授权的源码摘要，但不改变拓扑指纹；拒绝授权时未派发。此项新增的是 Host 与渲染源级支持，工作台暂不提供位号级选择，符号变体覆盖和后端执行未验收。
+
 ### DSH rc.5 执行接入的未验证边界
 
 源码审计发现：宿主 `subprocess` 管理进程而非完整隔离；`sandbox.confine` 的文件约束不能代替禁网、读隔离、硬资源上限。`approval.request` 需要已打开的 Agent turn；空闲工作台的 `commands.execute` 本身不创建 turn，因此默认不能把执行授权接在该路径上。问答 UI 可作为后续测试候选，但它本身不是审批策略或审计，不能用于绕过 `never`。先在获准的专用 Host 用无执行副作用的 fake runner 验证拒绝、授权摘要绑定、取消和防重放，再考虑实体 runner。

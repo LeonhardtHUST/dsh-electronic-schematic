@@ -172,6 +172,7 @@ const RENDER_OPTIONS = [
   'powerPresentation',
   'category_overrides',
   'component_overrides',
+  'symbol_instance_overrides',
 ];
 
 function logicOverrides(ir, options) {
@@ -223,6 +224,9 @@ function renderOptions(ir, options, config) {
     preset: options.preset ?? ir.render_request?.preset ?? config.preset ?? 'default',
     backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
     powerPresentation: normalizePowerPresentation(options.powerPresentation, config.diagramContext),
+    ...(options.symbol_instance_overrides === undefined
+      ? {}
+      : { symbol_instance_overrides: options.symbol_instance_overrides }),
     ...overrides,
   };
 }
