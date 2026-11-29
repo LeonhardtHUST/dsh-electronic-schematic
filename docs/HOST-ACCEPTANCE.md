@@ -93,7 +93,19 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 自动状态以实际 Agent/Session 对象及轮次识别，`turn/end` 后释放，取消、idle 和 dispose 也阻断后续使用；手动启用不随轮次释放。锁定版先解析工具、组装提示，才进入 `agent/pre-step`。因此首个步骤可见重工具，但执行前必须由下游接受的消息再次通过路由；若候选被剔除或改成非电路请求，禁止工具执行并清空后续组装，**不能收回已经冻结的那一次工具声明和提示**。自动状态不是授权，也不绕过宿主限制或执行门禁。
 
-设置 `DSH_INSTALL_DIR` 为 rc.5 安装目录的绝对路径后，运行 `vp exec node scripts/probe-dsh-auto-activation.mjs`。使用实际 Cordis、工具和提示服务，结合合成 Agent/Session 事件验证普通聊天隐藏、直接请求首步放行、同轮保留、跨会话隔离、轮末释放及被移除消息对应的陈旧工具拒绝。未启动实际 AgentLoop 或模型，不测 provider wire、Token 或工作台。
+设置 `DSH_INSTALL_DIR` 为 rc.5 安装目录的绝对路径后，运行 `vp exec node scripts/probe-dsh-auto-activation.mjs`。使用实际 Cordis、工具和提示服务，结合合成 Agent/Session 事件验证普通聊天隐藏、直接请求首步放行、同轮保留、跨会话隔离、轮末释放及被移除消息对应的陈旧工具拒绝。该命令不启动实际 AgentLoop 或模型。
+
+用同一锁定安装运行 `vp exec node scripts/probe-dsh-agent-loop.mjs`，另验证实际 AgentLoop、原生工具执行器和内存 Session。仅在隔离 Context 装载本探针所需服务及项目 Host `apply`，不加载生产 profile 或发布包。固定假适配器在直接请求之后发出一条已知的本地 `render` 调用，实际返回 Default RC SVG；下表来自适配器调用边界与 Session 终止事件，不是假造的工具清单。
+
+| 输入轮次                   | 适配器请求次数 | `schematic` 重工具 / 当前提示 | 终态      |
+| -------------------------- | -------------: | ----------------------------- | --------- |
+| 普通聊天                   |              1 | 无 / 无                       | completed |
+| 直接原理图请求，含工具续步 |              2 | 两步都有 / 两步都有           | completed |
+| 下一轮普通聊天             |              1 | 无 / 无                       | completed |
+| 下游拒绝的直接请求         |              0 | 未向适配器发送                | blocked   |
+| 拒绝后的普通聊天           |              1 | 无 / 无                       | completed |
+
+这只证明当前请求的重工具声明与提示段，不表示已删除前轮历史消息或工具结果。不测真实模型能否理解指令、provider wire、计费 Token、已安装工作台、真图或外部后端执行。
 
 ## 工作台与新增行为
 
