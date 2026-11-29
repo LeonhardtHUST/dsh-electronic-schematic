@@ -121,6 +121,10 @@
 
 - [原生事件回执](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)仅累计匹配子 Session 的宿主 `outputTokens`；找不到计数则省略，不作费用或预算推断。Reader 与审计探针各用 23 个合成输出 Token 验证，T16 真实模型三组对照仍待重测。
 
+## P1 固定波形实验授权输入 type:progress
+
+- [固定 RLC `tran`/`ac` 输入](docs/SIMULATION-ACCEPTANCE.md#固定输入与待授权运行范围)已冻结字节、显式激励、求解行和 ASCII 输出约定，离线核对与原 IR 拓扑一致。本机只检查 ngspice 版本和二进制摘要；未执行实验，待用户授权后再取得原始波形与独立数值证据。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

@@ -3,3 +3,6 @@
 
 # Preserve the delivery archive's exact source bytes for MANIFEST verification.
 spec/delivery-v1.0/** -text
+
+# These reviewed solver fixtures are authorized by exact byte digest on all hosts.
+tests/fixtures/rlc-waveform-*.cir text eol=lf
