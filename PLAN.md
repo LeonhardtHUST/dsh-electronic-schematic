@@ -78,6 +78,11 @@
 - [独立封套](docs/P2-ACCEPTANCE.md#显式多页绑定原型离线)使用一个根和结构化页实例路径；同名局部网不合并，只有显式全局组或相邻父子网绑定生效。固定三实例用手录 5 个端子组核对，重复分支与两个同名 GND 保持隔离。
 - 拒绝未确认页、重复/悬空链接、间接短接与多个独立显式参考地；不改变或迁移 v1，也不接入 Host/Reader、绘图或 SPICE。保留真实多页输入、EDA 回读与阶段验收。
 
+## P2 固定无源单页 EDA 文件往返 type:progress
+
+- [固定 R/C](docs/evidence/eprj3-passive/README.md)经受限适配器输出按器件显式指定封装的设计 JSON，锁定 `lceda-connect 0.4.2` 真实生成临时 `.eprj3`；独立回读确认六端子、三网络和 REF 标志。格式门无错误；记录两项缺电源标志的 ERC 警告，不为通过而改输入。
+- 只验离线文件和固定二端子样本，不开编辑器、不复制厂商库、不做 PCB 布线或仿真。P2 真多页、客户端打开、版本扩展及之前的已安装工作台人工复核均保留待办。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

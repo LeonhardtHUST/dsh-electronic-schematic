@@ -1,0 +1,29 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "passive-eprj3-fixture",
+  "read_status": "born-digital",
+  "source": { "kind": "generated" },
+  "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+  "components": [
+    {
+      "id": "R1",
+      "type": "passive.resistor",
+      "value": "1 kΩ",
+      "terminals": { "1": "VIN", "2": "VOUT" }
+    },
+    {
+      "id": "R2",
+      "type": "passive.resistor",
+      "value": "10 kΩ",
+      "terminals": { "1": "VIN", "2": "REF" }
+    },
+    {
+      "id": "C1",
+      "type": "passive.capacitor",
+      "value": "100 nF",
+      "terminals": { "1": "VOUT", "2": "REF" }
+    }
+  ],
+  "nets": { "VIN": {}, "VOUT": {}, "REF": { "spice_ground": true } },
+  "observations": { "wires": [], "crossings": [] }
+}

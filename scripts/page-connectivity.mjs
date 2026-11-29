@@ -2,11 +2,10 @@
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TextDecoder } from 'node:util';
 import { assertSafeData } from '../src/core/data.js';
 import { validateIRLifecycle } from '../src/core/ir-lifecycle.js';
 import { UnionFind } from '../src/core/topology.js';
-import { readBounded } from './bounded-read.mjs';
+import { readUniqueJson } from './bounded-read.mjs';
 
 const INPUT = 'schematic-pages/0.1';
 const OUTPUT = 'schematic-page-groups/0.1';
@@ -230,32 +229,6 @@ export function resolvePageConnectivity(document) {
   return { schema_version: OUTPUT, groups: ordered };
 }
 
-function parseWrapper(text) {
-  // Restrict depth and detect duplicate decoded keys before handing data to
-  // the core validator; JSON.parse alone would silently select the last key.
-  const stack = [];
-  let previous;
-  let tokens = 0;
-  for (const [token] of text.matchAll(/"(?:\\[\s\S]|[^"\\])*"|[{}[\]:,]|[^{}[\]:,"\s]+/g)) {
-    if (++tokens > 120_000) fail('Wrapper exceeds token limit');
-    if (token === '{' || token === '[') {
-      stack.push(token === '{' ? new Set() : null);
-      if (stack.length > 48) fail('Wrapper exceeds nesting limit');
-    } else if (token === '}' || token === ']') {
-      if (!stack.length) fail('Malformed wrapper');
-      stack.pop();
-    } else if (token === ':') {
-      const keys = stack.at(-1);
-      if (!keys || !previous?.startsWith('"')) fail('Malformed wrapper');
-      const key = JSON.parse(previous);
-      if (keys.has(key)) fail('Wrapper contains duplicate keys');
-      keys.add(key);
-    }
-    previous = token;
-  }
-  return JSON.parse(text);
-}
-
 function direct() {
   try {
     return (
@@ -270,10 +243,8 @@ if (direct()) {
   try {
     const args = process.argv.slice(2);
     if (args.length !== 1 || !args[0]) fail('One wrapper file is required');
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-      readBounded(args[0], MAX_BYTES, 'page wrapper'),
-    );
-    process.stdout.write(`${JSON.stringify(resolvePageConnectivity(parseWrapper(text)))}\n`);
+    const document = readUniqueJson(args[0], MAX_BYTES, 'page wrapper');
+    process.stdout.write(`${JSON.stringify(resolvePageConnectivity(document))}\n`);
   } catch (error) {
     process.stderr.write(`${error?.code === UNRESOLVED ? UNRESOLVED : INVALID}\n`);
     process.exitCode = 1;

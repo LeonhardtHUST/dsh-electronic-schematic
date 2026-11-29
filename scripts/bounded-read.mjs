@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
+import { TextDecoder } from 'node:util';
 
 export function readBounded(file, limit, role) {
   const invalid = () => new Error(`${role} must be a nonempty regular file within ${limit} bytes`);
@@ -24,4 +25,35 @@ export function readBounded(file, limit, role) {
   } finally {
     closeSync(fd);
   }
+}
+
+/** UTF-8 JSON with explicit work bounds. Reject duplicate keys, including escaped equivalents. */
+export function readUniqueJson(file, limit, role) {
+  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+    readBounded(file, limit, role),
+  );
+  const invalid = () => {
+    throw new Error('Invalid or oversized JSON document');
+  };
+  const stack = [];
+  let previous;
+  let tokens = 0;
+  for (const [token] of text.matchAll(/"(?:\\[\s\S]|[^"\\])*"|[{}[\]:,]|[^{}[\]:,"\s]+/g)) {
+    if (++tokens > 120_000) invalid();
+    if (token === '{' || token === '[') {
+      stack.push(token === '{' ? new Set() : null);
+      if (stack.length > 48) invalid();
+    } else if (token === '}' || token === ']') {
+      if (!stack.length) invalid();
+      stack.pop();
+    } else if (token === ':') {
+      const keys = stack.at(-1);
+      if (!keys || !previous?.startsWith('"')) invalid();
+      const key = JSON.parse(previous);
+      if (keys.has(key)) invalid();
+      keys.add(key);
+    }
+    previous = token;
+  }
+  return JSON.parse(text);
 }

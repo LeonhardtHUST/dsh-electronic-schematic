@@ -1,0 +1,47 @@
+{
+  "schema_version": "eprj3-passive-readback/0.1",
+  "scope": "fixed-offline-project-netlist",
+  "format_gate": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0,
+    "stats": {
+      "files": 3,
+      "docs": 14,
+      "records": 446,
+      "tombstones": 13,
+      "reducedRecords": 434
+    }
+  },
+  "groups": [
+    {
+      "name": "REF",
+      "terminals": ["C1.2", "R2.2"],
+      "flags": 1
+    },
+    {
+      "name": "VIN",
+      "terminals": ["R1.1", "R2.1"],
+      "flags": 0
+    },
+    {
+      "name": "VOUT",
+      "terminals": ["C1.1", "R1.2"],
+      "flags": 0
+    }
+  ],
+  "schematic_pin_count_including_ref_marker": 7,
+  "wire_count": 12,
+  "pcb_stub": {
+    "pads": 0,
+    "nets": 0
+  },
+  "sha256": {
+    "ir": "32e21184ff2816e9429c35694474533017185cd7a042107f38d4a79babddb78f",
+    "footprints": "4349cafb29bcfed2cd10fcf2600f353a7a09c419a20921909d48e6a8ff82ddb5",
+    "design": "184b61a5213fd0c465cccac24c0ee98b181c020dd4cd37bd0fff4688f2aa9176",
+    "index": "c4cbe0e73680821cfb5e30c1c74761208f9c9d47c3cc2b820ab66922e192bd90",
+    "schematic": "3b00cf2d7bf1a08ede1d869cda9f86152b6eb83623582b70c8619ecd04eab525",
+    "pcb_stub": "2c6ba384fdccad2c6434c4c18425344bd2824218178e8abcf1ae898542596fb1"
+  }
+}
