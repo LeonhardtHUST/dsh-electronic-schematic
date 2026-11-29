@@ -91,7 +91,7 @@
 ## T17 发行版 Loader 重载证据 type:progress
 
 - [T17 探针](docs/HOST-ACCEPTANCE.md#t17发行版-loader-重载期间的-reader-作业)使用锁定 rc.5 命令服务与实际内存 Loader，配置 B 生效后新单图作业先完成、双图拒绝；已派发 A 后完成且保留原 effort 和来源、不同配置摘要。停用后新 Reader 不派发。
-- 未使用 ConfigEditor 或生产 profile，目录/附件存储/子作业均为替身。保留安装后保存、原生 Spawn 生命周期及真实模型证据。
+- 在隔离临时 profile 与 home 通过真实 ConfigEditor 保存 B、再次停用并从磁盘重挂载读回。越界配置被拒绝且 patch 字节不变；目录/附件存储/子作业仍为替身。工作台保存、原生 Spawn 生命周期及真实模型仍待验收。
 
 ## 历史状态：截至第 84 轮 type:state
 

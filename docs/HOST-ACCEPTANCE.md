@@ -111,15 +111,18 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 ```sh
 vp exec node scripts/probe-dsh-job-remount.mjs
+vp exec node scripts/probe-dsh-job-remount.mjs --scratch-profile
 ```
 
-将 `DSH_INSTALL_DIR` 指向锁定版绝对路径。探针在全新 Cordis Context 加载 DSH `0.2.2-rc.5` 的命令和附件基类、Cordis Loader `1.1.0`，用不落盘的 `cordis:` 入口和真实插件配置 schema 挂载项目 Host。目录、附件存储、Session 事件收集和 Spawn 为替身。未挂载 Include、ConfigEditor、真实用户 profile 或模型。
+将 `DSH_INSTALL_DIR` 指向锁定版绝对路径。探针在全新 Cordis Context 加载 DSH `0.2.2-rc.5` 的命令和附件基类、Cordis Loader `1.1.0`，用不落盘的 `cordis:` 入口和真实插件配置 schema 挂载项目 Host。目录、附件存储、Session 事件收集和 Spawn 为替身。无参数模式不挂载 Include 或 ConfigEditor。两种模式均不访问真实用户 profile、不调用模型。
 
 - A 用两张合成图派发，来源 `main_session`，effort `high`，搁置假子作业的完成回执。
 - 用实际 Loader 把同一入口改为 B；插件重新 `apply`。新 `settings` 命令读到限制 1 张及显式 `low`；在 B 下两图被插件拒绝且不派发；单图作业使用 `dsh_catalog`/`low` 并先完成。父模型和 effort 始终不变。
 - A 延后完成，仍为 `main_session`/`high`，两个作业的 `configHash` 不同。再重载到停用配置，新 Reader 在派发前返回 `SCHEMATIC_DISABLED`。六对命令生命周期 ID 完整，两个子作业都是替身。
 
-此证据覆盖真实 Loader 重载与命令入口，不等同于 ConfigEditor 落盘、实际中止/保留原生子代理、真实模型请求或已连接页面的 T17。这里的“派发前拒绝”不撤销命令入口可能已经接收的附件。
+`--scratch-profile` 用全新临时 profile 和 home，挂载发行版 root Include 和 ConfigEditor，通过真实 `/schematic save_settings` 保存 B 和停用状态。A 等待期间，越界上限先被拒绝，patch 字节和插件挂载次数均不变；随后 B 落盘并重载。移除根 Include 后，重新从磁盘挂载仍读到单图上限、`low` 和停用状态。实测十对命令配对；无参数原探针仍为六对。退出时清理仅本次创建并校验路径的临时目录。不启动 Web 服务或用户 profile，也不把重新挂载视为独立进程重启。
+
+这仍不证明实际中止/保留原生子代理、真实模型请求或已连接页面的 T17。这里的“派发前拒绝”不撤销命令入口可能已经接收的附件。
 
 ## 工作台与新增行为
 

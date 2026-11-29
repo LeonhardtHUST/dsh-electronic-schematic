@@ -2,9 +2,10 @@
 /** T17 supplement: locked Loader and command runtime, memory-only synthetic Reader. */
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { isAbsolute, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readSpec } from '../src/core/data.js';
 import { loadConfigSchema } from '../src/host/config-schema.js';
@@ -41,7 +42,9 @@ const CONFIG_B = {
 };
 
 const anchor = process.env.DSH_INSTALL_DIR;
-assert.equal(process.argv.length, 2);
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--scratch-profile'));
+const scratchProfile = args.length === 1;
 assert.ok(anchor && isAbsolute(anchor));
 const manifest = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const packagePath = join(anchor, 'package.json');
@@ -49,7 +52,11 @@ assert.equal(manifest(packagePath).name, '@deepseek-ai/dsh');
 assert.equal(manifest(packagePath).version, VERSION);
 const require = createRequire(packagePath);
 const load = (name) => import(pathToFileURL(require.resolve(name)).href);
-for (const name of ['commands', 'attachment'])
+for (const name of [
+  'commands',
+  'attachment',
+  ...(scratchProfile ? ['app-boot', 'config-editor'] : []),
+])
   assert.equal(manifest(require.resolve(`@deepseek-ai/dsh-${name}/package.json`)).version, VERSION);
 assert.equal(
   manifest(require.resolve('@deepseek-ai/cordis-plugin-loader/package.json')).version,
@@ -73,6 +80,11 @@ const calls = [];
 const events = [];
 const pending = [];
 let id;
+let profile;
+let boot;
+let fixtureDirectory;
+const ENTRY = 'schematic-fixture';
+const syntheticRoot = realpathSync(tmpdir());
 class MemoryImages extends AttachmentStore {
   imageLimits = { mediaTypes: ['image/png'], maxImagesPerMessage: 4, maxMessageImageBytes: 1024 };
   async validateImage({ data }) {
@@ -125,7 +137,7 @@ try {
   assert.ok(Config);
   const loader = ctx.loader;
   let mounts = 0;
-  loader.builtins['schematic-fixture'] = {
+  loader.builtins[ENTRY] = {
     name: 'schematic-fixture',
     inject: [
       'commands',
@@ -142,12 +154,58 @@ try {
     },
     Config,
   };
-  id = await loader.create({ name: 'cordis:schematic-fixture', config: CONFIG_A });
-  await loader.await();
-  assert.equal(ctx.get('configEditor'), undefined);
-  assert.equal(ctx.get('profileContext'), undefined);
-  const firstFiber = loader.resolve(id).fiber;
-  assert.ok(firstFiber);
+  async function bootScratch() {
+    const entry = await boot.mountRootInclude(
+      ctx,
+      join(profile.dir, 'boot.json'),
+      boot.readProfilePatches('dsh', profile),
+    );
+    assert.equal(entry?.id, 'include');
+    id = entry.id;
+    await loader.await();
+  }
+  async function removeEntry() {
+    if (id === undefined) return;
+    const fiber = loader.resolve(id)?.fiber;
+    loader.remove(id);
+    id = undefined;
+    await fiber?.await();
+  }
+  if (scratchProfile) {
+    boot = await load('@deepseek-ai/dsh-app-boot');
+    fixtureDirectory = mkdtempSync(join(syntheticRoot, 'schematic-t17-'));
+    const dir = join(fixtureDirectory, 'profile');
+    const home = join(fixtureDirectory, 'home');
+    mkdirSync(home);
+    boot.initProfile(dir, []);
+    profile = Object.freeze({
+      name: 'synthetic-t17',
+      dir,
+      home,
+      cwd: fixtureDirectory,
+      patchPath: join(dir, boot.PROFILE_PATCH_FILENAME),
+      installAnchor: packagePath,
+      startedBundles: [],
+      overlays: [],
+      telemetryDisabledEnv: '1',
+    });
+    writeFileSync(join(dir, 'boot.json'), '[]\n', { flag: 'wx' });
+    // Fixture seed only: after startup the ConfigEditor is the sole patch writer.
+    writeFileSync(
+      profile.patchPath,
+      JSON.stringify([{ insert: [{ id: ENTRY, name: `cordis:${ENTRY}`, config: CONFIG_A }] }]),
+    );
+    releases.push(ctx.provide('profileContext', profile));
+    await mount((await load('@deepseek-ai/dsh-config-editor')).default);
+    await bootScratch();
+    assert.equal(ctx.configEditor.entries().length, 1);
+  } else {
+    id = await loader.create({ name: `cordis:${ENTRY}`, config: CONFIG_A });
+    await loader.await();
+    assert.equal(ctx.get('configEditor'), undefined);
+    assert.equal(ctx.get('profileContext'), undefined);
+  }
+  assert.equal(mounts, 1);
   const agent = {
     id: 'fixture-agent',
     ctx,
@@ -174,8 +232,29 @@ try {
     initialStart.promise,
     first.then((result) => assert.fail(`First dispatch did not hold: ${result.error?.code}`)),
   ]);
-  await loader.update(id, { config: CONFIG_B });
-  await loader.await();
+  async function changeConfig(settings) {
+    if (scratchProfile) {
+      const response = await command({ action: 'save_settings', options: { settings } });
+      assert.equal(response.ok, true, response.error?.message);
+      assert.equal(response.data.saved, true);
+      assert.equal(response.data.persistence, 'profile');
+    } else {
+      await loader.update(id, { config: settings });
+    }
+    await loader.await();
+  }
+  if (scratchProfile) {
+    const before = readFileSync(profile.patchPath);
+    const invalid = await command({
+      action: 'save_settings',
+      options: { settings: { maxImages: 99 } },
+    });
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.error.code, 'INVALID_REQUEST');
+    assert.deepEqual(readFileSync(profile.patchPath), before);
+    assert.equal(mounts, 1);
+  }
+  await changeConfig(CONFIG_B);
   assert.equal(mounts, 2, 'Expected the installed Loader to reapply ordinary settings');
   const settingsB = await command({ action: 'settings' });
   assert.equal(settingsB.data.config.maxImages, 1);
@@ -199,27 +278,45 @@ try {
     { effort: 'high', attached: 2 },
     { effort: 'low', attached: 1 },
   ]);
-  await loader.update(id, { config: { ...CONFIG_B, enabled: false } });
-  await loader.await();
+  await changeConfig({ ...CONFIG_B, enabled: false });
   assert.equal(mounts, 3);
   const disabled = await command({ action: 'reader' }, [upload]);
   assert.equal(disabled.ok, false);
   assert.equal(disabled.error.code, 'SCHEMATIC_DISABLED');
   assert.equal(calls.length, 2);
+  if (scratchProfile) {
+    const persisted = boot.readProfilePatches('dsh', profile);
+    const row = persisted.findLast((patch) => patch.id === ENTRY);
+    assert.equal(row?.config.readerEffort, 'low');
+    assert.equal(row?.config.enabled, false);
+    assert.equal(row?.config.maxImages, 1);
+    await removeEntry();
+    await bootScratch();
+    assert.equal(mounts, 4);
+    const reopened = await command({ action: 'settings' });
+    assert.equal(reopened.data.config.enabled, false);
+    assert.equal(reopened.data.config.readerEffort, 'low');
+    assert.equal(reopened.data.config.maxImages, 1);
+  }
   const begin = events
     .filter(({ type }) => type === 'command/run')
     .map(({ data }) => data.commandId);
   const end = events
     .filter(({ type }) => type === 'command/done')
     .map(({ data }) => data.commandId);
-  assert.equal(begin.length, 6);
+  assert.equal(begin.length, scratchProfile ? 10 : 6);
   assert.deepEqual([...begin].sort(), [...end].sort());
-  assert.equal(begin[1], end.at(-2), 'First Reader finishes after all B commands');
+  assert.equal(begin[1], end[scratchProfile ? 6 : 4], 'First Reader finishes after all B commands');
   console.log(
     JSON.stringify(
       {
         dsh: VERSION,
-        scope: 'actual-loader-remount-and-commands-synthetic-child-memory-only',
+        scope: scratchProfile
+          ? 'actual-config-editor-scratch-profile-synthetic-child'
+          : 'actual-loader-remount-and-commands-synthetic-child-memory-only',
+        ...(scratchProfile
+          ? { saved_and_reloaded: true, invalid_save: 'no_patch_change_or_remount' }
+          : {}),
         remounted: true,
         independent_config_digests: true,
         command_pairs: begin.length,
@@ -241,4 +338,11 @@ try {
   }
   for (const release of releases.reverse()) release();
   for (const fiber of fibers.reverse()) await fiber.dispose();
+  if (fixtureDirectory !== undefined) {
+    const owned = realpathSync(fixtureDirectory);
+    assert.equal(owned, fixtureDirectory);
+    assert.equal(dirname(owned), syntheticRoot);
+    assert.match(basename(owned), /^schematic-t17-[A-Za-z0-9]+$/);
+    rmSync(owned, { recursive: true });
+  }
 }
