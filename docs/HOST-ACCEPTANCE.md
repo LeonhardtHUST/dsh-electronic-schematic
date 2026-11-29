@@ -113,7 +113,9 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 **实测的权限边界**：该子请求不见 `schematic` 重工具，但看得到挂在同一 Context 的无操作工具标记。这证实独立 Session 不等于工具隔离；没有调用标记，未挂载文件读写、凭据、命令执行或外部代理工具。此探针不证明生产 preset 的最小权限、正常 Reader 图片派发、真实模型、预算或取消。启用角色并不改变默认关闭策略。
 
-同一探针还直接派发以 `Please draw this schematic.` 开头的合成 Spawn 任务。旧代码实测会暴露重工具及提示，因为 rc.5 为这类程序化请求标记 `source.kind=user`；新增 Session 元数据门禁后两者都未暴露，无操作全局标记仍可见。独立种子会话（普通 fork）及显式激活规则不受本门禁影响；这不是所有程序化入口的身份识别、深度限制或最小权限。
+同一探针还直接派发以 `Please draw this schematic.` 开头的合成 Spawn 任务。旧代码实测会暴露重工具及提示，因为 rc.5 为这类程序化请求标记 `source.kind=user`；新增 Session 元数据门禁后两者都未暴露，无操作全局标记仍可见。独立种子会话（普通 fork）及显式激活规则不受本门禁影响；该自动激活门禁本身不是所有程序化入口的身份识别、深度限制或最小权限。
+
+Reader 和可选角色另向实际 Spawn 提交 `maxDepth: 1`，依赖宿主 `depthLimit` 能力。探针从实际深度为 1 的子 Session 执行 `/schematic` 拓扑审计，宿主拒绝再派发，返回 `SPAWN_DEPTH_LIMIT`，没有孙代适配器请求；根会话的 Reader 和拓扑审计照常。没有深度能力时不派发，也不换未经核验的执行路径。此限制只管本工作台的 Spawn，不能隔离其他已装工具或限制宿主自身的调用。
 
 ## T17：发行版 Loader 重载期间的 Reader 作业
 

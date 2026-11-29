@@ -7,6 +7,9 @@
  */
 import { ProtocolError } from './protocol.js';
 
+// Absolute DSH depth: only the first delegation level may run a schematic job.
+const SCHEMATIC_SPAWN_MAX_DEPTH = 1;
+
 export function childNeedsOptions(route, parent) {
   if (route.provider !== parent.provider || route.model !== parent.model) return true;
   // The same route inherits effort automatically; only an explicitly different
@@ -42,6 +45,12 @@ export async function runSpawn(ctx, options) {
       ? ctx.subagents.getProvider('spawn')
       : undefined;
   if (!spawn) throw new ProtocolError(unavailableCode, unavailableMessage);
+  if (spawn.capabilities?.depthLimit !== true) {
+    throw new ProtocolError(
+      unavailableCode,
+      'the spawn provider cannot enforce a delegation depth limit',
+    );
+  }
   if (childNeedsOptions(route, parent) && !spawn.capabilities?.agentOptions) {
     throw new ProtocolError(
       unavailableCode,
@@ -70,11 +79,18 @@ export async function runSpawn(ctx, options) {
       parent: agent,
       signal,
       delivery: 'caller',
+      maxDepth: SCHEMATIC_SPAWN_MAX_DEPTH,
       ...(agentOptions === undefined ? {} : { agentOptions }),
       ...(presetId === null ? {} : { agentPreset: presetId }),
     });
   } catch (error) {
     if (signal?.aborted) throw new ProtocolError('ABORTED', 'operation was cancelled');
+    if (error?.name === 'SubagentDepthError') {
+      throw new ProtocolError(
+        'SPAWN_DEPTH_LIMIT',
+        'schematic jobs cannot delegate from a child session',
+      );
+    }
     throw new ProtocolError(
       'READER_FAILED',
       `subagent could not start: ${error?.message ?? 'unknown error'}`,

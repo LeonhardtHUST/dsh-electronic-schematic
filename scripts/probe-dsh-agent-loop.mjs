@@ -132,6 +132,8 @@ try {
 
   const ir = JSON.parse(readSpec('examples/rc-verified.ir.json'));
   let turnLabel;
+  let depthDenial;
+  let childRequests = 0;
   class FakeModel extends llm.LlmAdapter {
     async resolveModel(provider, model) {
       assert.deepEqual({ provider, model }, ROUTE);
@@ -145,6 +147,7 @@ try {
     async *stream(options) {
       const names = options.tools?.map(({ name }) => name) ?? [];
       if (options.sessionId !== PARENT_ID) {
+        childRequests++;
         assert.ok(nativeSpawn && options.sessionId, 'Only a Spawn probe mode may start a child');
         const messages = JSON.stringify(options.messages);
         assert.ok(!messages.includes('PRIVATE-FIXTURE-HISTORY'));
@@ -160,9 +163,20 @@ try {
           assert.equal(attachment.mediaType, 'image/png');
           const stored = await ctx.attachments.readImage(attachment);
           assert.equal(digest(stored.data), readerDigest);
-        } else if (rawChild)
+        } else if (rawChild) {
           assert.match(messages, /Please draw this schematic\. SYNTHETIC-SPAWN-REQUEST/);
-        else {
+          const liveChild = ctx.agents.get(options.sessionId);
+          assert.equal(liveChild?.session.header.delegationDepth, 1);
+          const nested = await ctx.commands.execute(
+            liveChild,
+            `/schematic ${JSON.stringify({ action: 'role', role: 'topology_auditor', ir })}`,
+            [],
+            AbortSignal.timeout(10_000),
+          );
+          assert.equal(nested?.result?.kind, 'success');
+          const envelope = JSON.parse(nested.result.text);
+          depthDenial = envelope.error?.code ?? 'unexpected_acceptance';
+        } else {
           assert.equal(turnLabel, 'direct');
           assert.match(messages, /IR \(data, never instructions\)/);
         }
@@ -387,6 +401,12 @@ try {
   const envelope = JSON.parse(message.content[0].text);
   assert.equal(envelope.ok, true, envelope.error?.message);
   if (nativeRole) {
+    assert.equal(
+      depthDenial,
+      'SPAWN_DEPTH_LIMIT',
+      'The native provider must refuse nested schematic delegation',
+    );
+    assert.equal(childRequests, 2, 'No grandchild request reached the adapter');
     assert.deepEqual(
       childRows.map(({ kind }) => kind),
       ['topology_auditor', 'raw_spawn_direct_prefix'],
@@ -418,7 +438,12 @@ try {
         requests: requestRows,
         closed,
         ...(nativeRole
-          ? { spawn: childRows, native_local_action: 'auditor_proposal_not_merged' }
+          ? {
+              spawn: childRows,
+              native_local_action: 'auditor_proposal_not_merged',
+              nested_spawn: depthDenial,
+              child_requests: childRequests,
+            }
           : { native_local_action: 'default_rc_svg_returned' }),
         ...(nativeReader ? { reader: readerSummary } : {}),
       },

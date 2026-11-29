@@ -85,7 +85,8 @@ async function main() {
       },
       llm: { resolveModelInfo: async () => ({ inputModalities: ['text', 'image'] }) },
       subagents: {
-        getProvider: (name) => (name === 'spawn' ? { capabilities: {} } : undefined),
+        getProvider: (name) =>
+          name === 'spawn' ? { capabilities: { depthLimit: true } } : undefined,
         async startActivation(spec) {
           spawnCalls++;
           const images = spec.prompt.filter(({ type }) => type === 'image');

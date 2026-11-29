@@ -110,7 +110,12 @@ function makeReaderHarness({ config = {} } = {}) {
         if (name !== 'spawn') return undefined;
         return {
           name: 'spawn',
-          capabilities: { agentOptions: true, agentPreset: true, outputSchema: true },
+          capabilities: {
+            agentOptions: true,
+            agentPreset: true,
+            outputSchema: true,
+            depthLimit: true,
+          },
         };
       },
       async startActivation(spec) {

@@ -109,6 +109,10 @@
 
 - [新版 0.4.4](docs/evidence/eprj3-passive/README.md#044-独立复跑) 与旧版 0.4.2 均真实生成并复读固定 R/C 工程；独立核对六端子一致，格式无错误，仍有两条 ERC `W001`。两次 0.4.4 的选定工件摘要相同，跨版本摘要不同。保留真实客户端打开与原生导出网表核对。
 
+## P1 单层委派限制 type:progress
+
+- Reader 和可选角色使用宿主 `depthLimit` / `maxDepth: 1`。[rc.5 原生探针](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)验证根会话派发成功，实际子会话再次审计时收到 `SPAWN_DEPTH_LIMIT`、没有孙代模型请求。深度不是权限隔离或总量预算，真实模型预算仍待验收。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

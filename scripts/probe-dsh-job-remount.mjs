@@ -119,7 +119,7 @@ try {
   releases.push(
     ctx.provide('subagents', {
       getProvider: (name) =>
-        name === 'spawn' ? { capabilities: { agentOptions: true } } : undefined,
+        name === 'spawn' ? { capabilities: { agentOptions: true, depthLimit: true } } : undefined,
       async startActivation(spec) {
         calls.push({
           effort: spec.agentOptions?.reasoningEffort ?? parent.reasoningEffort,
