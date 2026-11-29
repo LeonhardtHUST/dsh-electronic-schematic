@@ -105,6 +105,10 @@
 
 - [三档多页基线](docs/P2-ACCEPTANCE.md#多页声明绑定性能基线离线)实测至 16 实例、2,048 局部网、4,064 端子；CLI 和独立端子预期一致。超实例/局部网、显式短接及末页未决交点均拒绝。没有改变 v1 IR 或推进 T01–T18，真实 EDA 客户端和端到端性能仍待验收。
 
+## P2 固定无源工程版本复验 type:progress
+
+- [新版 0.4.4](docs/evidence/eprj3-passive/README.md#044-独立复跑) 与旧版 0.4.2 均真实生成并复读固定 R/C 工程；独立核对六端子一致，格式无错误，仍有两条 ERC `W001`。两次 0.4.4 的选定工件摘要相同，跨版本摘要不同。保留真实客户端打开与原生导出网表核对。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

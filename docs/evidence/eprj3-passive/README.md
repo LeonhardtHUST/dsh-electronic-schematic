@@ -12,7 +12,7 @@
 
 ## 手动离线复跑
 
-本例锁定 `lceda-connect 0.4.2`，不要把同名 PATH 中的其他版本混为已测版本。以下 `CLI` 须指向锁定版本的 CLI JavaScript 文件，`scratch` 为新建的独立临时目录；不使用 `--force` 或 `--gen`。命令不接触当前 EDA 或 DSH 工程。
+历史基线锁定 `lceda-connect 0.4.2`；新版 `0.4.4` 单独记录如下。先执行 `vp exec node "$CLI" --version`，不要把同名 PATH 中的其他版本混为已测版本。以下 `CLI` 须指向锁定版本的 CLI JavaScript 文件，`scratch` 为新建的独立临时目录；不使用 `--force` 或 `--gen`。命令不接触当前 EDA 或 DSH 工程。
 
 ```sh
 vp exec node scripts/export-eprj3-design.mjs docs/evidence/eprj3-passive/passive.ir.json docs/evidence/eprj3-passive/footprints.json > "$scratch/design.json"
@@ -23,4 +23,12 @@ vp exec node "$CLI" eprj3 netlist "$scratch/project" --json > "$scratch/netlist.
 vp exec node docs/evidence/eprj3-passive/verify.mjs "$scratch"
 ```
 
-[记录](readback.json)保存归约的真实回读、校验统计和实际项目文件摘要。只归档自有夹具与回读，不复制 EDA 侧车内置库。哈希绑定本次证据，不替代读回检查、版本或来源人工核对。本次未打开编辑器、未复读目标客户端自身导出的网表，也未核验字体、编辑性、真实封装、布局/布线或仿真。
+[0.4.2 基线](readback.json)保存归约的真实回读、校验统计和实际项目文件摘要。只归档自有夹具与回读，不复制 EDA 侧车内置库。哈希绑定本次证据，不替代读回检查、版本或来源人工核对。
+
+## 0.4.4 独立复跑
+
+2026-11-29 在 WSL2 / Node `26.13.1` 用本机 `lceda-connect 0.4.4` 运行上面的同一流程。试跑没有留下目标工程，真实构建和格式校验退出 0（0 错误、0 警告）；原理图布局 lint 100/100，ERC 仍有 `VIN` 和 `VOUT` 两条 `W001`。独立审计者直接从落盘工程的侧车网表与原始 IR 对比，逐端子确认六端子均对应正确网络，无缺失、额外或重复端子；REF 的第七个符号引脚是标志，不是器件端子。
+
+[0.4.4 回读](readback-v0.4.4.json)和 0.4.2 存档除了 `sha256` 外完全相等：输入、封装选择和 design 摘要相同，工程索引、原理图和 PCB 存根摘要不同。0.4.4 在另外一个新目录重建，三份所列工程文件的摘要及归约读数都相同。这里只对比各自生成、各自回读，未混用 0.4.2 和 0.4.4 的生成器与读取器，也不为跨版本字节差异归因。
+
+两个版本均未打开编辑器、未复读目标客户端自身导出的网表，也未核验字体、编辑性、真实封装、布局/布线或仿真。客户端验收时只打开新建测试项目的 `.eprj3` 索引，保持 `sch/` 与 `pcb/` 子目录同在，不替换或保存用户工程。先读回项目名和页名，再对照本页三组网；即使能打开，仍须单独验证客户端的实际网表。
