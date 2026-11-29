@@ -34,6 +34,12 @@ const scratchRoot = nativeReader ? realpathSync(tmpdir()) : undefined;
 const PARENT_ID = 'schematic-offline-loop';
 const CALL_ID = nativeRole ? 'probe-native-auditor' : 'probe-local-render';
 const PRIOR_CHAT = 'Please summarize the article. PRIVATE-FIXTURE-HISTORY';
+const USAGE = {
+  source: 'child_assistant_messages',
+  output_tokens_observed: 23,
+  assistant_messages_observed: 1,
+  messages_reporting_output_tokens: 1,
+};
 assert.ok(anchor && isAbsolute(anchor), 'Set DSH_INSTALL_DIR to the locked CLI directory.');
 const packagePath = join(anchor, 'package.json');
 const manifest = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -229,6 +235,11 @@ try {
           response = JSON.stringify(canned);
         }
         const block = { type: 'text', text: response };
+        if (!rawChild)
+          yield {
+            type: 'usage',
+            usage: { inputTokens: 91, outputTokens: 23, cacheReadTokens: 12 },
+          };
         yield { type: 'block-start', index: 0, blockType: 'text' };
         yield { type: 'text-delta', index: 0, text: block.text };
         yield { type: 'block-end', index: 0, block };
@@ -316,6 +327,7 @@ try {
     assert.equal(ir.read_status, 'provisional');
     assert.equal(ir.provenance.reader.route_authorization, 'parent_route');
     assert.equal(job.stopReason, 'completed');
+    assert.deepEqual(job.usage, USAGE);
     assert.equal(validation.valid, true);
     assert.equal(ir.observations.crossings[0].resolution, 'ambiguous');
     assert.equal(ir.uncertainties.length, 1);
@@ -364,6 +376,7 @@ try {
       netlist: 'refused',
       preview: 'default_svg',
       forged_review: 'refused',
+      synthetic_usage_receipt: job.usage,
     };
   }
   offPreStep = ctx.on('agent/pre-step', async (payload, next) => {
@@ -454,6 +467,7 @@ try {
     assert.equal(envelope.data.notMerged, true);
     assert.equal(envelope.data.job.route.authorization, 'parent_route');
     assert.equal(envelope.data.job.stopReason, 'completed');
+    assert.deepEqual(envelope.data.job.usage, USAGE);
     assert.deepEqual(envelope.data.proposal, { proposal: 'synthetic observation only' });
   } else {
     assert.equal(envelope.data.format, 'svg');

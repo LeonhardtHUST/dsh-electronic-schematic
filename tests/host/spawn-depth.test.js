@@ -45,6 +45,6 @@ test('shared Spawn helper supplies the host an absolute one-level cap', async ()
       },
     },
   };
-  assert.equal(await runSpawn(ctx, options), result);
+  assert.deepEqual(await runSpawn(ctx, options), { result, usage: undefined });
   assert.equal(called, 1);
 });

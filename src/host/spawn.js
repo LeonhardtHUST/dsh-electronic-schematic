@@ -6,6 +6,7 @@
  * cancellation, and result settlement.
  */
 import { ProtocolError } from './protocol.js';
+import { watchSpawnOutputUsage } from './spawn-usage.js';
 
 // Absolute DSH depth: only the first delegation level may run a schematic job.
 const SCHEMATIC_SPAWN_MAX_DEPTH = 1;
@@ -70,6 +71,7 @@ export async function runSpawn(ctx, options) {
       }
     : undefined;
 
+  const usageWatch = watchSpawnOutputUsage(ctx, agent);
   let activation;
   try {
     activation = await ctx.subagents.startActivation({
@@ -80,10 +82,12 @@ export async function runSpawn(ctx, options) {
       signal,
       delivery: 'caller',
       maxDepth: SCHEMATIC_SPAWN_MAX_DEPTH,
+      ...(usageWatch ? { childId: usageWatch.childId } : {}),
       ...(agentOptions === undefined ? {} : { agentOptions }),
       ...(presetId === null ? {} : { agentPreset: presetId }),
     });
   } catch (error) {
+    usageWatch?.close();
     if (signal?.aborted) throw new ProtocolError('ABORTED', 'operation was cancelled');
     if (error?.name === 'SubagentDepthError') {
       throw new ProtocolError(
@@ -100,13 +104,14 @@ export async function runSpawn(ctx, options) {
   const onAbort = () => {
     if (typeof activation.dispose === 'function') activation.dispose().catch(() => {});
   };
-  if (signal?.aborted) {
-    onAbort();
-    throw new ProtocolError('ABORTED', 'operation was cancelled');
-  }
-  signal?.addEventListener?.('abort', onAbort, { once: true });
   try {
-    return await activation.result;
+    if (signal?.aborted) {
+      onAbort();
+      throw new ProtocolError('ABORTED', 'operation was cancelled');
+    }
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+    const result = await activation.result;
+    return { result, usage: usageWatch?.read(activation.childId) };
   } catch (error) {
     if (signal?.aborted) throw new ProtocolError('ABORTED', 'operation was cancelled');
     throw new ProtocolError(
@@ -115,6 +120,7 @@ export async function runSpawn(ctx, options) {
     );
   } finally {
     signal?.removeEventListener?.('abort', onAbort);
+    usageWatch?.close();
   }
 }
 

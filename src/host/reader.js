@@ -243,7 +243,7 @@ export async function runReader(ctx, request, env) {
   assertSelectionUnchanged(agent, initialSelection, 'READER_ROUTE_CHANGED');
   // Policy may also have changed while the attachment service was pending.
   const authorization = authorizeChildRoute(agent, route, main);
-  const result = await runSpawn(ctx, {
+  const { result, usage } = await runSpawn(ctx, {
     agent,
     signal,
     prompt,
@@ -269,7 +269,12 @@ export async function runReader(ctx, request, env) {
       noDiagram: true,
       reason: typeof parsed.reason === 'string' ? parsed.reason : 'no circuit diagram detected',
       provisional: true,
-      job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
+      job: {
+        id: job.id,
+        startedAt: job.startedAt,
+        configHash: job.configHash,
+        ...(usage ? { usage } : {}),
+      },
     };
   }
 
@@ -325,6 +330,7 @@ export async function runReader(ctx, request, env) {
       startedAt: job.startedAt,
       completedAt,
       configHash: job.configHash,
+      ...(usage ? { usage } : {}),
       route: {
         provider: route.provider,
         model: route.model,

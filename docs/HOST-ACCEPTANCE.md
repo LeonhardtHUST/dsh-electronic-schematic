@@ -127,6 +127,8 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 Reader 和可选角色另向实际 Spawn 提交 `maxDepth: 1`，依赖宿主 `depthLimit` 能力。探针从实际深度为 1 的子 Session 执行 `/schematic` 拓扑审计，宿主拒绝再派发，返回 `SPAWN_DEPTH_LIMIT`，没有孙代适配器请求；根会话的 Reader 和拓扑审计照常。没有深度能力时不派发，也不换未经核验的执行路径。此限制只管本工作台的 Spawn，不能隔离其他已装工具或限制宿主自身的调用。
 
+成功的 Reader/角色作业可附 `job.usage`：启动前按新分配的子 Session ID 和父会话身份监听原生 `assistant/message`，只累计宿主回报的 `outputTokens`，并同时返回观察与回报消息数。数据缺失或不可安全累计时不返回用量，不假报零。两种原生探针均把假适配器提供的 23 个输出 Token 接到对应作业；单测覆盖子会话交错、缺失及溢出。新增候选归档 SHA-256 `9c7b29ff993e6b3a9032222fe91aaac6204cb9226f53581deed774ec72f0ac4a`；临时 profile 安装后以包入口复验 Reader 回执，卸载恢复原组合。此回执不是全量用量或账单（不能覆盖未产生助手消息的请求，也不统计输入、缓存或价格），不代表实际模型消耗或总预算，不替代 T16。
+
 ## T17：发行版 Loader 重载期间的 Reader 作业
 
 ```sh

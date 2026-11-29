@@ -123,7 +123,7 @@ export async function runRole(ctx, env) {
   env.assertRoleAllowed?.();
   assertSelectionUnchanged(agent, initialSelection, 'ROLE_ROUTE_CHANGED');
   const authorization = authorizeChildRoute(agent, route, main);
-  const result = await runSpawn(ctx, {
+  const { result, usage } = await runSpawn(ctx, {
     agent,
     signal,
     prompt,
@@ -154,6 +154,7 @@ export async function runRole(ctx, env) {
       id: job.id,
       startedAt: job.startedAt,
       configHash: job.configHash,
+      ...(usage ? { usage } : {}),
       route: {
         provider: route.provider,
         model: route.model,
