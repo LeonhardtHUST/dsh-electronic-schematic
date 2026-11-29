@@ -87,6 +87,14 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 未测：专用 profile 无模型 provider，未发送 `/schematic` 命令/Validate/Reader/设置；未测 Desktop 窗口内面板；未在 Windows 执行真实后端或 ngspice。
 
+## rc.5 有界自动激活
+
+`auto` 只在 `agent/inbox/claimed` 检查当前认领消息：限 DSH 标为 `source.kind=user` 的直接中英文请求，首个文本块不超过 2,048 字符。没有扫描 Session 历史、打开图片、触发 Reader、调用模型或记录输入。输出偏好不参与判定；未匹配时仍可手动启用。
+
+自动状态以实际 Agent/Session 对象及轮次识别，`turn/end` 后释放，取消、idle 和 dispose 也阻断后续使用；手动启用不随轮次释放。锁定版先解析工具、组装提示，才进入 `agent/pre-step`。因此首个步骤可见重工具，但执行前必须由下游接受的消息再次通过路由；若候选被剔除或改成非电路请求，禁止工具执行并清空后续组装，**不能收回已经冻结的那一次工具声明和提示**。自动状态不是授权，也不绕过宿主限制或执行门禁。
+
+设置 `DSH_INSTALL_DIR` 为 rc.5 安装目录的绝对路径后，运行 `vp exec node scripts/probe-dsh-auto-activation.mjs`。使用实际 Cordis、工具和提示服务，结合合成 Agent/Session 事件验证普通聊天隐藏、直接请求首步放行、同轮保留、跨会话隔离、轮末释放及被移除消息对应的陈旧工具拒绝。未启动实际 AgentLoop 或模型，不测 provider wire、Token 或工作台。
+
 ## 工作台与新增行为
 
 1. 在已连接、获授权的 DSH 页面确认「原理图工作台」侧栏与主面板都可访问。在面板选定本次专用会话后，从源码提交 `d093774` 取得[合成混合逻辑门 IR](../tests/fixtures/mixed-gates.ir.json)（安装包不含此夹具），记录所用文件的 SHA-256。导入后先校验，再选 Default 和 SVG 做预览。记录输出报告的 AND/OR `logic_shape: distinctive-shape`、A/B/Y 端子映射、`source_execution: not-executed` 及候选警告；检查面板无加载错误、标签可读，必要时人工下载预览 SVG 并保留原文件。该新增行为用于区分旧 Host；不能仅凭它确认 Client 字节或标准符合性。

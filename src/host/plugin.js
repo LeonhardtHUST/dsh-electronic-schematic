@@ -7,6 +7,7 @@ import { createOperations } from './operations.js';
 import { parseCommandLine, fail, stringifyEnvelope } from './protocol.js';
 import { registerTools } from './tools.js';
 import { activationState } from './activation.js';
+import { createAutoActivation } from './auto-activation.js';
 
 const PROMPT_SECTION = [
   'A schematic workbench is active for this Session.',
@@ -51,8 +52,9 @@ export function apply(ctx, rawConfig) {
   }
   const readConfig = () => readEntryConfig(ctx, initial);
   const active = new Set();
+  const autoActivation = createAutoActivation(readConfig);
   // The default bundle provides neither simulation execution nor per-job authorization.
-  const operations = createOperations({ ctx, readConfig, active });
+  const operations = createOperations({ ctx, readConfig, active, autoActivation });
 
   const commands =
     ctx.commands ?? (typeof ctx.get === 'function' ? ctx.get('commands') : undefined);
@@ -109,9 +111,10 @@ export function apply(ctx, rawConfig) {
   }
 
   const tools = ctx.tools ?? (typeof ctx.get === 'function' ? ctx.get('tools') : undefined);
-  if (tools && typeof tools.register === 'function') {
-    registerTools(ctx, { operate: operations.operate, active, readConfig });
-  }
+  const heavyTool =
+    typeof tools?.register === 'function'
+      ? registerTools(ctx, { operate: operations.operate, active, readConfig, autoActivation })
+      : undefined;
 
   const systemPrompt =
     ctx.systemPrompt ?? (typeof ctx.get === 'function' ? ctx.get('systemPrompt') : undefined);
@@ -121,19 +124,49 @@ export function apply(ctx, rawConfig) {
         systemPrompt.section({
           name: 'schematic:gate',
           order: 500,
-          text: (context) =>
-            activationState(readConfig(), active, context?.agent).active ? PROMPT_SECTION : '',
+          text: (context) => {
+            if (
+              !heavyTool ||
+              !activationState(readConfig(), active, context?.agent, autoActivation).active
+            )
+              return '';
+            // rc.5 may restrict or shadow our registration independently of
+            // activation. Never advertise it outside the admitted step set.
+            if (
+              typeof tools.get === 'function' &&
+              (!context.toolSet ||
+                tools.get('schematic', context.scope, context.toolSet) !== heavyTool)
+            )
+              return '';
+            return PROMPT_SECTION;
+          },
         }),
       'schematic: prompt section',
     );
   }
 
   if (typeof ctx.on === 'function') {
+    // In rc.5 claim precedes visibility and prompt assembly; pre-step follows
+    // both. Revocation protects execution and later steps, not the frozen set.
+    ctx.effect(
+      () => ctx.on('agent/inbox/claimed', autoActivation.claimed),
+      'schematic: route inbox',
+    );
+    ctx.effect(
+      () => ctx.on('agent/pre-step', autoActivation.preStep, { prepend: true }),
+      'schematic: verify admitted intent',
+    );
+    ctx.effect(
+      () => ctx.on('session/event', autoActivation.sessionEvent),
+      'schematic: release turn',
+    );
+    ctx.effect(() => ctx.on('agent/status', autoActivation.status), 'schematic: release idle');
     ctx.effect(
       () =>
         ctx.on('agent/disposed', (payload) => {
           const id = payload?.agent?.id ?? payload?.id;
           if (typeof id === 'string') active.delete(id);
+          autoActivation.release(payload?.agent);
         }),
       'schematic: activation cleanup',
     );

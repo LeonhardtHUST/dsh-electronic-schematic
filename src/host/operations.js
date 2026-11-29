@@ -236,6 +236,7 @@ export function createOperations(runtime) {
     ctx,
     readConfig,
     active,
+    autoActivation,
     renderRunner,
     authorizeRender,
     simulationRunner,
@@ -245,7 +246,7 @@ export function createOperations(runtime) {
   const handlers = {
     async status(request, env) {
       const config = readConfig();
-      const activation = activationState(config, active, env.agent);
+      const activation = activationState(config, active, env.agent, autoActivation);
       let configInfo = { valid: true, errors: [] };
       try {
         const routing = routingConfig(config, null);
@@ -281,6 +282,7 @@ export function createOperations(runtime) {
       const agent = requireAgent(env);
       const activation = activationState(readConfig(), active, agent);
       active.delete(agent.id);
+      autoActivation?.release(agent);
       return { active: activation.mode === 'always', mode: activation.mode };
     },
 

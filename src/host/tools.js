@@ -89,11 +89,12 @@ function assertHeavyArgs(args) {
 /**
  * Register the gate and conditional tools.
  * @param {object} ctx Host context.
- * @param {{ operate: Function, active: Set<string>, readConfig: () => object }} runtime
+ * @param {{ operate: Function, active: Set<string>, readConfig: () => object, autoActivation?: object }} runtime
  */
 export function registerTools(ctx, runtime) {
-  const { operate, active, readConfig } = runtime;
-  const state = (agent) => activationState(readConfig(), active, agent);
+  const { operate, active, readConfig, autoActivation } = runtime;
+  const state = (agent, options) =>
+    activationState(readConfig(), active, agent, autoActivation, options);
   const disabled = () => fail('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
   const unavailable = () =>
     fail(
@@ -154,7 +155,7 @@ export function registerTools(ctx, runtime) {
     'Run one schematic workbench action over an IR: validate, report, components_csv, erc, simulate (prepare only), preset, power, catalog, route, netlist, render, examples, reader, role, settings. Returns a JSON envelope.',
     HEAVY_PARAMETERS,
     async (args, exec) => {
-      const current = state(exec.agent);
+      const current = state(exec.agent, { admittedOnly: true });
       if (!current.enabled) return disabled();
       if (!current.active)
         return fail('SCHEMATIC_INACTIVE', 'activate the schematic workbench first');
@@ -185,6 +186,7 @@ export function registerTools(ctx, runtime) {
       }),
     'schematic: heavy tool',
   );
+  return heavyTool;
 }
 
 export { HEAVY_ACTIONS };

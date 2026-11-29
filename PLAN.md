@@ -83,6 +83,11 @@
 - [固定 R/C](docs/evidence/eprj3-passive/README.md)经受限适配器输出按器件显式指定封装的设计 JSON，锁定 `lceda-connect 0.4.2` 真实生成临时 `.eprj3`；独立回读确认六端子、三网络和 REF 标志。格式门无错误；记录两项缺电源标志的 ERC 警告，不为通过而改输入。
 - 只验离线文件和固定二端子样本，不开编辑器、不复制厂商库、不做 PCB 布线或仿真。P2 真多页、客户端打开、版本扩展及之前的已安装工作台人工复核均保留待办。
 
+## rc.5 直接意图与轮内自动激活 type:progress
+
+- [发行版服务探针](docs/HOST-ACCEPTANCE.md#rc5-有界自动激活)验证 `auto` 从本轮直接用户文本首步展示重工具和提示，后续仅在本轮有效；手动启用保持旧行为。预路由不发送模型、读取附件或扫描历史。
+- rc.5 工具/提示先冻结，随后 `pre-step` 核对输入。候选被下游移除，拒绝陈旧声明的执行并阻止下一步注入，但不能撤回此次冻结内容。真实 AgentLoop、Token 与新版安装的照片闭环仍要分别取证。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

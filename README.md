@@ -37,7 +37,7 @@ vp check
 - IR 验证使用 JSON Schema 2020-12；拓扑检查独立处理导线、端子、带作用域的网络标签与交叉点。
 - 输出预设与读图识别独立。电源显示只控制呈现，不移除语义 IR 中的供电连接。
 - Reader 仅使用 DSH 已注册模型和原生子代理，作业固定模型、effort 与配置快照。图片/OCR 不可信，Reader 返回结果仍需验证。
-- `auto` 默认只向模型提供状态和激活入口，重工具在激活后的模型步骤提供；`explicit` 由用户在面板启用，或调用 `/schematic {"action":"activate"}`。`always` 始终启用；`off` 隐藏模型工具并拒绝新工作请求，保留设置恢复入口。暂时激活可通过 `deactivate` 释放，不保证模型会自动调用。
+- `auto` 默认只向模型提供状态和激活入口。收到「请绘制这张电路原理图」或 “Please draw this schematic” 等直接请求时，首个模型步骤可见重工具，轮次结束即释放。匹配不到时可手动启用；`explicit` 只靠面板或 `/schematic {"action":"activate"}` 启用。手动启用可用 `deactivate` 释放；`always` 始终启用；`off` 隐藏模型工具并拒绝新工作请求，保留设置恢复入口。
 
 ## 导出边界
 

@@ -212,6 +212,10 @@ agent-browser --session $session close
 
 `vp exec node --test tests/host/host.test.js tests/host/reader-admission.test.js`：Reader 在校验拓扑前拒绝模型输出中的 `revision_state`、交点 `user_confirmation` 或不确定项 `resolution_status`，返回 `READER_INVALID_IR`，不输出部分 IR。正常读图结果保留交点观测与不确定性，状态只能为 `draft` 或 `provisional`。本地模拟只验证 Reader 的输出边界，不验证通用 IR 的证据真实性；T14 的真实 Reader 单样本证据另见上表。
 
+## P0-4 认领消息的有限自动路由
+
+[发行版 rc.5 工具与提示服务探针](HOST-ACCEPTANCE.md#rc5-有界自动激活)及 `vp exec node --test tests/host/auto-activation.test.js` 验证直接意图、普通聊天、取消与轮末释放；探针不启动真实 AgentLoop、模型或工作台。拒绝职权提升：看见工具不等于调用授权，若下游移除首次认领输入，冻结工具仍不能执行。既有 T16 三组真 Token 结果不引用本版本新增能力，须在新候选上重测；T17 不变。
+
 ## 待补证据
 
 - Windows/Linux CI目前仅有配置，未推送/远端执行。不能替代安装E2E。
