@@ -1,6 +1,6 @@
 import { has } from '../core/data.js';
 import { resolvePower } from '../core/policies.js';
-import { text, xml } from './escape.js';
+import { text, xml, tex, py } from './escape.js';
 
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const empty = (value) => value === undefined || (record(value) && Object.keys(value).length === 0);
@@ -63,6 +63,57 @@ export function prepareLogicGate(component, ir, origin, powerPresentation) {
       device_kind: component.device_kind ?? null,
     }),
   };
+}
+
+const SOURCE_PINS = [
+  ['A', 'in 1', 'in1', 'left'],
+  ['B', 'in 2', 'in2', 'left'],
+  ['Y', 'out', 'out', 'right'],
+];
+const gatePinLabel = (row, pin) => `${pin}: ${row.terminals[pin]}`;
+const isAnd = (row) => row.component.type === 'logic_basic.and';
+
+export function logicGateTex(row, index, y) {
+  const name = `gate_${index}`;
+  const kind = isAnd(row) ? 'and' : 'or';
+  // CircuiTikZ 1.6.6 includes the internal mark for European AND/OR nodes.
+  const family = row.logic_shape === 'rectangular' ? 'european' : 'ieeestd';
+  return [
+    `\\node[shape=${family} ${kind} port,number inputs=2] (${name}) at (2,${y}) {};`,
+    `\\node[above=3pt] at (${name}.north) {${tex(`${row.component.id} ${kind.toUpperCase()}`)}};`,
+    ...SOURCE_PINS.map(
+      ([pin, anchor, , loc]) =>
+        `\\draw (${name}.${anchor}) node[circ]{} node[${loc}]{${tex(gatePinLabel(row, pin))}};`,
+    ),
+  ];
+}
+
+export function logicPythonText(value) {
+  // Schemdraw's text-mode SVG parser treats paired dollar signs as math and
+  // parses ampersands as XML markup. Keep labels literal, or refuse them.
+  if (value.includes('$')) {
+    throw Object.assign(new Error('Schemdraw logic labels containing $ are not supported'), {
+      code: 'RENDER_UNSUPPORTED',
+    });
+  }
+  return py(value.replaceAll('&', '&amp;'));
+}
+
+export function logicGatePython(row, index, y) {
+  const name = `gate_${index}`;
+  const kind = isAnd(row) ? 'And' : 'Or';
+  if (row.logic_shape !== 'distinctive-shape')
+    throw Object.assign(new Error('Schemdraw rectangular AND/OR mapping is unavailable'), {
+      code: 'RENDER_UNSUPPORTED',
+    });
+  return [
+    `    ${name} = logic.${kind}(inputs=2).at((0, ${y})).right().label(${logicPythonText(`${row.component.id} ${kind.toUpperCase()}`)}, loc='top')`,
+    `    drawing += ${name}`,
+    ...SOURCE_PINS.map(
+      ([pin, , anchor, loc]) =>
+        `    drawing += elm.Dot().at(${name}.${anchor}).label(${logicPythonText(gatePinLabel(row, pin))}, loc='${loc}', fontsize=9)`,
+    ),
+  ];
 }
 
 export function logicGateSvg(row, y) {

@@ -82,6 +82,17 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 `vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。第 84 轮已在隔离环境直接执行两后端并完成独立回读（[证据](evidence/rlc-backends/README.md)）；Host `render_execute` 受信 runner 仍未接通，双后端实测覆盖固定 RLC 与固定反相/同相运放夹具。
 
+### 二输入 AND/OR 源码候选
+
+[固定混合门夹具](../tests/fixtures/mixed-gates.ir.json)现支持两种候选源码。只接受已确认或原生数字 IR、显式 `A/B/Y`，无未决项、封装/供电或器件模型；不从图片候选推断门型或端子。默认非严格预设保持源 IR 的拓扑，源文件本身不执行。
+
+| 后端                                                                                                | 门形选择                                                                | 端子锚点与拒绝                                                                                        |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| CircuiTikZ（本机 1.6.6 源码核查）                                                                   | `ieeestd and/or port` 特征形；`european and/or port` 矩形，标识由库绘制 | 显式双输入，`in 1` 上、`in 2` 下、`out` 右；生成内部节点 ID，转义外部网标                             |
+| [Schemdraw 0.23](https://raw.githubusercontent.com/cdelker/schemdraw/0.23/schemdraw/logic/logic.py) | `logic.And/Or(inputs=2)` 特征形；矩形显式拒绝，不用其他门形替换         | `in1`/`in2`/`out` 映射 `A/B/Y`；含逻辑门的文件固定 SVG 文本模式，对 `&` 做一次编码，拒绝 `$` 数学文本 |
+
+复验 `vp exec node --test tests/render/mixed-gates.test.js`。源级测试检查不同门形、六个端子组、引脚锚点、标签转义和拒绝分支；严格预设仍返回 `SYMBOL_UNVERIFIED`，真实 provisional 存档仍拒绝机械源。这不是编译、实际 SVG 回读、标准核验或 Host runner 证据。待另行获准后执行固定夹具，分别从实际 SVG 回读锚点、功能标识、端子分组及参考地，不把同时返回的内置 SVG 当作机械产物。
+
 ### DSH rc.5 执行接入的未验证边界
 
 源码审计发现：宿主 `subprocess` 管理进程而非完整隔离；`sandbox.confine` 的文件约束不能代替禁网、读隔离、硬资源上限。`approval.request` 需要已打开的 Agent turn；空闲工作台的 `commands.execute` 本身不创建 turn，因此默认不能把执行授权接在该路径上。问答 UI 可作为后续测试候选，但它本身不是审批策略或审计，不能用于绕过 `never`。先在获准的专用 Host 用无执行副作用的 fake runner 验证拒绝、授权摘要绑定、取消和防重放，再考虑实体 runner。

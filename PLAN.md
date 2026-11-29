@@ -53,6 +53,11 @@
 - 增加仅内置 SVG 的通用 SPST 候选：必须有明确开/闭位置及两个已观察端子，不接收封装、供电或仿真模型；不改变端子网表，不声称标准符合性，不推断联动。以[真实照片存档 IR](docs/evidence/reader-photo/README.md#归档-ir-的本地-default-重绘)本地回放，两个开关与四个端子网标可预览，X1/X2 仍待定。
 - 产物在 Chromium 核对线段和文字，不算安装工作台测试或重新调用模型。真实同纸本人工复核、两种机械源与严格符号仍各按其验收范围处理。
 
+## 有限 AND/OR 双后端源码 type:progress
+
+- [候选 AND/OR 源码](docs/RENDER-EXECUTION.md#二输入-andor-源码候选)使用明确的三端子与已确认/原生数字 IR；CircuiTikZ 生成特征形与矩形门，Schemdraw 生成特征形并拒绝矩形，不静默换符。
+- 本轮只验证生成文本、引脚映射和拒绝路径，未执行生成代码。固定 P0/P1 的双后端实际编译及回读仍按既有证据范围，严格式、临时照片导出和 SPICE 门禁不变。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

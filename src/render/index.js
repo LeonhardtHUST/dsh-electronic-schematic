@@ -11,7 +11,13 @@ import { assertRenderVerification } from './verification.js';
 import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
 import { prepareLm393, lm393SvgRows } from './lm393.js';
 import { prepareAds8681w, ads8681wSvgRows } from './ads8681w.js';
-import { prepareLogicGate, logicGateSvg } from './logic-gate.js';
+import {
+  prepareLogicGate,
+  logicGateSvg,
+  logicGateTex,
+  logicGatePython,
+  logicPythonText,
+} from './logic-gate.js';
 import { planPullupOmissions } from './pullup-presentation.js';
 
 const SUPPORTED = new Map([
@@ -345,6 +351,10 @@ function texSource(rows, referenceLegend) {
       lines.push(...texOpamp(row, index, y));
       continue;
     }
+    if (row.kind === 'logic-gate') {
+      lines.push(...logicGateTex(row, index, y));
+      continue;
+    }
     const style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
     const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
     const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
@@ -363,16 +373,16 @@ function texSource(rows, referenceLegend) {
   lines.push('\\end{circuitikz}', '\\end{document}');
   return `${lines.join('\n')}\n`;
 }
-function pythonOpamp(row, index, y) {
+function pythonOpamp(row, index, y, quote) {
   // Schemdraw 0.23: in2 is non-inverting, in1 is inverting; vd/vs are supply anchors.
   const opamp = `opamp_${index}`;
-  const caption = py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
+  const caption = quote(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
   const lines = [
     `    ${opamp} = elm.Opamp(sign=True, leads=True).at((0, ${y})).right().label(${caption})`,
     `    drawing += ${opamp}`,
-    `    drawing += elm.Dot().at(${opamp}.in2).label(${py(row.terminals.IN_PLUS)}, loc='left')`,
-    `    drawing += elm.Dot().at(${opamp}.in1).label(${py(row.terminals.IN_MINUS)}, loc='left')`,
-    `    drawing += elm.Dot().at(${opamp}.out).label(${py(row.terminals.OUT)}, loc='right')`,
+    `    drawing += elm.Dot().at(${opamp}.in2).label(${quote(row.terminals.IN_PLUS)}, loc='left')`,
+    `    drawing += elm.Dot().at(${opamp}.in1).label(${quote(row.terminals.IN_MINUS)}, loc='left')`,
+    `    drawing += elm.Dot().at(${opamp}.out).label(${quote(row.terminals.OUT)}, loc='right')`,
   ];
   if (row.power_presentation.display.supply_pins === 'show') {
     for (const [pin, anchor, direction, loc, variable] of [
@@ -382,7 +392,7 @@ function pythonOpamp(row, index, y) {
       lines.push(
         `    ${variable} = elm.Line().at(${opamp}.${anchor}).${direction}().length(0.55)`,
         `    drawing += ${variable}`,
-        `    drawing += elm.Dot().at(${variable}.end).label(${py(row.power_terminals[pin])}, loc='${loc}')`,
+        `    drawing += elm.Dot().at(${variable}.end).label(${quote(row.power_terminals[pin])}, loc='${loc}')`,
       );
     }
   } else if (row.power_presentation.display.hidden_power_annotation === 'show') {
@@ -395,6 +405,8 @@ function pythonOpamp(row, index, y) {
 
 function pythonSource(rows, referenceLegend) {
   const pitch = rows.some(({ kind }) => kind === 'opamp') ? 4 : 2.4;
+  const hasLogic = rows.some(({ kind }) => kind === 'logic-gate');
+  const quote = hasLogic ? logicPythonText : py;
   const lines = [
     '# Candidate schematic only; not standards certification.',
     '# Repeated net labels represent the same electrical net.',
@@ -402,13 +414,25 @@ function pythonSource(rows, referenceLegend) {
     '# Execution requires an independent authorized runner; the plugin itself never runs this file.',
     'import schemdraw',
     'import schemdraw.elements as elm',
+    ...(hasLogic
+      ? [
+          'import schemdraw.logic as logic',
+          'from schemdraw.backends import svg as svg_backend',
+          '',
+          "svg_backend.config.text = 'text'",
+        ]
+      : []),
     '',
     "with schemdraw.Drawing(canvas='svg', file='diagram.svg', show=False, margin=1) as drawing:",
   ];
   for (const [index, row] of rows.entries()) {
     const y = -index * pitch;
     if (row.kind === 'opamp') {
-      lines.push(...pythonOpamp(row, index, y));
+      lines.push(...pythonOpamp(row, index, y, quote));
+      continue;
+    }
+    if (row.kind === 'logic-gate') {
+      lines.push(...logicGatePython(row, index, y));
       continue;
     }
     const primitive = {
@@ -419,19 +443,19 @@ function pythonSource(rows, referenceLegend) {
       I: 'SourceI',
     }[row.kind];
     lines.push(
-      `    drawing += elm.Dot().at((0, ${y})).label(${py(row.terminals['1'])}, loc='left')`,
+      `    drawing += elm.Dot().at((0, ${y})).label(${quote(row.terminals['1'])}, loc='left')`,
     );
     // Schemdraw draws SourceV with + at the far end; reverse it so the
     // positive terminal is terminal 1 (left), matching the IR/SPICE order.
     const polarity = row.kind === 'V' ? '.reverse()' : '';
     lines.push(
-      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4)${polarity}.label(${py(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
+      `    drawing += elm.${primitive}().at((0, ${y})).right().length(4)${polarity}.label(${quote(`${row.component.id}${row.value ? `: ${row.value}` : ''}`)})`,
     );
-    lines.push(`    drawing += elm.Dot().label(${py(row.terminals['2'])}, loc='right')`);
+    lines.push(`    drawing += elm.Dot().label(${quote(row.terminals['2'])}, loc='right')`);
   }
   if (referenceLegend)
     lines.push(
-      `    drawing += elm.Label().at((0, ${-rows.length * pitch})).label(${py(referenceLegend)}, loc='right')`,
+      `    drawing += elm.Label().at((0, ${-rows.length * pitch})).label(${quote(referenceLegend)}, loc='right')`,
     );
   return `${lines.join('\n')}\n`;
 }
@@ -503,7 +527,14 @@ export function renderSchematic(ir, options = {}) {
         : component.type === 'logic.or'
           ? 'logic_basic.or'
           : component.type;
-    if (backend === 'svg' && ['logic_basic.and', 'logic_basic.or'].includes(logicAlias)) {
+    if (['logic_basic.and', 'logic_basic.or'].includes(logicAlias)) {
+      if (
+        backend !== 'svg' &&
+        !['verified', 'author-confirmed', 'born-digital'].includes(ir.read_status)
+      )
+        throw unsupported(
+          'conceptual logic source export requires confirmed or born-digital connectivity',
+        );
       const origin = resolvePreset(preset, {
         element: logicAlias,
         component_overrides,

@@ -11,6 +11,10 @@ import { renderSchematic } from '../../src/render/index.js';
 
 const fixture = () =>
   JSON.parse(readFileSync(new URL('../fixtures/mixed-gates.ir.json', import.meta.url), 'utf8'));
+const sourceBackends = [
+  ['circuitikz', 'tex'],
+  ['schemdraw', 'py'],
+];
 const families = [['IEEE'], ['IEC', 'GB/T'], ['GB/T']];
 const overrides = (system, standard) => ({
   preset: 'custom',
@@ -162,11 +166,13 @@ for (const [label, mutate] of [
     },
   ],
 ]) {
-  test(`T03 conceptual preview rejects ${label}`, () => {
+  test(`T03 conceptual gate mapping rejects ${label}`, () => {
     const ir = fixture();
     mutate(ir.components[0]);
     assert.equal(validateIRLifecycle(ir).valid, true);
-    assert.throws(() => renderSchematic(ir), { code: 'RENDER_UNSUPPORTED' });
+    for (const backend of ['svg', ...sourceBackends.map(([name]) => name)]) {
+      assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
+    }
   });
 }
 
@@ -209,23 +215,163 @@ test('T03 Reader logic aliases and generic gate class remain redrawable', () => 
       { id: 'R1', type: 'passive.resistor' },
     ],
   );
+  for (const [backend] of sourceBackends) {
+    const canonical = renderSchematic(fixture(), { backend });
+    const aliased = renderSchematic(ir, { backend });
+    assert.equal(aliased.source, canonical.source);
+  }
+});
+
+const gateLabels = [
+  ['A: INPUT_A', 'B: INPUT_B', 'Y: GATE_OUT'],
+  ['A: GATE_OUT', 'B: INPUT_C', 'Y: OUT'],
+];
+const expectedGateLabels = (backend) =>
+  backend === 'circuitikz'
+    ? gateLabels.map((labels) => labels.map((label) => label.replaceAll('_', String.raw`\_`)))
+    : gateLabels;
+
+function renameFirstInput(ir, net) {
+  ir.nets[net] = ir.nets.INPUT_A;
+  delete ir.nets.INPUT_A;
+  ir.components[0].terminals.A = net;
+}
+
+function assertTexGates(source, family) {
+  const lines = source.split('\n');
+  for (const [index, kind] of ['and', 'or'].entries()) {
+    const declaration = lines.find((line) => line.includes(`(gate_${index})`));
+    assert.ok(declaration?.includes(`shape=${family} ${kind} port`), declaration);
+    assert.match(declaration, /number inputs=2/);
+  }
+}
+
+function assertSourceLabels(source, backend, labels) {
+  const lines = source.split('\n');
+  for (const [index, expectedLabels] of labels.entries()) {
+    let previous = -1;
+    for (const [pin, label] of expectedLabels.entries()) {
+      const anchor =
+        backend === 'circuitikz'
+          ? `(gate_${index}.${['in 1', 'in 2', 'out'][pin]})`
+          : `elm.Dot().at(gate_${index}.${['in1', 'in2', 'out'][pin]})`;
+      const side = pin === 2 ? 'right' : 'left';
+      const literal = backend === 'circuitikz' ? `{${label}}` : `.label("${label}"`;
+      const position = backend === 'circuitikz' ? `node[${side}]` : `loc='${side}'`;
+      const current = lines.findIndex(
+        (line) => line.includes(anchor) && line.includes(literal) && line.includes(position),
+      );
+      assert.ok(current > previous, `expected ${anchor} to display ${literal} in A/B/Y order`);
+      previous = current;
+    }
+  }
+}
+
+for (const [backend, format] of sourceBackends) {
+  for (const preset of ['default', 'ieee-classic']) {
+    test(`T03 ${backend} ${preset} generates distinctive AND/OR source in canonical terminal order`, () => {
+      const ir = fixture();
+      for (const component of ir.components.slice(0, 2)) {
+        const { A, B, Y } = component.terminals;
+        component.terminals = { Y, B, A };
+      }
+      const before = structuredClone(ir);
+      const result = renderSchematic(ir, { backend, preset });
+      assert.equal(result.format, format);
+      assert.equal(result.report.backend, backend);
+      assert.equal(result.report.source_execution, 'not-executed');
+      assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
+      assert.equal(result.report.claim_strict_compliance, false);
+      assert.deepEqual(ir, before);
+      for (const [index, row] of result.report.components.slice(0, 2).entries()) {
+        assert.equal(row.logic_shape, 'distinctive-shape');
+        assert.deepEqual(row.terminals, ir.components[index].terminals);
+      }
+      if (backend === 'circuitikz') {
+        assertTexGates(result.source, 'ieeestd');
+      } else {
+        assert.match(result.source, /^import schemdraw\.logic as logic$/m);
+        assert.match(result.source, /^svg_backend\.config\.text = 'text'$/m);
+        assert.match(result.source, /^ +gate_0 = logic\.And\(inputs=2\)/m);
+        assert.match(result.source, /^ +gate_1 = logic\.Or\(inputs=2\)/m);
+      }
+      assertSourceLabels(result.source, backend, expectedGateLabels(backend));
+    });
+  }
+
+  test(`T03 ${backend} escapes quotes, backslashes and TeX punctuation in gate labels`, () => {
+    const ir = fixture();
+    const net = String.raw`IN"'\_%{x}&OUT`;
+    renameFirstInput(ir, net);
+    const { source } = renderSchematic(ir, { backend });
+    const escaped =
+      backend === 'circuitikz'
+        ? String.raw`A: IN"'\textbackslash{}\_\%\{x\}\&OUT`
+        : String.raw`A: IN\"'\\_%{x}&amp;OUT`;
+    const labels = expectedGateLabels(backend);
+    assertSourceLabels(source, backend, [[escaped, ...labels[0].slice(1)], labels[1]]);
+    assert.ok(!source.includes(`A: ${net}`));
+  });
+}
+
+test('T03 Schemdraw logic drawings reject math delimiters in text labels', () => {
+  const ir = fixture();
+  renameFirstInput(ir, 'IN$OUT$');
   assert.throws(() => renderSchematic(ir, { backend: 'schemdraw' }), {
     code: 'RENDER_UNSUPPORTED',
+    message: /labels containing \$/,
   });
 });
 
-test('T03 does not silently replace a requested gate shape or support external backends or SPICE', () => {
-  const ir = fixture();
-  assert.throws(
-    () => renderSchematic(ir, { category_overrides: { logic_basic: { style: 'unknown' } } }),
-    { code: 'RENDER_UNSUPPORTED' },
+for (const [name, options] of previews.filter(([, , , shape]) => shape === 'rectangular')) {
+  test(`T03 ${name} keeps rectangular gates in CircuiTikZ and fails closed in Schemdraw`, () => {
+    const ir = fixture();
+    const result = renderSchematic(ir, { ...options, backend: 'circuitikz' });
+    assert.equal(result.format, 'tex');
+    assert.equal(result.report.source_execution, 'not-executed');
+    assert.equal(result.report.claim_strict_compliance, false);
+    assertTexGates(result.source, 'european');
+    assertSourceLabels(result.source, 'circuitikz', expectedGateLabels('circuitikz'));
+    // Schemdraw has no approved rectangular mapping yet; never substitute a distinctive gate.
+    assert.throws(() => renderSchematic(ir, { ...options, backend: 'schemdraw' }), {
+      code: 'RENDER_UNSUPPORTED',
+      message: /rectangular/i,
+    });
+  });
+}
+
+test('T03 unresolved mixed Reader archive and uncertainty-free provisional gates cannot export source', () => {
+  const {
+    data: { ir: archived },
+  } = JSON.parse(
+    readFileSync(new URL('../../docs/evidence/reader-mixed/result.json', import.meta.url), 'utf8'),
   );
+  assert.equal(archived.read_status, 'provisional');
+  assert.ok(archived.uncertainties.length > 0);
+  // Dropping the uncertainty list does not promote a Reader result to trusted connectivity.
+  const provisional = { ...archived, uncertainties: [] };
+  assert.equal(validateIRLifecycle(provisional).valid, true);
+  for (const [backend] of sourceBackends) {
+    assert.throws(() => renderSchematic(archived, { backend }), {
+      code: 'RENDER_UNSUPPORTED',
+      message: /unresolved/i,
+    });
+    assert.throws(() => renderSchematic(provisional, { backend }), { code: 'RENDER_UNSUPPORTED' });
+  }
+});
+
+test('T03 does not silently replace a requested gate shape or support SPICE', () => {
+  const ir = fixture();
+  for (const backend of ['svg', ...sourceBackends.map(([backend]) => backend)]) {
+    assert.throws(
+      () =>
+        renderSchematic(ir, { backend, category_overrides: { logic_basic: { style: 'unknown' } } }),
+      { code: 'RENDER_UNSUPPORTED' },
+    );
+  }
   assert.throws(
     () => renderSchematic(ir, overrides('IEC', 'GB/T 4728.12-2022')),
     /not declared as a logic_basic source for IEC/,
   );
-  for (const backend of ['circuitikz', 'schemdraw']) {
-    assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
-  }
   assert.throws(() => exportSpice(ir), /unsupported component\/model/);
 });

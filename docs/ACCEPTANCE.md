@@ -54,7 +54,7 @@ DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发
 
 ## T03 混合来源夹具与逻辑门预览
 
-[合成夹具](../tests/fixtures/mixed-gates.ir.json)记录 IEEE、IEC、GB/T 候选家族及手工设置的图面观察。`vp exec node --test tests/render/mixed-gates.test.js` 核对 8 个逻辑及电阻端子分属 6 个网络。Default 和 IEEE Classic 使用两输入 AND/OR 的特征形候选，Custom 可显式选择 IEC 或 GB/T 矩形候选；预设切换保留原 IR、源观察及拓扑指纹。逻辑端子仅限已声明连接的 A/B/Y，不代表封装引脚或供电完整性。严格预设、逻辑门机械后端和 SPICE 不放行。
+[合成夹具](../tests/fixtures/mixed-gates.ir.json)记录 IEEE、IEC、GB/T 候选家族及手工设置的图面观察。`vp exec node --test tests/render/mixed-gates.test.js` 核对 8 个逻辑及电阻端子分属 6 个网络。Default 和 IEEE Classic 使用两输入 AND/OR 的特征形候选，Custom 可显式选择 IEC 或 GB/T 矩形候选；预设切换保留原 IR、源观察及拓扑指纹。逻辑端子仅限已声明连接的 A/B/Y，不代表封装引脚或供电完整性。[机械源码候选](RENDER-EXECUTION.md#二输入-andor-源码候选)可从已确认或原生数字夹具生成；未实际编译、回读，不扩大 T03/T18。严格式和 SPICE 仍不放行；真实临时 Reader 存档仍不能生成机械源码。
 
 此证据来自本地合成 IR 和内置 SVG 结构，不是实际图片识别、浏览器图面验收或独立几何回读。后续已接入真实 Reader 并离线重绘，见[混合图证据](evidence/reader-mixed/README.md)；同一宿主人工复核闭环仍待验。
 
