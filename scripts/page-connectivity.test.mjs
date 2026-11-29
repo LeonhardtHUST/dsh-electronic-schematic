@@ -5,6 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  makePageFixture,
+  verifyBoundaryCases,
+  verifyPageFixture,
+} from './benchmark-page-connectivity.mjs';
 
 const input = fileURLToPath(
   new URL('../docs/evidence/page-connectivity/wrapper.json', import.meta.url),
@@ -34,6 +39,25 @@ test('offline CLI projects ten terminals in the fixed three-instance circuit', (
   assert.equal(result.stderr, '');
   assert.deepEqual(JSON.parse(result.stdout), expected);
   assert.deepEqual(readFileSync(input), before);
+});
+
+test('offline CLI accepts 16 instances at the local net cap and preserves every terminal class', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'page-connectivity-benchmark-test-'));
+  const file = join(dir, 'fixture.json');
+  t.after(() => {
+    unlinkSync(file);
+    rmdirSync(dir);
+  });
+  const fixture = makePageFixture(16, 127);
+  const before = JSON.stringify(fixture);
+  writeFileSync(file, before);
+  const result = run(file);
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  verifyPageFixture(JSON.parse(result.stdout), 16, 127);
+  assert.equal(readFileSync(file, 'utf8'), before);
+  verifyBoundaryCases(fixture);
 });
 
 test('wrapper CLI rejects duplicate decoded JSON keys and excessive nesting without echo', (t) => {

@@ -101,6 +101,10 @@
 
 - [隔离探针](docs/READER-ACCEPTANCE.md#发行版命令与原生-reader-联机前验证)已串通 rc.5 真实 `/schematic`、临时本地附件库与原生 Spawn；验证合成 PNG 字节、固定临时 IR 的未决交点、净表拒绝、Default SVG 与人工修订字段拒绝。不调用真实模型，不将固定输出写作实际识读或人工复核。
 
+## P2 多页声明绑定独立基线 type:progress
+
+- [三档多页基线](docs/P2-ACCEPTANCE.md#多页声明绑定性能基线离线)实测至 16 实例、2,048 局部网、4,064 端子；CLI 和独立端子预期一致。超实例/局部网、显式短接及末页未决交点均拒绝。没有改变 v1 IR 或推进 T01–T18，真实 EDA 客户端和端到端性能仍待验收。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
