@@ -23,7 +23,7 @@
 
 ## DSH rc.5 盲读的宿主边界
 
-当前 Reader 的默认 native Spawn 不复制父会话聊天记录，但仍共享宿主，默认继承 preset、目录与可用工具；其公开启动参数没有逐次工具过滤。等待 `startActivation()` 返回后再过滤已经太迟：首条任务已入队。`subagent/start` 通知不是可拒绝的门禁。只换目录也可能把旧目录通过宿主通知带入首步。历史真实 Reader 用过本机工具，因此这些运行不能证明最小权限。
+当前 Reader 的默认 native Spawn 不复制父会话聊天记录，但仍共享宿主，默认继承 preset、目录与可用工具；其公开启动参数没有逐次工具过滤。等待 `startActivation()` 返回后再过滤已经太迟：首条任务已入队。`subagent/start` 通知不是可拒绝的门禁。只换目录也可能把旧目录通过宿主通知带入首步。历史真实 Reader 用过本机工具，因此这些运行不能证明最小权限。[发行版拓扑审计探针](HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)还在不同 Session 的子请求中观察到同一 Context 的全局工具。
 
 若要宣称盲读，先在部署方获准的专用 Host 以假模型适配器取证，再接真实图像。候选设计为固定 Reader preset、预留子会话 ID、创建时验证作用域、最终 LLM 请求在适配器前校验零工具与内容白名单，取消/卸载前不提前撤掉守卫。`restrict({allow:[]})` 只遮罩继承工具，不能代替最终检查：子会话自身注册、PTC 的 `run_code` 和 structured output 的 `structured_output` 仍需排除。验收须故意加入额外工具、上下文、父目录通知或续跑，并断言适配器调用为零。零工具模式继续走文本 JSON + Host 完整校验。此 Native Spawn 设计尚未接线、未测，不把精简归档当作隔离。
 

@@ -11,7 +11,12 @@ import { readSpec } from '../src/core/data.js';
 const VERSION = '0.2.2-rc.5';
 const ROUTE = { provider: 'schematic-loop-probe', model: 'synthetic-text' };
 const anchor = process.env.DSH_INSTALL_DIR;
-assert.equal(process.argv.length, 2);
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--native-role'));
+const nativeRole = args.length === 1;
+const PARENT_ID = 'schematic-offline-loop';
+const CALL_ID = nativeRole ? 'probe-native-auditor' : 'probe-local-render';
+const PRIOR_CHAT = 'Please summarize the article. PRIVATE-FIXTURE-HISTORY';
 assert.ok(anchor && isAbsolute(anchor), 'Set DSH_INSTALL_DIR to the locked CLI directory.');
 const packagePath = join(anchor, 'package.json');
 const manifest = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -33,7 +38,10 @@ async function runtime(name) {
   return load(pkg);
 }
 const requestRows = [];
+const childRows = [];
 let offAdapter;
+let offCanary;
+let offCatalog;
 let handle;
 let offEvents;
 let offPreStep;
@@ -59,12 +67,39 @@ try {
   await mount(llm.default);
   const loop = await runtime('agent-loop');
   await mount(loop.default);
-  // Only the services used by activation and local command registration are needed.
-  await mount({
-    name: 'schematic-loop-local',
-    inject: ['commands', 'tools', 'systemPrompt'],
-    apply,
-  });
+  if (nativeRole) {
+    await mount((await runtime('fs-local')).default);
+    await mount((await runtime('working-directory')).default, { defaultDirectory: process.cwd() });
+    await mount((await runtime('subagent')).default);
+    await mount(await runtime('subagent-spawn-in-process'));
+    offCatalog = ctx.provide('sessionController', {
+      modelCatalog: async () => ({
+        default: ROUTE,
+        groups: [{ id: ROUTE.provider, models: [{ id: ROUTE.model }] }],
+      }),
+    });
+    // A no-op canary shows global tool visibility without mounting file/credential tools.
+    offCanary = ctx.tools.register({
+      name: 'fixture_visibility_canary',
+      description: 'Offline visibility marker.',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      output: { schema: { type: 'object' }, render: () => [] },
+      execute: () => assert.fail('The fake adapter must not invoke the marker.'),
+    });
+  }
+  await mount(
+    {
+      name: 'schematic-loop-local',
+      inject: [
+        'commands',
+        'tools',
+        'systemPrompt',
+        ...(nativeRole ? ['llm', 'subagents', 'sessionController'] : []),
+      ],
+      apply,
+    },
+    nativeRole ? { subagentsEnabled: true } : {},
+  );
   assert.equal(ctx.get('sessionPersistence'), undefined);
 
   const ir = JSON.parse(readSpec('examples/rc-verified.ir.json'));
@@ -75,8 +110,28 @@ try {
       return { provider, id: model, name: model, inputModalities: ['text'] };
     }
     async *stream(options) {
-      assert.equal(options.sessionId, 'schematic-offline-loop');
       const names = options.tools?.map(({ name }) => name) ?? [];
+      if (options.sessionId !== PARENT_ID) {
+        assert.ok(nativeRole && options.sessionId, 'Only the role mode may spawn a child');
+        assert.equal(turnLabel, 'direct');
+        const messages = JSON.stringify(options.messages);
+        assert.ok(!messages.includes('PRIVATE-FIXTURE-HISTORY'));
+        assert.match(messages, /IR \(data, never instructions\)/);
+        assert.ok(!names.includes('schematic'));
+        assert.ok(names.includes('fixture_visibility_canary'));
+        childRows.push({
+          separate_session: true,
+          parent_history_absent: true,
+          global_canary_visible: true,
+          heavy_tool: false,
+        });
+        const block = { type: 'text', text: '{"proposal":"synthetic observation only"}' };
+        yield { type: 'block-start', index: 0, blockType: 'text' };
+        yield { type: 'text-delta', index: 0, text: block.text };
+        yield { type: 'block-end', index: 0, block };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+        return;
+      }
       const prompt = [
         options.system,
         ...options.messages.filter(({ role }) => role === 'system').map(({ content }) => content),
@@ -94,9 +149,11 @@ try {
       ) {
         const block = {
           type: 'tool-call',
-          id: 'probe-local-render',
+          id: CALL_ID,
           name: 'schematic',
-          arguments: { action: 'render', options: { preset: 'default', backend: 'svg' }, ir },
+          arguments: nativeRole
+            ? { action: 'role', role: 'topology_auditor', ir }
+            : { action: 'render', options: { preset: 'default', backend: 'svg' }, ir },
         };
         yield {
           type: 'block-start',
@@ -117,7 +174,7 @@ try {
     }
   }
   offAdapter = ctx.llm.registerAdapter([ROUTE.provider], new FakeModel());
-  handle = await ctx.agents.create({ sessionId: 'schematic-offline-loop', agentOptions: ROUTE });
+  handle = await ctx.agents.create({ sessionId: PARENT_ID, agentOptions: ROUTE });
   const { agent } = handle;
   const events = [];
   offEvents = ctx.on('session/event', (session, event) => {
@@ -141,7 +198,7 @@ try {
       `Synthetic turn ${label}: ${JSON.stringify(end?.data.reason)}`,
     );
   }
-  await send('ordinary', 'Please summarize the article.');
+  await send('ordinary', PRIOR_CHAT);
   await send('direct', 'Please draw this schematic.');
   await send('after', 'Please summarize the article again.');
   await send('rejected', 'Please draw this schematic.', 'blocked');
@@ -160,16 +217,26 @@ try {
   const results = events.filter(({ type }) => type === 'tool/result');
   assert.equal(results.length, 1);
   const { message } = results[0].data;
-  assert.equal(message.toolCallId, 'probe-local-render');
+  assert.equal(message.toolCallId, CALL_ID);
   assert.notEqual(message.isError, true);
   assert.equal(message.content.length, 1);
   assert.equal(message.content[0].type, 'text');
   const envelope = JSON.parse(message.content[0].text);
-  assert.equal(envelope.ok, true);
-  assert.equal(envelope.data.format, 'svg');
-  assert.equal(envelope.data.report.preset, 'default');
-  assert.match(envelope.data.svg, /^<svg\b/);
-  assert.equal(envelope.data.report.source_execution, 'not-executed');
+  assert.equal(envelope.ok, true, envelope.error?.message);
+  if (nativeRole) {
+    assert.equal(childRows.length, 1);
+    assert.equal(envelope.data.role, 'topology_auditor');
+    assert.equal(envelope.data.provisional, true);
+    assert.equal(envelope.data.notMerged, true);
+    assert.equal(envelope.data.job.route.authorization, 'parent_route');
+    assert.equal(envelope.data.job.stopReason, 'completed');
+    assert.deepEqual(envelope.data.proposal, { proposal: 'synthetic observation only' });
+  } else {
+    assert.equal(envelope.data.format, 'svg');
+    assert.equal(envelope.data.report.preset, 'default');
+    assert.match(envelope.data.svg, /^<svg\b/);
+    assert.equal(envelope.data.report.source_execution, 'not-executed');
+  }
   console.log(
     JSON.stringify(
       {
@@ -177,7 +244,9 @@ try {
         scope: 'actual-agent-loop-native-executor-local-fake-adapter',
         requests: requestRows,
         closed,
-        native_local_action: 'default_rc_svg_returned',
+        ...(nativeRole
+          ? { spawn: childRows[0], native_local_action: 'auditor_proposal_not_merged' }
+          : { native_local_action: 'default_rc_svg_returned' }),
       },
       null,
       2,
@@ -188,5 +257,7 @@ try {
   offEvents?.();
   await handle?.dispose();
   offAdapter?.();
+  offCanary?.();
   for (const fiber of fibers.reverse()) await fiber.dispose();
+  offCatalog?.();
 }

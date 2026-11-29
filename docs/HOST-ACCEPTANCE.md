@@ -107,6 +107,12 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 这只证明当前请求的重工具声明与提示段，不表示已删除前轮历史消息或工具结果。不测真实模型能否理解指令、provider wire、计费 Token、已安装工作台、真图或外部后端执行。
 
+## P1：可选角色的原生 Spawn
+
+`vp exec node scripts/probe-dsh-agent-loop.mjs --native-role` 在独立 Context 加载发行版 SubagentRuntime 与进程内 Spawn，并仅为本探针启用可选角色。父 Agent 的实际原生工具执行器派发 `topology_auditor`；子 Agent 在不同 Session 中收到 RC IR，不含父会话里的示踪文本。子作业以同路由的本地假适配器返回固定 JSON，父作业回执为 `parent_route`、`completed`、`provisional`、`notMerged`。
+
+**实测的权限边界**：该子请求不见 `schematic` 重工具，但看得到挂在同一 Context 的无操作工具标记。这证实独立 Session 不等于工具隔离；没有调用标记，未挂载文件读写、凭据、命令执行或外部代理工具。此探针不证明生产 preset 的最小权限、正常 Reader 图片派发、真实模型、预算或取消。启用角色并不改变默认关闭策略。
+
 ## T17：发行版 Loader 重载期间的 Reader 作业
 
 ```sh

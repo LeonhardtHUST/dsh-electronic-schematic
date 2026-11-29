@@ -93,6 +93,10 @@
 - [T17 探针](docs/HOST-ACCEPTANCE.md#t17发行版-loader-重载期间的-reader-作业)使用锁定 rc.5 命令服务与实际内存 Loader，配置 B 生效后新单图作业先完成、双图拒绝；已派发 A 后完成且保留原 effort 和来源、不同配置摘要。停用后新 Reader 不派发。
 - 在隔离临时 profile 与 home 通过真实 ConfigEditor 保存 B、再次停用并从磁盘重挂载读回。越界配置被拒绝且 patch 字节不变；目录/附件存储/子作业仍为替身。工作台保存、原生 Spawn 生命周期及真实模型仍待验收。
 
+## P1 原生角色宿主探针 type:progress
+
+- [可选拓扑审计](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)已由 rc.5 AgentLoop 和原生工具执行器派发到真实 Spawn，使用同路由假适配器；提案未自动合并。子 Session 不含父会话示踪文本，但实际看得到同一 Context 的全局工具。生产角色预设、最小权限与模型预算尚未验证。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
