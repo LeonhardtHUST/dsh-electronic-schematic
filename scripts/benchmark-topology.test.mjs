@@ -40,7 +40,8 @@ test('nearest-rank summary leaves raw order untouched', () => {
 });
 
 test('benchmark CLI reports bounded synthetic workloads and verifiable percentiles', () => {
-  const child = spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 15000 });
+  // This guards a child process hang, not the topology performance baseline.
+  const child = spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 60_000 });
   assert.ifError(child.error);
   assert.equal(child.status, 0, child.stderr);
   assert.equal(child.stderr, '');

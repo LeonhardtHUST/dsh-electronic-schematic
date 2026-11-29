@@ -123,7 +123,7 @@
 
 ## P1 固定波形实验授权输入 type:progress
 
-- [固定 RLC `tran`/`ac` 输入](docs/SIMULATION-ACCEPTANCE.md#固定输入与待授权运行范围)已冻结字节、显式激励、求解行和 ASCII 输出约定，离线核对与原 IR 拓扑一致。本机只检查 ngspice 版本和二进制摘要；未执行实验，待用户授权后再取得原始波形与独立数值证据。
+- [固定 RLC `tran`/`ac` 输入](docs/SIMULATION-ACCEPTANCE.md#固定输入与待授权运行范围)已冻结字节、显式激励、求解行和 ASCII 输出约定，离线核对与原 IR 拓扑一致。本机只检查 ngspice 版本和二进制摘要；[Linux 无害隔离预检](docs/SIMULATION-ACCEPTANCE.md#linux-隔离预检不执行求解器)实测只读输入、独立可写目录、env、PID/net 与限额。未执行实验，待用户授权后再取得原始波形与独立数值证据。
 
 ## 历史状态：截至第 84 轮 type:state
 

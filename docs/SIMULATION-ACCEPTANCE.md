@@ -62,9 +62,15 @@ vp exec node --test scripts/verify-rlc-waveform.test.mjs
 | `tran` | [rlc-waveform-tran.cir](../tests/fixtures/rlc-waveform-tran.cir) | `b69c71d6150b515a4f5e2efeb63f13af17989a7963173a9fff88048aedc847a5` |
 | `ac`   | [rlc-waveform-ac.cir](../tests/fixtures/rlc-waveform-ac.cir)     | `54fb643d1d090482dd6f08edfd435ba1cdadbb41b3f98c382475388aeef2893b` |
 
-本机只探测版本：`/usr/bin/ngspice` 为 `ngspice-42`，可执行文件 SHA-256 `820658317b0b54035208da41936fd6871ce924036e5ea4113a4168b821b7fc45`。获准后仍需按现场二进制及输入的真实摘要复核，禁读启动文件（`-n`）、批处理（`-b`）；两种模式各用一个新的隔离目录，设置墙钟、内存和输出上限，不借用用户 HOME 或凭据。只选用有相应隔离能力的受信 runner；本次授权请求不覆盖其他输入或执行能力。保留版本、退出状态、运行日志、实际输入和原始输出；即使退出 0，也需要确认新生成的单个 raw 通过下面的解析和独立数值核验。遇到不兼容的 raw 形态先归档失败，不补样本或放宽阈值。
+本机只探测版本：`/usr/bin/ngspice` 为 `ngspice-42`，可执行文件 SHA-256 `820658317b0b54035208da41936fd6871ce924036e5ea4113a4168b821b7fc45`。获准后仍需按现场二进制及输入的真实摘要复核，禁读当前目录和用户的 `.spiceinit`（`-n`，不等同于禁用包自带的 `spinit`）、批处理（`-b`）；两种模式各用一个新的隔离目录，设置墙钟、内存和输出上限，不借用用户 HOME 或凭据。只选用有相应隔离能力的受信 runner；本次授权请求不覆盖其他输入或执行能力。保留版本、退出状态、运行日志、实际输入和原始输出；即使退出 0，也需要确认新生成的单个 raw 通过下面的解析和独立数值核验。遇到不兼容的 raw 形态先归档失败，不补样本或放宽阈值。
 
 `vp exec node --test scripts/rlc-waveform-decks.test.mjs` 离线核对固定摘要、原 IR 导出拓扑和精确实验行。没有执行这些输入，未得到真实波形、确认求解器对控制块的处理或实测 runner 隔离。
+
+### Linux 隔离预检（不执行求解器）
+
+`vp exec node scripts/probe-rlc-isolation.mjs` 只用固定 shell canary 测试两份已固定摘要的输入挂载。WSL2 实测 `bubblewrap 0.9.0` + `prlimit 2.39.3`：每份输入挂载于只读 `/input.cir`，各自的 `/work` 只写一个 canary 文件；宿主目录示踪文件、示踪环境值和 `/mnt/d` 均不可见，网络/PID 命名空间不同。探针在里面读到地址空间 512 MiB、单文件 4 MiB、CPU 20 s、64 文件描述符、core 0；外层设置墙钟 10 s，但本次未撞到限额。只读 `/usr` 仍可见，不能理解成完全不可读取宿主文件。退出只删除本次创建且验证路径的测试目录。
+
+没有用求解器做 canary；真实 ngspice 的启动依赖、行为、原始输出与异常终止仍须获授权后独立复验，不把该探针连到 `simulate_execute` 或用其声明产品 runner 通过。
 
 ### 只读转换 ngspice 文本波形
 
