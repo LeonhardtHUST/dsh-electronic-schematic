@@ -74,6 +74,7 @@ export const zh = {
   errorCode: '错误码',
   remoteUnavailable: '命令服务不可用',
   invalidJson: 'IR JSON 无效',
+  readerNoDiagram: '本次未识别到电路，未生成或替换 IR。编辑器中的内容不是本次识图结果。',
   readerProvisional: '识图结果为临时草稿，需人工确认后才能导出网表',
   crossingReview: '待定交点复核',
   crossingRevisionRequired: '请校验当前会话中的 IR，再复核交点。',
@@ -277,6 +278,8 @@ export const en = {
   errorCode: 'Error code',
   remoteUnavailable: 'Command service unavailable',
   invalidJson: 'IR JSON is invalid',
+  readerNoDiagram:
+    'No circuit was recognized in this request. The existing editor contents are not a result of this read.',
   readerProvisional: 'Reader output is provisional; review it before exporting a netlist',
   crossingReview: 'Review unresolved crossings',
   crossingRevisionRequired: 'Validate the current IR in this session before reviewing crossings.',

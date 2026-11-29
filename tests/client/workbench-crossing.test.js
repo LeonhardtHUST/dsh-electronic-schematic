@@ -12,7 +12,7 @@ function fixture(name) {
   );
 }
 
-function panel() {
+function panel(intercept = () => undefined) {
   let cursor = 0;
   let dirty = false;
   let effects;
@@ -57,9 +57,10 @@ function panel() {
   const calls = [];
   let pending;
   const commands = {
-    execute(session, request) {
-      calls.push({ session, request });
-      pending = host.operate(request, { agent: { id: session } });
+    execute(session, request, attachments) {
+      calls.push({ session, request, attachments });
+      const execute = () => host.operate(request, { agent: { id: session } });
+      pending = Promise.resolve(intercept(request, execute) ?? execute());
       return pending;
     },
   };
@@ -102,13 +103,153 @@ function panel() {
     pending = undefined;
     button.props.onClick();
     assert.ok(pending, action);
-    const result = await pending;
+    const request = pending;
+    render();
+    const result = await request;
     render();
     return result;
   }
+  const openFile = (label, file) => {
+    const input = get('aria-label', label);
+    assert.ok(input && !input.props.disabled, label);
+    const finished = input.props.onChange({ target: { files: [file], value: 'fixture' } });
+    return Promise.resolve(finished).then(render);
+  };
+  const dropSession = (id) => {
+    delete sessions.byId[id];
+    render();
+  };
   render();
-  return { calls, click, fill, get, select, editor: () => get('aria-label', 'editor').props.value };
+  return {
+    calls,
+    click,
+    fill,
+    get,
+    select,
+    openFile,
+    dropSession,
+    editor: () => get('aria-label', 'editor').props.value,
+  };
 }
+
+function imagePicker(t) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'FileReader');
+  Object.defineProperty(globalThis, 'FileReader', {
+    configurable: true,
+    value: class {
+      readAsDataURL(file) {
+        file.data.then(
+          (value) => {
+            this.result = value;
+            this.onload();
+          },
+          (error) => {
+            this.error = error;
+            this.onerror();
+          },
+        );
+      }
+    },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'FileReader', original);
+    else delete globalThis.FileReader;
+  });
+  return (ui, data = Promise.resolve('data:image/png;base64,AA==')) =>
+    ui.openFile('readerAttach', { type: 'image/png', name: 'fixture.png', data });
+}
+
+for (const target of ['pending import', 'removed session']) {
+  test(`late Reader output cannot overwrite a ${target}`, async (t) => {
+    const pick = imagePicker(t);
+    const reply = Promise.withResolvers();
+    const ui = panel(({ action }) => (action === 'reader' ? reply.promise : undefined));
+    const edited = '{"document_id":"keep-this-editor-draft"}';
+    ui.fill('editor', edited);
+    await pick(ui);
+    ui.fill('readerPrompt', 'fixture');
+    const next = Promise.withResolvers();
+    const newer = '{"document_id":"new-editor-draft"}';
+    const pendingImport =
+      target === 'pending import'
+        ? ui.openFile('importFile', { text: () => next.promise })
+        : undefined;
+    const reading = ui.click('reader');
+    assert.equal(ui.calls.at(-1).attachments[0].data, 'AA==');
+    if (pendingImport) {
+      next.resolve(newer);
+      await pendingImport;
+    } else ui.dropSession('first');
+    reply.resolve({ ok: true, data: { ir: { document_id: 'late-reader-output' } } });
+    await reading;
+    assert.equal(ui.editor(), pendingImport ? newer : edited);
+    assert.equal(ui.get('data-reader-outcome', 'provisional'), undefined);
+    assert.equal(ui.get('data-action', 'reader').props.disabled, false);
+  });
+}
+
+test('old file picks cannot carry image bytes or IR text into another session', async (t) => {
+  const pick = imagePicker(t);
+  const ui = panel(() => assert.fail('Must not submit an attachment to a different session'));
+  const edited = '{"document_id":"keep"}';
+  ui.fill('editor', edited);
+  const first = Promise.withResolvers();
+  const opening = pick(ui, first.promise);
+  ui.fill('session', 'second');
+  first.resolve('data:image/png;base64,AA==');
+  await opening;
+  ui.fill('readerPrompt', 'fixture');
+  ui.get('data-action', 'reader').props.onClick();
+  assert.deepEqual(ui.calls, []);
+  const text = Promise.withResolvers();
+  const importing = ui.openFile('importFile', { text: () => text.promise });
+  ui.fill('session', 'first');
+  ui.fill('session', 'second');
+  text.resolve('{"document_id":"old-file"}');
+  await importing;
+  assert.equal(ui.editor(), edited);
+});
+
+test('a successful late Host crossing revision cannot replace a newly imported draft', async () => {
+  const gate = Promise.withResolvers();
+  const ui = panel(({ action }, execute) =>
+    action === 'confirm_crossing' ? gate.promise.then(execute) : undefined,
+  );
+  const demo = JSON.parse(readSpec('examples/ambiguous-crossing.ir.json'));
+  ui.fill('editor', JSON.stringify(demo));
+  assert.equal((await ui.click('validate')).data.valid, true);
+  ui.fill('crossingId', 'x1');
+  ui.fill('crossingResolution', 'disconnected');
+  ui.fill('crossingNote', 'Synthetic independent evidence for this test only.');
+  const source = Promise.withResolvers();
+  const importing = ui.openFile('importFile', { text: () => source.promise });
+  const confirming = ui.click('confirm_crossing');
+  const newer = JSON.stringify({ ...demo, document_id: 'new-draft' });
+  source.resolve(newer);
+  await importing;
+  gate.resolve();
+  const reply = await confirming;
+  assert.equal(reply.ok, true, reply.error?.message);
+  assert.equal(reply.data.revision, 1);
+  assert.equal(ui.editor(), newer);
+  assert.equal(ui.get('className', 'ses-result'), undefined);
+  assert.equal(ui.get('data-action', 'confirm_crossing'), undefined);
+});
+
+test('a no-diagram response is distinguished from provisional IR and keeps the existing editor draft', async (t) => {
+  const pick = imagePicker(t);
+  const ui = panel(({ action }) =>
+    action === 'reader' ? { ok: true, data: { noDiagram: true, reason: 'fixture' } } : undefined,
+  );
+  const edited = '{"document_id":"older-draft"}';
+  ui.fill('editor', edited);
+  ui.fill('readerPrompt', 'fixture');
+  await pick(ui);
+  await ui.click('reader');
+  assert.equal(ui.editor(), edited);
+  assert.ok(ui.get('data-reader-outcome', 'no-diagram'));
+  assert.equal(ui.get('data-reader-outcome', 'provisional'), undefined);
+});
 
 test('workbench sends render-only candidate overrides and restoring Inherit removes them', async () => {
   const ui = panel();

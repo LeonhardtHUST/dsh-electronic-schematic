@@ -100,6 +100,19 @@ const OVERRIDE_OPTION_KEYS = {
 };
 
 const EMPTY_CROSSING_DRAFT = Object.freeze({ crossingId: '', resolution: '', note: '' });
+const DOCUMENT_ACTIONS = new Set([
+  'reader',
+  'role',
+  'validate',
+  'confirm_crossing',
+  'report',
+  'components_csv',
+  'erc',
+  'simulate',
+  'netlist',
+  'render',
+  'render_execute',
+]);
 
 const POWER_PRESENTATION_OVERRIDES = [
   'supply_pins',
@@ -247,12 +260,26 @@ export function createWorkbench({ React, commands }) {
     const [saveNote, setSaveNote] = React.useState('');
     const [crossingDraft, setCrossingDraft] = React.useState(EMPTY_CROSSING_DRAFT);
     const [crossingReview, setCrossingReview] = React.useState(null);
+    // Synchronous generation changes fence already-started commands and file reads,
+    // including when the same session ID or identical editor text is restored later.
+    const scope = React.useRef({ sessionId: '', session: 0, document: 0 });
+    const switchSession = React.useCallback((id) => {
+      if (id === scope.current.sessionId) return;
+      scope.current.sessionId = id;
+      scope.current.session++;
+      scope.current.document++;
+      setSessionId(id);
+      setAttachment(null);
+      setResult(null);
+      setSaveNote('');
+    }, []);
     const resetCrossingReview = React.useCallback((review = null) => {
       setCrossingReview(review);
       setCrossingDraft(EMPTY_CROSSING_DRAFT);
     }, []);
     const replaceIrText = React.useCallback(
       (text, review = null) => {
+        scope.current.document++;
         setIrText(text);
         setLogicInstances(null);
         resetCrossingReview(review);
@@ -296,13 +323,13 @@ export function createWorkbench({ React, commands }) {
 
     React.useEffect(() => {
       if (rows.length === 0) {
-        if (sessionId !== '') setSessionId('');
+        if (sessionId !== '') switchSession('');
         return;
       }
       if (!rows.some((row) => row.id === sessionId)) {
-        setSessionId(pickDefaultSessionId(rows) ?? '');
+        switchSession(pickDefaultSessionId(rows) ?? '');
       }
-    }, [rows, sessionId]);
+    }, [rows, sessionId, switchSession]);
 
     const busyRef = React.useRef(false);
     const update = (patch) => setSettings((current) => ({ ...current, ...patch }));
@@ -316,7 +343,8 @@ export function createWorkbench({ React, commands }) {
 
     const run = React.useCallback(
       async (action, request, extraAttachments) => {
-        if (busyRef.current) return;
+        if (busyRef.current || sessionId !== scope.current.sessionId) return;
+        const origin = { ...scope.current };
         busyRef.current = true;
         setBusy(action);
         setCopied(false);
@@ -332,6 +360,11 @@ export function createWorkbench({ React, commands }) {
         }
         busyRef.current = false;
         setBusy(null);
+        if (
+          origin.session !== scope.current.session ||
+          (DOCUMENT_ACTIONS.has(action) && origin.document !== scope.current.document)
+        )
+          return;
         if (!response.ok) {
           if (action === 'save_settings') setSaveNote('');
           setResult({ action, ok: false, error: response.error });
@@ -344,7 +377,11 @@ export function createWorkbench({ React, commands }) {
         if (action === 'report' && response.data !== undefined) {
           setResult({ action, ok: true, data: response.data });
         }
-        if (action === 'reader' && response.data.ir !== undefined) {
+        if (
+          action === 'reader' &&
+          response.data.noDiagram !== true &&
+          response.data.ir !== undefined
+        ) {
           replaceIrText(JSON.stringify(response.data.ir, null, 2));
         }
         if (action === 'confirm_crossing' && response.data.revision_state !== undefined) {
@@ -604,14 +641,21 @@ export function createWorkbench({ React, commands }) {
             ? t('actionFailed')
             : t('actionDone');
 
+    const editIr = (text) => {
+      replaceIrText(text);
+      setResult(null);
+    };
     const onImport = async (event) => {
       const file = event.target.files?.[0];
       event.target.value = '';
       if (file === undefined) return;
+      const origin = ++scope.current.document;
       try {
-        replaceIrText(await file.text());
+        const text = await file.text();
+        if (origin === scope.current.document) editIr(text);
       } catch (error) {
-        failLocal('import', 'IR_EMPTY', String(error?.message ?? error));
+        if (origin === scope.current.document)
+          failLocal('import', 'IR_EMPTY', String(error?.message ?? error));
       }
     };
 
@@ -619,8 +663,12 @@ export function createWorkbench({ React, commands }) {
       const file = event.target.files?.[0];
       event.target.value = '';
       if (file === undefined) return;
+      const origin = ++scope.current.document;
+      setAttachment(null);
+      setResult(null);
       try {
         const dataUrl = await readFileAsDataUrl(file);
+        if (origin !== scope.current.document) return;
         const normalized = normalizeImageAttachment({
           base64: dataUrl,
           mediaType: file.type || mediaTypeForFileName(file.name),
@@ -631,8 +679,8 @@ export function createWorkbench({ React, commands }) {
           return;
         }
         setAttachment(normalized.attachment);
-        setResult(null);
       } catch (error) {
+        if (origin !== scope.current.document) return;
         setResult({
           action: 'reader',
           ok: false,
@@ -654,7 +702,7 @@ export function createWorkbench({ React, commands }) {
       const index = Number(event.target.value);
       const example = examples[index];
       if (example !== undefined && example.ir !== undefined) {
-        replaceIrText(JSON.stringify(example.ir, null, 2));
+        editIr(JSON.stringify(example.ir, null, 2));
       }
       event.target.value = '';
     };
@@ -697,7 +745,7 @@ export function createWorkbench({ React, commands }) {
                 {
                   className: 'ses-select',
                   value: sessionId,
-                  onChange: (event) => setSessionId(event.target.value),
+                  onChange: (event) => switchSession(event.target.value),
                   disabled: busy !== null,
                   'aria-label': t('session'),
                 },
@@ -741,7 +789,7 @@ export function createWorkbench({ React, commands }) {
             'aria-label': t('editor'),
             spellCheck: false,
             readOnly: busy !== null,
-            onChange: (event) => replaceIrText(event.target.value),
+            onChange: (event) => editIr(event.target.value),
           }),
           h(
             'div',
@@ -935,7 +983,21 @@ export function createWorkbench({ React, commands }) {
               )
             : null,
           result?.ok === true && (result.action === 'reader' || result.action === 'role')
-            ? h('p', { className: 'ses-warn' }, t('readerProvisional'))
+            ? h(
+                'p',
+                {
+                  className: 'ses-warn',
+                  'data-reader-outcome':
+                    result.action === 'reader' && result.data.noDiagram === true
+                      ? 'no-diagram'
+                      : 'provisional',
+                },
+                t(
+                  result.action === 'reader' && result.data.noDiagram === true
+                    ? 'readerNoDiagram'
+                    : 'readerProvisional',
+                ),
+              )
             : null,
           svgPreview !== undefined
             ? h('img', { className: 'ses-preview', src: svgPreview, alt: t('render') })
