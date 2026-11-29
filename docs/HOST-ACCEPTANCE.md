@@ -97,6 +97,8 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 复验命令：`vp exec node scripts/probe-dsh-agent-loop.mjs --native-reader --installed-from <明确授权的临时-profile-绝对路径>`；先确认包来源及摘要。探针从显式 profile 的 `node_modules` 解析真实 Host 入口，挂载其 schema 和依赖声明到隔离 Context，走真实 Reader 命令和原生 Spawn，模型和目录服务仍为替身。不是完整 web-template 启动，不测试真实模型、工作台或人工确认。
 
+最新[合成闭环归档复验](evidence/installed-synthetic-review/README.md)以 `e6d6dd9` 候选包完成正式安装、Host/Client 字节核对、实际原生 Reader 的同文档合成确认与重绘、取消和卸载；没有改用户 profile 或启动浏览器。
+
 ## rc.5 有界自动激活
 
 `auto` 只在 `agent/inbox/claimed` 检查当前认领消息：限非委派 Session 中 DSH 标为 `source.kind=user` 的直接中英文请求，首个文本块不超过 2,048 字符。判定只读宿主 Session 头的 `origin`、`parentSession`、`delegationDepth`；`source.kind=user` 不是人的身份认证。没有扫描 Session 历史、打开图片、触发 Reader、调用模型或记录输入。输出偏好不参与判定；未匹配时仍可手动启用。

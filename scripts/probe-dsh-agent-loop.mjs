@@ -353,6 +353,64 @@ try {
     assert.equal(preview.ok, true, preview.error?.message);
     assert.match(preview.data.svg, /^<svg\b/);
     assert.equal(preview.data.report.source_execution, 'not-executed');
+    assert.deepEqual(preview.data.report.unresolved_crossings, ['x1']);
+
+    const validated = await localCommand({ action: 'validate', ir });
+    assert.equal(validated.ok, true, validated.error?.message);
+    assert.equal(validated.data.valid, true);
+    const beforeReview = validated.data.revision_state;
+    assert.equal(beforeReview.revision, 0);
+    assert.deepEqual(beforeReview.ir, ir);
+    const note = 'SYNTHETIC-REVIEW-ONLY: exercise the revision contract, not a pixel judgment';
+    const review = {
+      action: 'confirm_crossing',
+      ir: { ...ir, revision_state: beforeReview },
+      options: {
+        crossingConfirmation: {
+          crossingId: 'x1',
+          resolution: 'disconnected',
+          note,
+          evidence: { kind: 'user-confirmation', note },
+          expectedRevision: beforeReview.revision,
+          expectedHash: beforeReview.hash,
+        },
+      },
+    };
+    const mismatched = await localCommand({
+      ...review,
+      ir: { ...review.ir, document_id: 'modified-after-validation' },
+    });
+    assert.equal(mismatched.error?.code, 'IR_HASH_MISMATCH');
+    const confirmed = await localCommand(review);
+    assert.equal(confirmed.ok, true, confirmed.error?.message);
+    const afterReview = confirmed.data.revision_state;
+    assert.equal(afterReview.revision, 1);
+    assert.notEqual(afterReview.hash, beforeReview.hash);
+    assert.equal(afterReview.history[0].previousHash, beforeReview.hash);
+    assert.deepEqual(afterReview.history[0].evidence, { kind: 'user-confirmation', note });
+    const expected = structuredClone(ir);
+    expected.observations.crossings[0].resolution = 'disconnected';
+    expected.observations.crossings[0].user_confirmation = { kind: 'user-confirmation', note };
+    expected.uncertainties[0].resolution_status = 'disconnected';
+    assert.deepEqual(afterReview.ir, expected);
+    const reviewedIr = { ...afterReview.ir, revision_state: afterReview };
+    const redrawn = await localCommand({
+      action: 'render',
+      ir: reviewedIr,
+      options: { preset: 'default', backend: 'svg' },
+    });
+    assert.equal(redrawn.ok, true, redrawn.error?.message);
+    assert.deepEqual(redrawn.data.report.unresolved_crossings, []);
+    assert.equal(redrawn.data.report.source_execution, 'not-executed');
+    assert.match(redrawn.data.svg, /x1: disconnected/);
+    assert.deepEqual(
+      redrawn.data.report.components.map(({ id, terminals }) => ({ id, terminals })),
+      preview.data.report.components.map(({ id, terminals }) => ({ id, terminals })),
+    );
+    const reviewedNetlist = await localCommand({ action: 'netlist', ir: reviewedIr });
+    assert.equal(reviewedNetlist.ok, false);
+    assert.match(reviewedNetlist.error.message, /verified\/author-confirmed connectivity/);
+
     const forged = await localCommand({ action: 'reader', prompt: 'SYNTHETIC-FORGED-REVIEW' }, [
       upload,
     ]);
@@ -422,7 +480,7 @@ try {
     const startLog = JSON.stringify(pairs);
     assert.doesNotMatch(
       startLog,
-      /SYNTHETIC-(?:OFFLINE-READER|FORGED-REVIEW|CANCEL-RUNNING-READER)/,
+      /SYNTHETIC-(?:OFFLINE-READER|REVIEW-ONLY|FORGED-REVIEW|CANCEL-RUNNING-READER)/,
     );
     assert.ok(!startLog.includes(upload.data));
     assert.deepEqual(
@@ -436,6 +494,14 @@ try {
       provisional_crossing: 'ambiguous',
       netlist: 'refused',
       preview: 'default_svg',
+      synthetic_review: {
+        stale_hash: mismatched.error.code,
+        revision: afterReview.revision,
+        visual_observations_preserved: true,
+        state: afterReview.ir.read_status,
+        redraw: 'disconnected_default_svg',
+        subsequent_netlist: 'refused',
+      },
       forged_review: 'refused',
       running_reader_cancel: 'child_aborted_and_unregistered',
       synthetic_usage_receipt: job.usage,

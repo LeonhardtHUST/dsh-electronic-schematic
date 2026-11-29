@@ -4,7 +4,7 @@
 
 恢复基线为 `c36c536`，检出时工作树干净，未推送。以 [T01–T18 证据表](ACCEPTANCE.md) 逐行重数：**18 项限定 `PASS`**，其他状态为 0；先前摘要误写为 19。总体 DoD 未达到。
 
-- **安装与宿主**：一键安装脚本已验证。DSH `0.2.2-rc.5` 在 [Linux 隔离 profile](CHECKPOINT-82.md)、[Linux 候选归档](CHECKPOINT-83.md)及 [Windows 专用 profile](CHECKPOINT-86.md)有安装/加载/卸载证据。Windows 仅验证 Desktop 自带运行时启动的 Web 工作台，不含 Desktop 窗口内命令、模型、后端。历史 Linux Reader 取证曾使用 `web` profile 的工作区链接与后来停止的测试实例，不等同候选 tarball 验收。新候选归档每次重新核对哈希，不复用历史摘要。[本轮精简包](HOST-ACCEPTANCE.md#本轮精简归档检查点)已在临时目录解包并执行本地操作层，未安装。
+- **安装与宿主**：一键安装脚本已验证。DSH `0.2.2-rc.5` 在 [Linux 隔离 profile](CHECKPOINT-82.md)、[Linux 候选归档](CHECKPOINT-83.md)及 [Windows 专用 profile](CHECKPOINT-86.md)有安装/加载/卸载证据。Windows 仅验证 Desktop 自带运行时启动的 Web 工作台，不含 Desktop 窗口内命令、模型、后端。历史 Linux Reader 取证曾使用 `web` profile 的工作区链接与后来停止的测试实例，不等同候选 tarball 验收。[当前锁定版候选 `e6d6dd9`](evidence/installed-synthetic-review/README.md)已用隔离 profile 安装、同一合成 IR 复核与重绘、卸载恢复；实际工作台未加载。新候选归档每次重新核对哈希，不复用历史摘要。[本轮精简包](HOST-ACCEPTANCE.md#本轮精简归档检查点)已在临时目录解包并执行本地操作层，未安装。
 - **绘图与仿真**：[RLC 双后端](evidence/rlc-backends/README.md)和[运放双后端](evidence/opamp-backends/README.md)已直接执行、打开 SVG 和独立回读；特殊器件只有[内置预览](evidence/builtin-package-preview/README.md)证据。真实 [ngspice-42 工作点](evidence/rlc-ngspice/README.md)仅限固定 RLC `op`。这些均不证明 DSH 已提供安全执行 runner 或授权界面。
 - **Reader 与 Token**：已取得[固定 RLC PNG](evidence/reader-rlc/README.md)、[合成混合标准图](evidence/reader-mixed/README.md)、[低清照片裁片](evidence/reader-photo/README.md)和[负例](CHECKPOINT-85.md)的原生 Reader 证据。在同一安装后工作流里，真实图片结果的人工复核与重绘仍未串起来。T16 [off/auto/always 各十轮](evidence/t16-three-arm/README.md)已完成，证据为单模型宿主快照与实际请求用量，不是最终 provider wire 或因果归因。
 
