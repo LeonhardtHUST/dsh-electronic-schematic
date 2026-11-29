@@ -41,6 +41,11 @@ export const zh = {
   logicStyleGbt: 'GB/T 候选 · 矩形',
   logicStyleNote:
     '仅影响本次出图；按类型覆盖优先于分类。选择继承即可撤销。报告列出每个器件的实际候选，不代表标准核验。',
+  logicInstanceRef: 'AND/OR 位号',
+  logicInstanceChoose: '请选择位号',
+  logicInstanceStyle: '该位号的候选符号',
+  logicInstanceNote:
+    '位号覆盖优先于类型和分类。选择继承可移除此项；替换、编辑或成功校验 IR，或切换会话，会清空位号覆盖。',
   backend: '渲染后端',
   backendDefault: 'Host 默认',
   powerContext: '图面场景',
@@ -239,6 +244,11 @@ export const en = {
   logicStyleGbt: 'GB/T candidate · rectangle',
   logicStyleNote:
     'Output only. Type overrides take priority over the category. Choose Inherit to clear them. See the report for each applied candidate; none is a standards verification.',
+  logicInstanceRef: 'AND/OR reference',
+  logicInstanceChoose: 'Choose a reference',
+  logicInstanceStyle: 'Candidate symbol for this reference',
+  logicInstanceNote:
+    'Reference overrides take priority over type and category. Choose Inherit to clear one. Editing, replacing, or successfully validating the IR, or switching sessions, clears all reference overrides.',
   backend: 'Render backend',
   backendDefault: 'Host default',
   powerContext: 'Diagram context',

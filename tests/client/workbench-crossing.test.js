@@ -149,6 +149,98 @@ test('workbench sends render-only candidate overrides and restoring Inherit remo
   assert.equal(ui.calls.at(-1).request.options?.category_overrides, undefined);
 });
 
+test('workbench applies and clears an AND/OR instance choice through the common Host render action', async () => {
+  const ui = panel();
+  const ir = JSON.parse(
+    readFileSync(new URL('../fixtures/mixed-gates.ir.json', import.meta.url), 'utf8'),
+  );
+  ir.components.push({ ...structuredClone(ir.components[0]), id: 'U3', type: 'logic.and' });
+  const text = JSON.stringify(ir);
+  ui.fill('editor', text);
+  const ref = ui.get('id', 'ses-logic-instance-ref');
+  assert.deepEqual(
+    ref.children[1].map((item) => item.props.value),
+    ['U1', 'U2', 'U3'],
+  );
+  ui.select('ses-logic-style-category', 'gbt');
+  ui.select('ses-logic-style-and', 'ieee');
+  ui.select('ses-logic-instance-ref', 'U3');
+  ui.select('ses-logic-instance-style', 'iec');
+  const changed = await ui.click('render');
+  assert.equal(changed.ok, true, changed.error?.message);
+  assert.deepEqual(Object.keys(ui.calls.at(-1).request.options.symbol_instance_overrides), ['U3']);
+  assert.deepEqual(
+    changed.data.report.components.map(({ id, symbol_origin, symbol_override_scope }) => [
+      id,
+      symbol_origin.system,
+      symbol_override_scope ?? null,
+    ]),
+    [
+      ['U1', 'IEEE', null],
+      ['U2', 'GB/T', null],
+      ['R1', 'GB/T', null],
+      ['U3', 'IEC', 'instance'],
+    ],
+  );
+  assert.equal(ui.editor(), text);
+  ui.select('ses-logic-instance-ref', 'U1');
+  ui.select('ses-logic-instance-style', 'gbt');
+  ui.select('ses-logic-instance-ref', 'U3');
+  assert.equal(ui.get('id', 'ses-logic-instance-style').props.value, 'iec');
+  ui.select('ses-logic-instance-style', '');
+  const inherited = await ui.click('render');
+  assert.equal(inherited.ok, true);
+  assert.deepEqual(Object.keys(ui.calls.at(-1).request.options.symbol_instance_overrides), ['U1']);
+  assert.equal(
+    inherited.data.report.components.find(({ id }) => id === 'U3').symbol_origin.system,
+    'IEEE',
+  );
+  assert.equal(
+    inherited.data.report.topology_fingerprint,
+    changed.data.report.topology_fingerprint,
+  );
+});
+
+test('instance choices cannot cross IR edits, successful validation, or Session changes', async () => {
+  const ui = panel();
+  const text = readFileSync(new URL('../fixtures/mixed-gates.ir.json', import.meta.url), 'utf8');
+  ui.fill('editor', text);
+  function choose() {
+    ui.select('ses-logic-instance-ref', 'U1');
+    ui.select('ses-logic-instance-style', 'iec');
+  }
+  choose();
+  ui.fill('editor', `${text}\n`);
+  ui.fill('editor', text);
+  assert.equal(ui.get('id', 'ses-logic-instance-style'), undefined);
+  assert.equal((await ui.click('render')).ok, true);
+  assert.equal(ui.calls.at(-1).request.options?.symbol_instance_overrides, undefined);
+  choose();
+  assert.equal((await ui.click('validate')).ok, true);
+  assert.equal(ui.calls.at(-1).request.options?.symbol_instance_overrides, undefined);
+  assert.equal(ui.get('id', 'ses-logic-instance-style'), undefined);
+  choose();
+  ui.fill('session', 'second');
+  ui.fill('session', 'first');
+  assert.equal((await ui.click('render')).ok, true);
+  assert.equal(ui.calls.at(-1).request.options?.symbol_instance_overrides, undefined);
+});
+
+test('workbench hides instance choices for ambiguous identity or unsupported IR', () => {
+  const ui = panel();
+  for (const components of [
+    [
+      { id: 'U1', type: 'logic.and' },
+      { id: 'U1', type: 'passive.resistor' },
+    ],
+    [{ id: 'R1', type: 'passive.resistor' }],
+    [{ id: '__proto__', type: 'logic.or' }],
+  ]) {
+    ui.fill('editor', JSON.stringify({ components }));
+    assert.equal(ui.get('id', 'ses-logic-instance-ref'), undefined);
+  }
+});
+
 test('workbench previews archived photo switches without resolving crossings or exporting SPICE', async () => {
   const ui = panel();
   const photo = fixture('reader-photo');

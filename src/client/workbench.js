@@ -26,6 +26,7 @@ import {
   buildRoleOptions,
   buildSaveSettingsOptions,
   buildSchematicRequest,
+  logicInstanceIds,
   mediaTypeForFileName,
   normalizeImageAttachment,
   parseIrText,
@@ -218,6 +219,7 @@ export function createWorkbench({ React, commands }) {
     const rows = React.useMemo(() => pickSessionRows(listState), [listState]);
     const [sessionId, setSessionId] = React.useState('');
     const [irText, setIrText] = React.useState('');
+    const [logicInstances, setLogicInstances] = React.useState(null);
     const [examples, setExamples] = React.useState([]);
     const [result, setResult] = React.useState(null);
     const [busy, setBusy] = React.useState(null);
@@ -252,6 +254,7 @@ export function createWorkbench({ React, commands }) {
     const replaceIrText = React.useCallback(
       (text, review = null) => {
         setIrText(text);
+        setLogicInstances(null);
         resetCrossingReview(review);
       },
       [resetCrossingReview],
@@ -265,7 +268,31 @@ export function createWorkbench({ React, commands }) {
 
     React.useEffect(() => {
       resetCrossingReview();
+      setLogicInstances(null);
     }, [sessionId, resetCrossingReview]);
+
+    const instanceIds = React.useMemo(() => logicInstanceIds(irText), [irText]);
+    const instanceDraft =
+      logicInstances?.sessionId === sessionId && logicInstances?.text === irText
+        ? logicInstances
+        : null;
+    const instanceId = instanceDraft?.id ?? '';
+    const instanceStyles = instanceDraft?.styles;
+    const pickInstance = (id) => {
+      if (id !== '' && !instanceIds.includes(id)) return;
+      setLogicInstances({ sessionId, text: irText, id, styles: instanceStyles });
+    };
+    const changeInstanceStyle = (choice) => {
+      if (
+        !instanceIds.includes(instanceId) ||
+        (choice !== '' && !Object.hasOwn(LOGIC_STYLES, choice))
+      )
+        return;
+      const styles = new Map(instanceStyles);
+      if (choice) styles.set(instanceId, choice);
+      else styles.delete(instanceId);
+      setLogicInstances({ sessionId, text: irText, id: instanceId, styles });
+    };
 
     React.useEffect(() => {
       if (rows.length === 0) {
@@ -440,7 +467,14 @@ export function createWorkbench({ React, commands }) {
         backend: settings.backend,
         powerPresentation: powerPresentation(),
         logicStyles: settings.logicStyles,
+        logicInstanceIds: instanceIds,
+        logicInstanceStyles: instanceStyles,
       });
+    const logicStyleLabel = (value) =>
+      t(
+        { ieee: 'logicStyleIeee', iec: 'logicStyleIec', gbt: 'logicStyleGbt' }[value] ??
+          'logicStyleInherit',
+      );
     const handlers = {
       validate: () => runWithIr('validate', { includePreset: true, includePower: true }),
       report: () => runWithIr('report'),
@@ -936,15 +970,34 @@ export function createWorkbench({ React, commands }) {
               Object.keys(LOGIC_STYLES),
               settings.logicStyles[key] ?? '',
               (value) => update({ logicStyles: { ...settings.logicStyles, [key]: value } }),
-              (value) =>
-                t(
-                  { ieee: 'logicStyleIeee', iec: 'logicStyleIec', gbt: 'logicStyleGbt' }[value] ??
-                    'logicStyleInherit',
-                ),
+              logicStyleLabel,
               true,
             ),
           ),
           h('p', { className: 'ses-hint' }, t('logicStyleNote')),
+          instanceIds.length > 0
+            ? selectField(
+                t('logicInstanceRef'),
+                'ses-logic-instance-ref',
+                instanceIds,
+                instanceId,
+                pickInstance,
+                (value) => (value === '' ? t('logicInstanceChoose') : value),
+                true,
+              )
+            : null,
+          instanceId
+            ? selectField(
+                t('logicInstanceStyle'),
+                'ses-logic-instance-style',
+                Object.keys(LOGIC_STYLES),
+                instanceStyles?.get(instanceId) ?? '',
+                changeInstanceStyle,
+                logicStyleLabel,
+                true,
+              )
+            : null,
+          instanceIds.length > 0 ? h('p', { className: 'ses-hint' }, t('logicInstanceNote')) : null,
           field(
             t('backend'),
             'ses-backend',

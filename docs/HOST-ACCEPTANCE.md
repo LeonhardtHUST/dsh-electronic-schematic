@@ -148,7 +148,7 @@ vp exec node scripts/probe-dsh-job-remount.mjs --scratch-profile
 
 ## 工作台与新增行为
 
-1. 在已连接、获授权的 DSH 页面确认「原理图工作台」侧栏与主面板都可访问。在面板选定本次专用会话后，从源码提交 `d093774` 取得[合成混合逻辑门 IR](../tests/fixtures/mixed-gates.ir.json)（安装包不含此夹具），记录所用文件的 SHA-256。导入后先校验，再选 Default 和 SVG 做预览。记录输出报告的 AND/OR `logic_shape: distinctive-shape`、A/B/Y 端子映射、`source_execution: not-executed` 及候选警告；检查面板无加载错误、标签可读，必要时人工下载预览 SVG 并保留原文件。该新增行为用于区分旧 Host；不能仅凭它确认 Client 字节或标准符合性。
+1. 在已连接、获授权的 DSH 页面确认「原理图工作台」侧栏与主面板都可访问。在面板选定本次专用会话后，从源码提交 `d093774` 取得[合成混合逻辑门 IR](../tests/fixtures/mixed-gates.ir.json)（安装包不含此夹具），记录所用文件的 SHA-256。导入后先校验，再选 Default 和 SVG 做预览。记录输出报告的 AND/OR `logic_shape: distinctive-shape`、A/B/Y 端子映射、`source_execution: not-executed` 及候选警告；检查面板无加载错误、标签可读，必要时人工下载预览 SVG 并保留原文件。该新增行为用于区分旧 Host；不能仅凭它确认 Client 字节或标准符合性。打开「高级」，在 AND/OR 位号选 `U1` 后选 IEC，重新预览应仅把 U1 改为矩形，报告 `symbol_override_scope: instance`，拓扑指纹不变。再选「继承」应恢复原样；重新导入同一 IR 后旧位号覆盖不保留。记录真实页面操作，不用本地事件回放代替。
 2. 在夹具的单独副本中把电阻 `R1` 的 `power_unit_connections` 设为 `false`，仅运行校验。当前候选应返回 `data.valid: false`，错误定位包含 `R1.power_unit_connections`；第 66 轮及更早候选没有此检查。保留脱敏结果，然后恢复原夹具。不要用外层命令成功标记代替 `data.valid`，也不对该副本执行绘图后端或仿真。
 3. 记录当前语言、主题、可见入口、成功或错误码及证据路径。若页面没有显示工作台或不能完成请求，记录实际失败；静态构建、截图及 Host mock 不能代替已连接页面。回执下载按钮只有在存在合格的执行结果时才出现；安装冒烟不运行后端，不判断该按钮已可用或保存成功。
 

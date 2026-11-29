@@ -5,7 +5,12 @@
  * and reused by the React view. No DOM, no Harness imports.
  */
 
-import { LOGIC_CATEGORY, LOGIC_STYLES } from '../core/logic-styles.js';
+import {
+  LOGIC_CATEGORY,
+  LOGIC_GATE_TYPES,
+  LOGIC_STYLES,
+  canonicalLogicType,
+} from '../core/logic-styles.js';
 
 /** Client bundle id, matching the package name and the loader factory id. */
 export const CLIENT_ID = 'dsh-electronic-schematic';
@@ -562,6 +567,30 @@ export function buildPowerPresentation(settings = {}) {
   return Object.keys(presentation).length === 0 ? undefined : presentation;
 }
 
+/** List eligible references for the UI only; the Host validates the full IR. */
+export function logicInstanceIds(irText) {
+  // Do not parse an unbounded editor draft on every keystroke.
+  if (typeof irText !== 'string' || irText.length > 1024 * 1024) return [];
+  const parsed = parseIrText(irText);
+  const components = parsed.ok ? parsed.ir.components : undefined;
+  if (!Array.isArray(components) || components.length > 100) return [];
+  const seen = new Set();
+  const ids = [];
+  for (const component of components) {
+    const id = component?.id;
+    if (
+      typeof id !== 'string' ||
+      !id.trim() ||
+      seen.has(id) ||
+      ['__proto__', 'constructor', 'prototype'].includes(id)
+    )
+      return [];
+    seen.add(id);
+    if (LOGIC_GATE_TYPES.includes(canonicalLogicType(component.type))) ids.push(id);
+  }
+  return ids;
+}
+
 /**
  * Build the `render` action options from the settings form.
  * @param {object} settings
@@ -569,6 +598,8 @@ export function buildPowerPresentation(settings = {}) {
  * @param {string} [settings.backend]
  * @param {Record<string, unknown>} [settings.powerPresentation]
  * @param {{category?: string, and?: string, or?: string}} [settings.logicStyles]
+ * @param {Map<string, string>} [settings.logicInstanceStyles]
+ * @param {string[]} [settings.logicInstanceIds]
  * @returns {Record<string, unknown> | undefined}
  */
 export function buildRenderOptions(settings = {}) {
@@ -592,6 +623,13 @@ export function buildRenderOptions(settings = {}) {
     }),
   );
   if (Object.keys(components).length) options.component_overrides = components;
+  const instances = Object.fromEntries(
+    (settings.logicInstanceIds ?? []).flatMap((id) => {
+      const choice = mapping(settings.logicInstanceStyles?.get(id));
+      return choice ? [[id, choice]] : [];
+    }),
+  );
+  if (Object.keys(instances).length) options.symbol_instance_overrides = instances;
   return Object.keys(options).length === 0 ? undefined : options;
 }
 
