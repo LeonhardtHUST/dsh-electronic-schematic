@@ -5,6 +5,8 @@
  * Session policy first, then this helper enforces provider capabilities,
  * cancellation, and result settlement.
  */
+import { Buffer } from 'node:buffer';
+import { parseUniqueJson } from '../core/json-text.js';
 import { ProtocolError } from './protocol.js';
 import { watchSpawnOutputUsage } from './spawn-usage.js';
 
@@ -128,33 +130,39 @@ export async function runSpawn(ctx, options) {
   }
 }
 
+const MAX_MODEL_REPLY_BYTES = 1024 * 1024;
+const MAX_MODEL_REPLY_BLOCKS = 4096;
+
 export function childText(result) {
   if (!Array.isArray(result?.output)) return '';
-  return result.output
-    .filter((block) => block?.type === 'text' && typeof block.text === 'string')
-    .map((block) => block.text)
-    .join('\n')
-    .trim();
+  const oversized = () =>
+    new ProtocolError('MODEL_REPLY_TOO_LARGE', 'model reply exceeds parsing limits');
+  if (result.output.length > MAX_MODEL_REPLY_BLOCKS) throw oversized();
+  const parts = [];
+  let bytes = 0;
+  for (const block of result.output) {
+    if (block?.type !== 'text' || typeof block.text !== 'string') continue;
+    if (block.text.length > MAX_MODEL_REPLY_BYTES - bytes) throw oversized();
+    bytes += Buffer.byteLength(block.text, 'utf8') + (parts.length ? 1 : 0);
+    if (bytes > MAX_MODEL_REPLY_BYTES) throw oversized();
+    parts.push(block.text);
+  }
+  return parts.join('\n').trim();
 }
 
+/** One object as raw JSON or alone in a single optionally JSON-tagged fence. */
 export function parseModelJson(text) {
-  let value = String(text ?? '').trim();
-  if (value.startsWith('```')) {
-    value = value
-      .replace(/^```[a-zA-Z0-9_-]*\s*/, '')
-      .replace(/\s*```$/, '')
-      .trim();
-  }
-  const first = value.indexOf('{');
-  const last = value.lastIndexOf('}');
-  if (first < 0 || last < first)
-    throw new ProtocolError('READER_FAILED', 'model output contains no JSON object');
+  const value = text.trim();
+  const fence = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(value);
   try {
-    const parsed = JSON.parse(value.slice(first, last + 1));
+    const parsed = parseUniqueJson(fence?.[1] ?? value);
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
       throw new Error('not an object');
     return parsed;
   } catch {
-    throw new ProtocolError('READER_FAILED', 'model output is not a JSON object');
+    throw new ProtocolError(
+      'READER_FAILED',
+      'model output must be a single unambiguous JSON object',
+    );
   }
 }

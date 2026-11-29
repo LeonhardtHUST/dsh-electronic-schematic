@@ -242,7 +242,9 @@ try {
         if (nativeReader) {
           const canned = JSON.parse(readSpec('examples/ambiguous-crossing.ir.json'));
           if (messages.includes('SYNTHETIC-FORGED-REVIEW')) canned.revision_state = { revision: 1 };
-          response = JSON.stringify(canned);
+          response = messages.includes('SYNTHETIC-DUPLICATE-JSON')
+            ? '{"no_diagram":false,"no_diagram":true,"reason":"synthetic duplicate keys"}'
+            : JSON.stringify(canned);
         }
         const block = { type: 'text', text: response };
         if (!rawChild)
@@ -417,6 +419,12 @@ try {
     assert.equal(forged.ok, false);
     assert.equal(forged.error.code, 'READER_INVALID_IR');
     assert.match(forged.error.message, /cannot include human review/);
+    const duplicate = await localCommand({ action: 'reader', prompt: 'SYNTHETIC-DUPLICATE-JSON' }, [
+      upload,
+    ]);
+    assert.equal(duplicate.ok, false);
+    assert.equal(duplicate.error.code, 'READER_FAILED');
+    assert.equal(duplicate.error.message, 'model output must be a single unambiguous JSON object');
 
     const abort = new AbortController();
     let childId;
@@ -472,7 +480,7 @@ try {
     );
     assert.deepEqual(
       childRows.map(({ kind, heavy_tool, heavy_prompt }) => ({ kind, heavy_tool, heavy_prompt })),
-      Array.from({ length: 2 }, () => ({ kind: 'reader', heavy_tool: false, heavy_prompt: false })),
+      Array.from({ length: 3 }, () => ({ kind: 'reader', heavy_tool: false, heavy_prompt: false })),
     );
     const pairs = events.filter(({ type }) => type === 'command/run');
     assert.equal(pairs.length, calls);
@@ -480,7 +488,7 @@ try {
     const startLog = JSON.stringify(pairs);
     assert.doesNotMatch(
       startLog,
-      /SYNTHETIC-(?:OFFLINE-READER|REVIEW-ONLY|FORGED-REVIEW|CANCEL-RUNNING-READER)/,
+      /SYNTHETIC-(?:OFFLINE-READER|REVIEW-ONLY|FORGED-REVIEW|DUPLICATE-JSON|CANCEL-RUNNING-READER)/,
     );
     assert.ok(!startLog.includes(upload.data));
     assert.deepEqual(
@@ -503,6 +511,7 @@ try {
         subsequent_netlist: 'refused',
       },
       forged_review: 'refused',
+      ambiguous_json: 'refused',
       running_reader_cancel: 'child_aborted_and_unregistered',
       synthetic_usage_receipt: job.usage,
     };

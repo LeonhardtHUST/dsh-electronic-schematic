@@ -57,6 +57,8 @@ DSH `0.2.2-rc.5` 的命令服务会把本次提交的编码图送入附件准入
 - 真实 `/schematic` 返回临时 IR，保留 `ambiguous` 和不确定性；净表拒绝，本地 Default SVG 预览成功，不执行外部后端。
 - 第二次子回复伪造人工修订字段，Reader 返回 `READER_INVALID_IR`。运行中的 Reader 另由命令调用方取消：真实 Spawn 将取消传到子适配器，发出 `agent/disposed` 并注销子 Agent；命令以 `AbortError` 收尾，不返回 IR 回执。新版探针另提交合成复核，旧校验状态配合修改后的草稿被拒；匹配的确认更新修订、保留观测，Default 重绘标注 `disconnected`，临时 IR 的网表仍拒绝。从[正式安装候选入口](evidence/installed-synthetic-review/README.md)实测十次命令开始/结束配对，`command/run` 未记录原参数、合成复核说明或 PNG Base64。已准入的本地附件不因此撤销。
 
+新版探针在工作树入口另用真 rc.5 Spawn 和假适配器返回包含两个 `no_diagram` 键的对象，Host 返回 `READER_FAILED`，不选择任一值，也不生成 IR。Reader 只接受完整的单个 JSON 对象（可用一层 JSON 或无标签 Markdown 围栏），拒绝前后解释文字、重复键（含转义等价键）、过深或过多标记。Reader 和可选角色共享返回值处理上限：拼接前最多 4,096 个块、1 MiB UTF-8 文本；超限返回 `MODEL_REPLY_TOO_LARGE`。这不是 provider 输出预算，也不撤销已经发生的模型调用。角色无法解析的短输出仍按文本提案处理，不写入 IR。
+
 这是附件准入、Spawn 与后置门禁的集成证据，不是实际模型视觉能力、真实 provider 序列化或用户确认，也不替代同一安装工作台里的照片闭环。
 
 ## 发行版命令准入与日志验证

@@ -149,6 +149,10 @@
 
 - 适配器新增显式 `IND` / `L0603`，保留端子 1/2；未知封装、其他器件及多页仍拒绝。[固定样例](docs/evidence/eprj3-passive/README.md#044-单页无源-rlc-扩展)用 0.4.4 落盘并独立读取四网八端子及一个 REF，原 RC 归约回执保持一致。未打开客户端、未做复杂模型或仿真，不改变 T01–T18 判定。
 
+## P0 Reader 回执歧义与本地解析边界 type:progress
+
+- [原生 Reader 探针](docs/READER-ACCEPTANCE.md#发行版命令与原生-reader-联机前验证)实测重复 JSON 键不再取后值。Reader 要求单个完整对象，保留一层 JSON 围栏兼容；Reader 与可选角色限制回复块、解析字节数、JSON 深度和标记数。没有重新向模型发送图像，也没有设置生产 Token 预算。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
