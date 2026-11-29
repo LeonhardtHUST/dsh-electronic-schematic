@@ -68,6 +68,11 @@
 - [固定 tran/ac ASCII raw 转换](docs/SIMULATION-ACCEPTANCE.md#只读转换-ngspice-文本波形)绑定已有独立数值核验器，按列名而不是电压列序回读，拒绝越界、截断、多 plot、命令元数据和异常复频率。仅把实际提供的样本转为 JSON，不补值、不生成求解输入或运行求解器。
 - 合成样本串联只证明格式与数值核验契约。真实 `tran`/`ac`、受信 Host runner、逐次授权仍待取证；T15 范围不变。
 
+## P2 完整校验与导出性能基线 type:progress
+
+- [完整 IR 性能基线](docs/P2-ACCEPTANCE.md#完整-ir-校验与导出基线)分开测带未决证据的生命周期检查与已确认语义的 SPICE 文本导出；在计时外回查端子组、输出字节以及临时图拒绝。
+- 一次校验中复用归一化拓扑、索引不确定性目标，保留可见证据、端子冲突、人工确认和原错误次序。不改 IR 契约，不执行仿真；P2 多页、EDA 与复杂模型仍须独立验收。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

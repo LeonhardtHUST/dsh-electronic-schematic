@@ -24,10 +24,17 @@ export function validateIRLifecycle(ir) {
   inspectIRVersion(ir);
   const report = analyzeIR(ir);
   if (!report.valid) fail('IR_INVALID', 'IR schema or topology check failed', report.errors);
-  for (const id of report.topology.ambiguous_crossings) {
-    const targets = [id, `crossings.${id}`, `observations.crossings.${id}`];
-    if (!ir.uncertainties?.some((item) => targets.includes(item.target)))
-      fail('IR_UNCERTAINTY_MISSING', `Ambiguous crossing ${id} requires a linked uncertainty`);
+  const ambiguous = report.topology.ambiguous_crossings;
+  if (ambiguous.length) {
+    const targets = new Set(ir.uncertainties?.map(({ target }) => target));
+    for (const id of ambiguous) {
+      if (
+        !targets.has(id) &&
+        !targets.has(`crossings.${id}`) &&
+        !targets.has(`observations.crossings.${id}`)
+      )
+        fail('IR_UNCERTAINTY_MISSING', `Ambiguous crossing ${id} requires a linked uncertainty`);
+    }
   }
   return report;
 }

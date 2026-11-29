@@ -79,6 +79,12 @@ export function extractTopology(doc) {
 }
 export function validateTerminalNets(doc) {
   assertSafeData(doc);
+  return terminalIssues(doc);
+}
+
+// The optional topology is private to this module: only analyzeIR may reuse
+// the topology it just derived from the same normalized observations.
+function terminalIssues(doc, currentTopology) {
   const issues = [],
     ids = new Set(),
     pinNets = new Map(),
@@ -119,7 +125,7 @@ export function validateTerminalNets(doc) {
   }
   let topology;
   try {
-    topology = extractTopology(doc);
+    topology = currentTopology ?? extractTopology(doc);
   } catch (error) {
     return [...issues, error.message];
   }
@@ -163,7 +169,7 @@ export function analyzeIR(ir) {
   let topology = null;
   try {
     topology = extractTopology(normalized);
-    errors.push(...validateTerminalNets(normalized));
+    errors.push(...terminalIssues(normalized, topology));
     uniqueIds(ir.components, 'component');
     // Circuit identifiers cannot make pin-reference parsing ambiguous.
     for (const c of ir.components)
