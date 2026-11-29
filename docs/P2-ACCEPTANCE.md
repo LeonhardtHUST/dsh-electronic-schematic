@@ -26,6 +26,21 @@
 - 固定兼容夹具并分别记录 schema 结果、原始观察、稳定标识、端子分组和输出差异。向旧版本导出遇到不能表示的页或模型语义时，拒绝或提供明确的有损说明；未决连接不能用降级掩盖。验证合法单页输入不变、历史字段不丢失、未知版本拒绝和不可逆迁移报告。
 - 先完成离线夹具与格式边界，再在获授权的 Windows/Linux 及目标工具版本验证。每条记录保留提交、命令、日志、产物及核验范围；未运行或缺依赖分别注明，不填写推测的兼容结论。P2 的完整性能、格式选择、模型库和多页行为目前均未测。下节只记录 Windows 与 Linux/WSL2 的观察层本机基线。
 
+## 显式多页绑定原型（离线）
+
+[工具](../scripts/page-connectivity.mjs)只投影确定性的**声明连接**。输入为独立实验封套 `schematic-pages/0.1`，四个键为 `schema_version`、`instances`、`global_nets`、`port_links`。每个 `{path, ir}` 中的 `ir` 仍是原有单页 v1；页实例用路径段数组明确标识，有且只有一个根，每个非根必须有直接父实例。没有迁移旧 IR 或改变 `label_scope`，现有 Reader、Host、出图和 SPICE 均未接入此试验封套。
+
+- 默认隔离不同实例的局部网，即使 `GND`、位号或局部网名相同。只有 `global_nets` 中 `{id,endpoints}` 明示的局部网，或 `port_links` 中 `{from,to}` 显式相连的相邻父子网可合并。端点语法为 `{instance:[路径段…],net:"页内语义网"}`，不按文字匹配，也不把路径拼成分隔符字符串。
+- 拒绝悬空路径和端点、同页或跨代端口、一个子局部网指向多个父网、经绑定短接两个同页局部网或不同全局声明。参考地只来自 `spice_ground: true`；允许无参考地，拒绝多个互不连通的显式参考地。本格式不适合代替 SPICE 网表。
+- 实例必须通过 v1 生命周期，状态为原生数字、已验证或作者确认，且没有待定项、未观察端子或空网络。拒绝时不输出部分分组。CLI 输入最多 2 MiB、16 实例、8 级路径、2,048 个局部网、4,096 个端子及 4,096 个导线/交点观察；JSON 重复键拒绝。JSON 语法、结构或网引用错误报 `PAGE_CONNECTIVITY_INVALID`；已有但未确定的连接报 `PAGE_CONNECTIVITY_UNRESOLVED`。
+
+```sh
+vp exec node scripts/page-connectivity.mjs docs/evidence/page-connectivity/wrapper.json
+vp exec node --test tests/core/page-connectivity.test.js scripts/page-connectivity.test.mjs
+```
+
+[固定三实例夹具](evidence/page-connectivity/wrapper.json)复用同一分支页及相同位号：只绑定第一分支的输入，通过显式 `RETURN` 映射归并参考地，两块局部 `GND` 仍独立。[手录期望](evidence/page-connectivity/groups.expected.json)为 10 个端子、5 个等价类，只有 1 类为参考地。报告按 `[[路径段…],位号,端子]` 规范排序，不改输入。它不读 EDA 文件、推断跨页图形、生成可编辑图纸或证明真实电气正确性；尚没有实际 EDA 独立回读或 P2 全阶段验收。
+
 ## 本机观察层基线
 
 运行 `vp exec node scripts/benchmark-topology.mjs`。脚本生成三档固定观察数据，每 8 根导线使用同一网标和作用域，不同组用不同作用域。按顺序两组一对，每对保留一个未决交点；所有负载都必须报告未决交点并保留独立分组。每档暖身 3 次、采样 11 次，只计时 `extractTopology`；夹具生成、结果核对和输出不计时。命令输出原始毫秒值及最近秩 p50/p95（11 次采样的 p95 即最大值）。

@@ -1,0 +1,72 @@
+{
+  "schema_version": "schematic-pages/0.1",
+  "instances": [
+    {
+      "path": ["top"],
+      "ir": {
+        "ir_version": "schematic-ir/1.0",
+        "document_id": "top-sheet",
+        "read_status": "born-digital",
+        "source": { "kind": "generated" },
+        "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+        "components": [
+          {
+            "id": "V1",
+            "type": "energy.dc_voltage_source",
+            "terminals": { "1": "PARENT_BUS", "2": "REF" }
+          }
+        ],
+        "nets": { "PARENT_BUS": {}, "REF": { "spice_ground": true } },
+        "observations": { "wires": [], "crossings": [] }
+      }
+    },
+    {
+      "path": ["top", "U1"],
+      "ir": {
+        "ir_version": "schematic-ir/1.0",
+        "document_id": "branch",
+        "read_status": "born-digital",
+        "source": { "kind": "generated" },
+        "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+        "components": [
+          { "id": "R1", "type": "passive.resistor", "terminals": { "1": "IN", "2": "GND" } },
+          { "id": "R2", "type": "passive.resistor", "terminals": { "1": "GND", "2": "RETURN" } }
+        ],
+        "nets": { "IN": {}, "GND": {}, "RETURN": {} },
+        "observations": { "wires": [], "crossings": [] }
+      }
+    },
+    {
+      "path": ["top", "U2"],
+      "ir": {
+        "ir_version": "schematic-ir/1.0",
+        "document_id": "branch",
+        "read_status": "born-digital",
+        "source": { "kind": "generated" },
+        "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+        "components": [
+          { "id": "R1", "type": "passive.resistor", "terminals": { "1": "IN", "2": "GND" } },
+          { "id": "R2", "type": "passive.resistor", "terminals": { "1": "GND", "2": "RETURN" } }
+        ],
+        "nets": { "IN": {}, "GND": {}, "RETURN": {} },
+        "observations": { "wires": [], "crossings": [] }
+      }
+    }
+  ],
+  "global_nets": [
+    {
+      "id": "COMMON_RETURN",
+      "endpoints": [
+        { "instance": ["top"], "net": "REF" },
+        { "instance": ["top", "U1"], "net": "RETURN" },
+        { "instance": ["top", "U2"], "net": "RETURN" }
+      ]
+    }
+  ],
+  "port_links": [
+    {
+      "from": { "instance": ["top"], "net": "PARENT_BUS" },
+      "to": { "instance": ["top", "U1"], "net": "IN" }
+    }
+  ]
+}

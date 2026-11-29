@@ -1,0 +1,38 @@
+{
+  "schema_version": "schematic-page-groups/0.1",
+  "groups": [
+    {
+      "terminals": [
+        [["top", "U1"], "R1", "1"],
+        [["top"], "V1", "1"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        [["top", "U1"], "R1", "2"],
+        [["top", "U1"], "R2", "1"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        [["top", "U1"], "R2", "2"],
+        [["top", "U2"], "R2", "2"],
+        [["top"], "V1", "2"]
+      ],
+      "referenceGround": true
+    },
+    {
+      "terminals": [[["top", "U2"], "R1", "1"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        [["top", "U2"], "R1", "2"],
+        [["top", "U2"], "R2", "1"]
+      ],
+      "referenceGround": false
+    }
+  ]
+}

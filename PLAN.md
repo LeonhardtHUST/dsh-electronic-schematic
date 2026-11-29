@@ -73,6 +73,11 @@
 - [完整 IR 性能基线](docs/P2-ACCEPTANCE.md#完整-ir-校验与导出基线)分开测带未决证据的生命周期检查与已确认语义的 SPICE 文本导出；在计时外回查端子组、输出字节以及临时图拒绝。
 - 一次校验中复用归一化拓扑、索引不确定性目标，保留可见证据、端子冲突、人工确认和原错误次序。不改 IR 契约，不执行仿真；P2 多页、EDA 与复杂模型仍须独立验收。
 
+## P2 多页声明连接原型 type:progress
+
+- [独立封套](docs/P2-ACCEPTANCE.md#显式多页绑定原型离线)使用一个根和结构化页实例路径；同名局部网不合并，只有显式全局组或相邻父子网绑定生效。固定三实例用手录 5 个端子组核对，重复分支与两个同名 GND 保持隔离。
+- 拒绝未确认页、重复/悬空链接、间接短接与多个独立显式参考地；不改变或迁移 v1，也不接入 Host/Reader、绘图或 SPICE。保留真实多页输入、EDA 回读与阶段验收。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。
