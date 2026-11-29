@@ -10,8 +10,11 @@
     "locale/*.json",
     "icon.svg",
     "src",
-    "spec/dsh-schematic-spec",
-    "docs",
+    "spec/dsh-schematic-spec/examples",
+    "spec/dsh-schematic-spec/prompts",
+    "spec/dsh-schematic-spec/registry",
+    "spec/dsh-schematic-spec/schema",
+    "docs/DETAIL.md",
     "README.md",
     "LICENSE"
   ],

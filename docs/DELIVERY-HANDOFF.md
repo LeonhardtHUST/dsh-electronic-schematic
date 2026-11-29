@@ -4,7 +4,7 @@
 
 恢复基线为 `c36c536`，检出时工作树干净，未推送。以 [T01–T18 证据表](ACCEPTANCE.md) 逐行重数：**18 项限定 `PASS`**，其他状态为 0；先前摘要误写为 19。总体 DoD 未达到。
 
-- **安装与宿主**：一键安装脚本已验证。DSH `0.2.2-rc.5` 在 [Linux 隔离 profile](CHECKPOINT-82.md)、[Linux 候选归档](CHECKPOINT-83.md)及 [Windows 专用 profile](CHECKPOINT-86.md)有安装/加载/卸载证据。Windows 仅验证 Desktop 自带运行时启动的 Web 工作台，不含 Desktop 窗口内命令、模型、后端。历史 Linux Reader 取证曾使用 `web` profile 的工作区链接与后来停止的测试实例，不等同候选 tarball 验收。新候选归档每次重新核对哈希，不复用历史摘要。
+- **安装与宿主**：一键安装脚本已验证。DSH `0.2.2-rc.5` 在 [Linux 隔离 profile](CHECKPOINT-82.md)、[Linux 候选归档](CHECKPOINT-83.md)及 [Windows 专用 profile](CHECKPOINT-86.md)有安装/加载/卸载证据。Windows 仅验证 Desktop 自带运行时启动的 Web 工作台，不含 Desktop 窗口内命令、模型、后端。历史 Linux Reader 取证曾使用 `web` profile 的工作区链接与后来停止的测试实例，不等同候选 tarball 验收。新候选归档每次重新核对哈希，不复用历史摘要。[本轮精简包](HOST-ACCEPTANCE.md#本轮精简归档检查点)已在临时目录解包并执行本地操作层，未安装。
 - **绘图与仿真**：[RLC 双后端](evidence/rlc-backends/README.md)和[运放双后端](evidence/opamp-backends/README.md)已直接执行、打开 SVG 和独立回读；特殊器件只有[内置预览](evidence/builtin-package-preview/README.md)证据。真实 [ngspice-42 工作点](evidence/rlc-ngspice/README.md)仅限固定 RLC `op`。这些均不证明 DSH 已提供安全执行 runner 或授权界面。
 - **Reader 与 Token**：已取得[固定 RLC PNG](evidence/reader-rlc/README.md)、[合成混合标准图](evidence/reader-mixed/README.md)、[低清照片裁片](evidence/reader-photo/README.md)和[负例](CHECKPOINT-85.md)的原生 Reader 证据。在同一安装后工作流里，真实图片结果的人工复核与重绘仍未串起来。T16 [off/auto/always 各十轮](evidence/t16-three-arm/README.md)已完成，证据为单模型宿主快照与实际请求用量，不是最终 provider wire 或因果归因。
 
@@ -19,7 +19,7 @@
 
 ## 继续顺序（type:progress）
 
-1. **P0-3 闭环优先**：按[真图 Reader 验收规程](READER-ACCEPTANCE.md)选可独立判读的样本，先盲标，以已授权路由在安装后工作台串起实际派发、人工复核、Default 重绘与拒绝分支。不对低清裁片做无依据的确认。可先从存档 IR 复验工作台不确定性流程，但不能当成新的真图 E2E。
+1. **P0-3 闭环优先**：按[真图 Reader 验收规程](READER-ACCEPTANCE.md)用[可打印 RLC 母本](evidence/reader-review-fixture/README.md)采集同纸本照片，先独立盲标，以已授权路由在安装后工作台串起实际派发、人工复核、Default 重绘与拒绝分支。不对低清裁片做无依据的确认。已用[发行版离线探针](READER-ACCEPTANCE.md#离线核查单次-llm-请求边界)验证直接单次请求的白名单接缝；尚未接入默认 Native Spawn 或完成真实盲读。存档照片和 RLC 的新[复核面板](READER-ACCEPTANCE.md#本地复核回放与安装后取证)已用实际 Host 操作层本地回放；现有 Web 要求浏览器认证，尚未加载候选版实测，不能当成新的真图 E2E。
 2. **P0-0/P0-4**：在 Windows 验证命令与 Desktop 窗口，保留 Linux/Windows 安装范围；并行检查轻量入口之外的自动释放和真实 T17 配置切换。T16 十轮基线已具备，不重复冒烟来替代自动生命周期验证。
 3. **P0-2/P1-2**：推进文本到可编辑源码/可渲染产物的同宿主证据、受信执行与逐次授权。先离线准备固定 RLC `tran`/`ac` 取证；只有明确获准才实际运行和归档。固定 `op` 不替代波形与实际隔离验收。
 4. **P1-1/P1-3**：逐项审计独立实作的 glyph，补齐逻辑门和特殊器件的机械后端；实测原生角色预设、权限与预算，不把开发团队当作产品角色证据。

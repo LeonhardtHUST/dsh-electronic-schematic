@@ -50,13 +50,15 @@ function interpolate(template, values) {
   });
 }
 
+const IMAGE_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const ENCODED_IMAGE_FIELDS = ['type', 'mediaType', 'data', 'name'];
+
 function imageRef(value) {
-  if (!isRecord(value)) return null;
-  const attachment = isRecord(value.attachment) ? value.attachment : value;
+  if (value?.type !== 'image' || !isRecord(value.attachment)) return null;
+  const attachment = value.attachment;
   if (typeof attachment.attachmentId !== 'string' || attachment.attachmentId.length === 0)
     return null;
-  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(attachment.mediaType))
-    return null;
+  if (!IMAGE_MEDIA_TYPES.includes(attachment.mediaType)) return null;
   return { type: 'image', attachment: { ...attachment } };
 }
 
@@ -84,7 +86,7 @@ async function admitEncodedImages(ctx, images, signal) {
     );
   if (!Array.isArray(admitted) || admitted.length !== images.length) throw invalid();
   return Array.from(admitted, (part) => {
-    const ref = part?.type === 'image' && isRecord(part.attachment) ? imageRef(part) : null;
+    const ref = imageRef(part);
     if (!ref) throw invalid();
     return ref;
   });
@@ -92,33 +94,42 @@ async function admitEncodedImages(ctx, images, signal) {
 
 /**
  * Resolve the image blocks a job will receive.
- * Command attachments are durable blocks; `options.images` may carry durable
- * references or canonical base64 parts for tool callers.
+ * Only the Host may provide durable blocks, after command or byte admission.
+ * JSON request options cannot name an existing object in the attachment store.
  */
 export async function collectImages(ctx, attachments, options, maxImages, signal) {
   signal?.throwIfAborted?.();
   const refs = [];
   for (const item of Array.isArray(attachments) ? attachments : []) {
     const ref = imageRef(item);
-    if (ref) refs.push(ref);
+    if (!ref) throw new ProtocolError('INVALID_REQUEST', 'only image attachments are accepted');
+    refs.push(ref);
   }
+  const submitted = options?.images;
+  if (submitted !== undefined && !Array.isArray(submitted))
+    throw new ProtocolError('INVALID_REQUEST', 'options.images must be an array');
   const encoded = [];
-  for (const item of Array.isArray(options?.images) ? options.images : []) {
-    const ref = imageRef(item);
-    if (ref) refs.push(ref);
-    else if (
-      isRecord(item) &&
-      item.type === 'image' &&
-      typeof item.data === 'string' &&
-      typeof item.mediaType === 'string'
+  for (const item of submitted ?? []) {
+    if (
+      !isRecord(item) ||
+      Object.keys(item).some((key) => !ENCODED_IMAGE_FIELDS.includes(key)) ||
+      item.type !== 'image' ||
+      typeof item.data !== 'string' ||
+      item.data.length === 0 ||
+      !IMAGE_MEDIA_TYPES.includes(item.mediaType) ||
+      (item.name !== undefined && typeof item.name !== 'string')
     ) {
-      encoded.push({
-        type: 'image',
-        mediaType: item.mediaType,
-        data: item.data,
-        ...(typeof item.name === 'string' ? { name: item.name } : {}),
-      });
+      throw new ProtocolError(
+        'INVALID_REQUEST',
+        'options.images accepts only new encoded images; upload the image instead of citing an attachment reference',
+      );
     }
+    encoded.push({
+      type: 'image',
+      mediaType: item.mediaType,
+      data: item.data,
+      ...(item.name === undefined ? {} : { name: item.name }),
+    });
   }
   const configured = Number.isSafeInteger(maxImages) && maxImages > 0 ? maxImages : 4;
   const hostLimit = ctx.attachments?.imageLimits?.maxImagesPerMessage;

@@ -10,10 +10,23 @@
 - 取得候选包：在干净工作树运行 `vp run install:plugin -- --profile <名>`，脚本依次执行 `vp run verify:client`、`vp pm pack`、`dsh plugin add`，并核对 profile 清单、bundles、`--dump-config` 与已安装 Client 摘要；也可先独立打包归档，再用 `--from <tgz>` 安装（此时脚本不比对本地 Client 摘要，须自行核对来源与摘要）。对实际取得的文件复算 `sha256sum -- "$pkg"`（Linux）或 `Get-FileHash -LiteralPath $pkg -Algorithm SHA256`（PowerShell），与脚本输出不一致时停止。文件名及 `0.1.0` 不能区分历史候选包。脚本只覆盖构建、打包、安装与组合校验，不替代命令、面板与卸载验收。若验收入口只支持链接本地目录，须另记为目录安装，固定目录的源码与构建身份，并保留归档安装为未测；不能用可变工作树替代归档。隔离验证时显式传 `--dsh-home`，避免缺省值写入真实 DSH home；安装成功但校验失败时用 `dsh plugin --profile <名> remove dsh-electronic-schematic` 回退并保留失败输出。
 - 只使用宿主支持的安装途径及其返回的条目标识；一键脚本内部也只调用官方 `dsh plugin` 与 `--dump-config`，不手写 profile 清单。无受支持入口、无权限、待批准构建脚本或缺少可用浏览器时，记录对应步骤未测；不通过 shell 手工装进 profile，不读凭据、个人会话或启动独立浏览器来获得页面访问。
 
+## 仅准备候选归档（不安装）
+
+```sh
+out=$(mktemp -d)
+vp run verify:client && vp pm pack --pack-destination "$out"
+```
+
+保存 `pack` 状态、归档字节数和 SHA-256；用 `tar -tzf` 检查真实清单，提取并复算 Client 摘要。两个 locale 的 `meta.detail` 指向包内 `docs/DETAIL.md`；运行时须有 Host、Client、图标、原型运行资产（schema、registry、prompts、examples）。`docs/evidence/`、验收答案、原型测试与后端执行示例不入包。使用仓库最小依赖解包测试不等于 DSH 安装；即使包内无答案，目录链接或 Reader 文件工具也可能读到工作区答案。`install:plugin --dry-run` 不产包，实跑安装脚本则会尝试修改目标 profile。
+
+### 本轮精简归档检查点
+
+从包含交点复核界面的暂存/工作区版本打包，非签名发布。打包器自动附带原型 README；精简归档普通条目从旧清单的 280 降为 73，实测 144,268 字节，SHA-256 `94c433e17accfbc8b90874addbb01d66886fdd1cc58210946a50095354fc13cd`。包内 Client 与本地同为 50,998 字节、SHA-256 `01983c82e5577e090132e308505f0a8c3903347d892701fd917101fa81d27263`。两个 locale 均指向存在的详情文档；确认无验收素材、历史执行脚本、原型测试和缓存。在临时目录解包后借用仓库依赖，实际导入 Host entry、调用 `examples`、`validate`、Default SVG，并读两份 Reader Prompt，均成功。此检查未安装包、未调用 DSH 命令或模型；之后修改了 Reader 附件入站逻辑并复打包：附件门禁检查点的本地未安装候选为 144,412 字节、73 项普通文件，SHA-256 `a990aa70f735702639ed54cb10100ff4d1edfded570b0353804e995a7498a907`；实际归档中 Reader、角色、复核源码、Client 及详情文档均与工作区逐字节一致。文件名/版本不能区分构建，安装前仍需复算。
+
 ## 安装与加载身份
 
 1. 保存脱敏安装结果的 `application`、警告、包标识及操作时间。`restart-required` 不是已加载；替换已装包时须在授权后重启，确保载入新的 JavaScript 模块。`failed`、`overridden` 或仍待重启时，不继续声称已生效。使用一键脚本时，同时记录其 `action`（`installed`/`replaced`）、归档摘要与组合校验结果；`action=replaced` 同样需要重启。
-2. 用获授权的宿主检查能力确认实际插件 Fiber 及其报告的 `packageDir`。若能只读检查该目录，对照下表计算摘要。文件摘要只能证明目录里的文件；仍需重启后观察实际行为。若宿主无法提供已加载目录或无法确认 Client 模块，记录该部分未验证，不从 profile 路径猜测。仅显示 `active`、同名版本或不变的 slot ID 不构成新包证据。当前 `dist/client.js` 为 45,618 字节，对应第 82 轮修复后的构建；第 63、66、72 轮记录的 45,600 字节与旧摘要只证明历史构建。
+2. 用获授权的宿主检查能力确认实际插件 Fiber 及其报告的 `packageDir`。若能只读检查该目录，对照下表计算摘要。文件摘要只能证明目录里的文件；仍需重启后观察实际行为。若宿主无法提供已加载目录或无法确认 Client 模块，记录该部分未验证，不从 profile 路径猜测。仅显示 `active`、同名版本或不变的 slot ID 不构成新包证据。第 82 轮修复后的 Client 为 45,618 字节；第 63、66、72 轮记录的 45,600 字节与旧摘要也只证明历史构建。新归档以本次实测 SHA-256 为准。
 3. 在专用会话运行 `/schematic {"action":"status"}` 与 `/schematic {"action":"examples","options":{"name":"rc"}}`，分别记录成功 envelope、插件标识和返回的 RC 示例。任何探针若不会被宿主识别为本地命令、可能发给模型，则停止，不把命令文本作为普通聊天发送。命令状态或示例可用只证明操作存在，不能区分历史版本。
 
 | 当前运行时文件             | SHA-256                                                            |

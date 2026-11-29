@@ -204,6 +204,49 @@ test(
   },
 );
 
+test('Reader options reject durable image IDs and mixed or malformed batches without admission or Spawn', async () => {
+  const { operations, admissionCalls, startCalls } = makeReaderHarness();
+  const { agent } = makeAgent();
+  const foreign = { ...DURABLE_IMAGE.attachment, attachmentId: 'other-session-image' };
+  const cases = [
+    [foreign],
+    [{ type: 'image', attachment: foreign }],
+    [encoded(), { type: 'image', attachment: foreign }],
+    [{ ...encoded(), attachmentId: foreign.attachmentId }],
+    [DURABLE_IMAGE], // Even the same ID as a command upload is not allowed in options.
+    [null],
+    [{ ...encoded(), mediaType: 'image/svg+xml' }],
+    [encoded('')],
+    [Object.assign(encoded(), { name: 42 })],
+    foreign,
+    null,
+  ];
+  for (const images of cases) {
+    const result = await operations.operate(readerRequest({ options: { images } }), {
+      agent,
+      attachments: [DURABLE_IMAGE],
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'INVALID_REQUEST');
+    assert.ok(!JSON.stringify(result).includes(foreign.attachmentId));
+  }
+  assert.equal(admissionCalls.length, 0);
+  assert.equal(startCalls.length, 0);
+});
+
+test('collectImages will not forward non-image command attachments or raw refs', async () => {
+  const { ctx, calls } = admissionContext();
+  for (const item of [
+    { type: 'file', attachment: { attachmentId: 'file', bytes: 8, name: 'notes.txt' } },
+    DURABLE_IMAGE.attachment,
+  ]) {
+    await assert.rejects(collectImages(ctx, [item], { images: [encoded()] }, 4), {
+      code: 'INVALID_REQUEST',
+    });
+  }
+  assert.equal(calls.length, 0);
+});
+
 test('a Reader request cannot raise the configured plugin image cap', async () => {
   const { operations, admissionCalls, startCalls } = makeReaderHarness({
     config: { maxImages: 1 },

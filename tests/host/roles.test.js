@@ -179,6 +179,33 @@ function runRole(operations, role, env, extra = {}) {
 
 beforeEach(() => clearCatalogCache());
 
+test('roles cannot turn caller-supplied references into admitted images', async () => {
+  const { ctx, startCalls } = makeContext({ config: ROLES_ENABLED });
+  const operations = apply(ctx, ROLES_ENABLED);
+  const { agent } = makeAgent();
+  let admissionCalls = 0;
+  ctx.attachments.admitPromptContent = async () => {
+    admissionCalls++;
+    throw new Error('must not admit any member of a mixed request');
+  };
+  for (const [role, images] of [
+    ['crossing_verifier', [IMAGE]],
+    ['crossing_verifier', [ENCODED_IMAGE, IMAGE.attachment]],
+    ['topology_auditor', IMAGE.attachment],
+  ]) {
+    const result = await runRole(
+      operations,
+      role,
+      { agent, attachments: role === 'crossing_verifier' ? [IMAGE] : [] },
+      { options: { images } },
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'INVALID_REQUEST');
+  }
+  assert.equal(admissionCalls, 0);
+  assert.equal(startCalls.length, 0);
+});
+
 test(
   'optional roles are disabled by default and never reach the spawn backend',
   { timeout: 5000 },

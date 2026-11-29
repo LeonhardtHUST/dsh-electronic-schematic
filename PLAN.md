@@ -15,6 +15,34 @@
 
 - 恢复验证：`vp exec node --test --test-concurrency=4 tests scripts` 897/897，含源包 MANIFEST 校验；`vp check` 与 `vp run verify:client` 通过。默认并发首跑有一项既有导出测试的子进程超时，限并发复跑通过；没有为此改超时或跳过测试。
 
+## 交点复核接续 type:progress
+
+- 新版工作台在当前会话校验后列出待定交点与已记录的来源坐标/疑问，默认不选择连接状态；修改 IR、换会话或重校验后不能沿用旧草稿。以归档照片和 RLC、明确标记的合成确认分别本地回放，不把已有的真实 Reader IR 当成本轮真实模型调用。详见[回放与真图取证](docs/READER-ACCEPTANCE.md#本地复核回放与安装后取证)。
+- 本地限并发回归 905/905；`vp check` 和 `vp run verify:client` 通过，Client 50,998 字节、SHA-256 `01983c82e5577e090132e308505f0a8c3903347d892701fd917101fa81d27263`（仅构建校验）。
+- `3080` 的现有 DSH Web 在代理浏览器返回需要认证；未读取令牌、修改默认 profile 或新开替代实例。待在授权浏览器里载入候选版，先复验归档正反例，再用可独立核对的清晰母本/现场照完成同一次安装后闭环。T01–T18 计数与范围不变。
+
+## 真图样本与观察层复测 type:progress
+
+- 已制作[纸本母本及对照](docs/evidence/reader-review-fixture/README.md)：保持固定 RLC 的八端子三网络，在输入与输出导体之间加一个不连通的弧桥。Chromium 已核对弧顶和真正接点；还未打印、实拍、独立盲标或派发模型。
+- [P2 Linux/WSL2 观察层](docs/P2-ACCEPTANCE.md#linuxwsl2-复测)已实测三档合成负载，未测真实多页、完整 IR 或端到端性能，不调整阶段状态。
+- 当前 Web 仍要求浏览器认证；未改 profile。上一轮复核 UI 的变更已暂存，签名出错后未绕过 1Password。整体 Goal 继续。
+
+## 候选归档与盲读边界 type:progress
+
+- [精简候选归档](docs/HOST-ACCEPTANCE.md#本轮精简归档检查点)实测 73 项普通文件（原 280）；验收图片、参考答案、历史执行样例与原型测试不入包。解包后的实际 Host 操作层通过本地启动、示例、校验和重绘；未安装到 DSH。
+- 已核对 [DSH rc.5 盲读边界](docs/READER-ACCEPTANCE.md#dsh-rc5-盲读的宿主边界)：禁用继承工具与最终请求零工具不是一回事，换目录也可能泄露原目录。[发行版 LLM service 探针](docs/READER-ACCEPTANCE.md#离线核查单次-llm-请求边界)已在无 profile 的根 Context 用假适配器验证了单次请求白名单与主体拒绝分支。Native Spawn 和工作台接线仍需专用 Host 验证；默认 Reader 路由与总体验收状态不变。
+
+## Reader 附件来源加固 type:progress
+
+- 查明 DSH rc.5 的命令附件会准入实际上传字节，但已有附件引用不会按会话做归属检查。Reader/角色改为[拒绝 JSON 中的持久附件引用](docs/READER-ACCEPTANCE.md#入站附件来源门禁)，非法混合批次不进入插件端准入或 Spawn；保留 DSH 命令上传与新编码图。测试仅使用合成引用，没有读取真实存储图片或给模型派发。Reader/角色/Client 命令专项 69/69；全套限并发复跑 905/909，四项既有 SPICE/SVG 回读 CLI 子进程达到 15 秒超时，单独限并发重跑 4/4 通过（未调整超时）。
+- 已为该 Host 修改[复打包并核对](docs/HOST-ACCEPTANCE.md#本轮精简归档检查点)，新归档同为 73 项且未安装；真实宿主验收应按该版本核对实际加载字节。保留既有 T01–T18 证据范围、专用工作台与最小工具权限待办。
+
+## 发行版命令边界与日志 type:progress
+
+- [真实 rc.5 CommandRuntime/准入基类探针](docs/READER-ACCEPTANCE.md#发行版命令准入与日志验证)在进程内用合成字节、内存存储及假 Spawn 实测：上传可传至插件，持久 ID 拒绝，非法 Base64 不入库，准入途中取消不派发。7 次命令事件配对均保留；`recordInput: false` 只去除 `command/run.args`，结果和附件仍受宿主原有记录机制约束。
+- 将暂存树检出到 WSL 原生 Linux 文件系统后，全套 909/909、Client 构建、`vp check` 及两个 rc.5 离线探针均通过；此前 `/mnt/d` 上沿用旧 CLI 的 15 秒超时，多项超时后结束该次运行，未改测试阈值。
+- 未启动 Gateway、未安装、未发真实模型。发布候选需包含新日志配置；真实浏览器仍要求认证。假 Spawn 与真实附件存储、真实工作台、照片盲读必须分别取证。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

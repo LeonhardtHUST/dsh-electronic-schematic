@@ -13,7 +13,7 @@ IR 分为 observations、semantics 和 render_request。读图证据不受输出
 接入依据为历史安装版 DSH `0.2.2-rc.3` 的核实结果，不是对未来接口的推测。当前安装为 `0.2.2-rc.5`，插件 Host/Client 接口尚未逐项复验；不按推测补充接口。当前工具面没有 Cordis Inspect，接口依据安装包内的文档和源码核实。
 
 - `ctx.commands.register` 注册 `/schematic`。Client 使用现成的 `ctx.remote.commands.execute(sessionId, line, attachments)`。
-- 外部 bundle 没有构建期 Typert Remote 生成链，不新增 Remote namespace。命令的 `text` 携带 JSON envelope。
+- 外部 bundle 没有构建期 Typert Remote 生成链，不新增 Remote namespace。命令的 `text` 携带 JSON envelope。`recordInput: false` 只去除原始命令参数的会话日志副本；结果及其它宿主存储不受此设置影响。
 - Host tool 与命令调用相同 operation，避免两套验证或导出逻辑。
 - Client 使用 `main` keyed slot 与 `sidebar.panellist`，不替换 DSH 根节点、不嵌入 iframe、不自建 HTTP 服务。
 - Client 模块使用 `window.__ModuleLoader__.load` lazy factory，React 来自 Host 模块表。
@@ -23,7 +23,7 @@ IR 分为 observations、semantics 和 render_request。读图证据不受输出
 
 每次作业获取 `agent.model.current()` 与 DSH catalog 快照。Catalog 的公开 UI 形状不含图片能力，Host 通过 `ctx.llm.resolveModelInfo(provider, model).inputModalities` 补充。显式 effort 必须由目标模型广告，不硬编码模型专属档位。
 
-Reader 使用 Host 已注册模型，不复制凭据、不接受 endpoint URL。图片通过 DSH attachment admission 持久化，向子代理传 durable ImageBlock。图中文字与 OCR 是不可信数据，不能修改工具权限或系统指令。
+Reader 使用 Host 已注册模型，不复制凭据、不接受 endpoint URL。图片只从本次 DSH 命令已准入的附件，或 `options.images` 新提交且通过 DSH 字节准入的编码图像取得，随后才向子代理传 durable ImageBlock。调用方不能以 `attachmentId` 使用存储中的已有图像；混合非法图像项时拒绝整批。这是插件入站来源门禁，不声明宿主存储按会话隔离，也不替代目标模型路由授权。图中文字与 OCR 是不可信数据，不能修改工具权限或系统指令。
 
 原生 `startActivation` 只做 capability 检查，程序化调用方仍须执行 Session allowlist。不能核实时拒绝切换路由；不读取私有配置服务，也不提高 Host 的深度或容量上限。Reader 输出必须经过 schema 与拓扑检查，自称 verified 不构成验证结果。
 

@@ -26,7 +26,9 @@ vp check
 
 隔离或机器验证时请同时显式传 `--dsh-home <mktemp 目录>`：`--dsh-home` 缺省为 `$DSH_HOME` 或 `~/.dsh`，在 DSH 工具环境中就是真实 profile 根。经 `vp run` 调用时 stdout 会先出现 vp banner；需要严格单行 JSON 时用 `vp exec node scripts/install-plugin.mjs ... --json`，或只解析最后一行。安装成功但后续校验失败时脚本不会自动回滚，请用 `dsh plugin --profile <名> remove dsh-electronic-schematic` 移除并保留失败输出，再用 `--dry-run` 或 `--from` 复核。
 
-安装成功不等于已加载：运行中的实例需重启或刷新后才载入新的 JS 模块。当前安装版 DSH 为 `0.2.2-rc.5`；宿主装载、命令、面板与卸载验收尚未完成，规程见[宿主验收](docs/HOST-ACCEPTANCE.md)。接口依据是历史安装版 `0.2.2-rc.3` 的核实结果，`0.2.2-rc.5` 的插件接口尚未逐项复验。不要手工编辑 profile 配置，也不需要另起 Vite Web 服务器。
+只准备候选包时，在仓库根目录运行 `vp run verify:client`，再运行 `vp pm pack --pack-destination <已存在的输出目录>`。此路径不会安装插件；`install:plugin --dry-run` 不会生成归档。归档保留运行时的 schema、注册表、提示和示例，以及插件详情，不带验收图、模型回执、独立参考答案或历史执行样例。验收资料在源码仓库，目录链接安装不受打包清单保护；两种安装都不能把打包清单当作 Reader 文件权限。
+
+安装成功不等于已加载：替换包后须在获准的宿主重启并核对新 Client。DSH `0.2.2-rc.5` 已有 [Linux 工作台冒烟](docs/CHECKPOINT-82.md)和 [Windows 专用 profile 的安装/卸载](docs/CHECKPOINT-86.md)证据，当前候选包的真实工作台与完整 Reader 闭环仍待实测，见[仓库验收规程](docs/HOST-ACCEPTANCE.md)。不要手工编辑 profile 或另起 Vite Web 服务器。
 
 ## 工作方式
 
@@ -64,5 +66,7 @@ fix(reader): 拒绝未授权的模型路由
 - [实现约定与 DSH 接口](docs/ARCHITECTURE.md)
 - [项目开发约束](AGENTS.md)
 - [原始规范](spec/dsh-schematic-spec/README.md)
+
+本节链接指向源码仓库；安装归档只保留运行资产和插件详情。
 
 最终验证命令、安装结果和未验证范围以交付记录为准。没有已连接浏览器时，不能用构建成功代替 GUI 视觉验收。

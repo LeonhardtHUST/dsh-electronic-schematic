@@ -63,6 +63,9 @@ export function apply(ctx, rawConfig) {
           name: 'schematic',
           description:
             'Validate, route, render, or read an electrical schematic IR. Accepts one JSON request.',
+          // Raw JSON may contain inline image bytes, annotations, or a complete IR.
+          // Keep the paired command events and typed result, not another copy of input.
+          recordInput: false,
           input: {
             hint: '{"action":"status"}',
             attachments: true,

@@ -5,6 +5,7 @@
  * never imports React or any Harness Client package itself. Styles use the
  * host theme tokens and stay inside the page (no document.body writes).
  */
+import { listCrossingReview } from './crossing-review.js';
 import {
   ACTIVATION_VALUES,
   BACKEND_VALUES,
@@ -68,6 +69,10 @@ const CSS = `
 .ses-result{max-height:420px;overflow:auto;margin:0;padding:10px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
 .ses-error{color:var(--dsw-alias-state-error-primary);white-space:pre-wrap;margin:0}
 .ses-warn{color:var(--dsw-alias-state-warn-primary,var(--dsw-alias-label-primary));margin:0;font-size:12px}
+.ses-crossing{display:flex;flex-direction:column;gap:8px;margin:0;padding:12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);min-inline-size:0;overflow-wrap:anywhere}
+.ses-crossing>legend{padding:0 4px;font-weight:600}
+.ses-observation{margin:0;padding-inline-start:18px}
+.ses-observation p{margin:0}
 .ses-preview{display:block;max-width:100%;height:auto;margin:0 auto;background:var(--dsw-alias-bg-layer-2);border-radius:var(--dsw-radius-md)}
 .ses-empty{margin:0;color:var(--dsw-alias-label-tertiary);padding:12px 0}
 .ses-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -91,6 +96,8 @@ const OVERRIDE_OPTION_KEYS = {
   inline: 'inline',
   separate: 'separate',
 };
+
+const EMPTY_CROSSING_DRAFT = Object.freeze({ crossingId: '', resolution: '', note: '' });
 
 const POWER_PRESENTATION_OVERRIDES = [
   'supply_pins',
@@ -123,6 +130,42 @@ function downloadResult({ filename, mimeType, text, bytes }) {
     // Let the browser consume the download URL before releasing it.
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
+}
+
+function crossingObservation(h, t, crossing) {
+  const fields = [
+    ['crossingCoordinates', crossing.xy?.join(', ')],
+    ['crossingWires', [crossing.wireA, crossing.wireB].filter(Boolean).join(' / ')],
+    ['crossingGeometry', crossing.geometry],
+    ['crossingDot', crossing.dot],
+    ['crossingBridge', crossing.bridge],
+    ['crossingReason', crossing.reason],
+  ];
+  return h(
+    'div',
+    { key: 'observation', className: 'ses-crossing-evidence' },
+    h('strong', null, t('crossingRecordedObservation')),
+    h(
+      'ul',
+      { className: 'ses-observation' },
+      ...fields
+        .filter(([, value]) => value)
+        .map(([label, value]) => h('li', { key: label }, `${t(label)}: ${value}`)),
+      ...crossing.questions.map(({ question, alternatives, resolvingEvidence }, index) =>
+        h(
+          'li',
+          { key: `question-${index}` },
+          question === undefined ? null : h('p', null, question),
+          alternatives.length === 0
+            ? null
+            : h('p', null, `${t('crossingAlternatives')}: ${alternatives.join(' / ')}`),
+          resolvingEvidence === undefined
+            ? null
+            : h('p', null, `${t('crossingResolvingEvidence')}: ${resolvingEvidence}`),
+        ),
+      ),
+    ),
+  );
 }
 
 function errorText(t, error) {
@@ -198,11 +241,29 @@ export function createWorkbench({ React, commands }) {
       note: '',
     });
     const [saveNote, setSaveNote] = React.useState('');
-    const [crossingDraft, setCrossingDraft] = React.useState({
-      crossingId: '',
-      resolution: 'connected',
-      note: '',
-    });
+    const [crossingDraft, setCrossingDraft] = React.useState(EMPTY_CROSSING_DRAFT);
+    const [crossingReview, setCrossingReview] = React.useState(null);
+    const resetCrossingReview = React.useCallback((review = null) => {
+      setCrossingReview(review);
+      setCrossingDraft(EMPTY_CROSSING_DRAFT);
+    }, []);
+    const replaceIrText = React.useCallback(
+      (text, review = null) => {
+        setIrText(text);
+        resetCrossingReview(review);
+      },
+      [resetCrossingReview],
+    );
+    const activeReview =
+      crossingReview?.sessionId === sessionId && crossingReview.text === irText
+        ? crossingReview
+        : null;
+    const reviewedCrossings = activeReview?.crossings ?? [];
+    const selectedCrossing = reviewedCrossings.find(({ id }) => id === crossingDraft.crossingId);
+
+    React.useEffect(() => {
+      resetCrossingReview();
+    }, [sessionId, resetCrossingReview]);
 
     React.useEffect(() => {
       if (rows.length === 0) {
@@ -230,6 +291,7 @@ export function createWorkbench({ React, commands }) {
         busyRef.current = true;
         setBusy(action);
         setCopied(false);
+        if (action === 'validate') resetCrossingReview();
         let response;
         try {
           response = await commands.execute(sessionId, request, extraAttachments);
@@ -254,19 +316,24 @@ export function createWorkbench({ React, commands }) {
           setResult({ action, ok: true, data: response.data });
         }
         if (action === 'reader' && response.data.ir !== undefined) {
-          setIrText(JSON.stringify(response.data.ir, null, 2));
+          replaceIrText(JSON.stringify(response.data.ir, null, 2));
         }
         if (action === 'confirm_crossing' && response.data.revision_state !== undefined) {
           const state = response.data.revision_state;
-          setIrText(JSON.stringify({ ...state.ir, revision_state: state }, null, 2));
-          setCrossingDraft({ crossingId: '', resolution: 'connected', note: '' });
+          replaceIrText(JSON.stringify({ ...state.ir, revision_state: state }, null, 2));
         }
         if (action === 'validate' && response.data.revision_state !== undefined) {
           const nextIr = {
             ...(response.data.ir ?? response.data.revision_state.ir),
             revision_state: response.data.revision_state,
           };
-          setIrText(JSON.stringify(nextIr, null, 2));
+          const text = JSON.stringify(nextIr, null, 2);
+          replaceIrText(
+            text,
+            response.data.valid === true
+              ? { sessionId, text, crossings: listCrossingReview(nextIr) }
+              : null,
+          );
         }
         if (action === 'settings') {
           setProfile({
@@ -286,7 +353,7 @@ export function createWorkbench({ React, commands }) {
           setSaveNote(String(response.data.persistence ?? 'profile'));
         }
       },
-      [commands, sessionId],
+      [commands, sessionId, replaceIrText, resetCrossingReview],
     );
 
     const failLocal = (action, code, message) =>
@@ -303,6 +370,14 @@ export function createWorkbench({ React, commands }) {
     };
 
     const confirmCrossing = () => {
+      if (activeReview === null) {
+        failLocal('confirm_crossing', 'IR_REVISION_REQUIRED', t('crossingRevisionRequired'));
+        return;
+      }
+      if (selectedCrossing === undefined) {
+        failLocal('confirm_crossing', 'IR_EVIDENCE_REQUIRED', t('crossingEvidenceRequired'));
+        return;
+      }
       const parsed = parseIrText(irText);
       if (!parsed.ok) {
         setResult({ action: 'validate', ok: false, error: parsed.error });
@@ -497,7 +572,7 @@ export function createWorkbench({ React, commands }) {
       event.target.value = '';
       if (file === undefined) return;
       try {
-        setIrText(await file.text());
+        replaceIrText(await file.text());
       } catch (error) {
         failLocal('import', 'IR_EMPTY', String(error?.message ?? error));
       }
@@ -542,7 +617,7 @@ export function createWorkbench({ React, commands }) {
       const index = Number(event.target.value);
       const example = examples[index];
       if (example !== undefined && example.ir !== undefined) {
-        setIrText(JSON.stringify(example.ir, null, 2));
+        replaceIrText(JSON.stringify(example.ir, null, 2));
       }
       event.target.value = '';
     };
@@ -586,6 +661,7 @@ export function createWorkbench({ React, commands }) {
                   className: 'ses-select',
                   value: sessionId,
                   onChange: (event) => setSessionId(event.target.value),
+                  disabled: busy !== null,
                   'aria-label': t('session'),
                 },
                 rows.map((row) =>
@@ -627,7 +703,8 @@ export function createWorkbench({ React, commands }) {
             placeholder: t('irPlaceholder'),
             'aria-label': t('editor'),
             spellCheck: false,
-            onChange: (event) => setIrText(event.target.value),
+            readOnly: busy !== null,
+            onChange: (event) => replaceIrText(event.target.value),
           }),
           h(
             'div',
@@ -641,6 +718,7 @@ export function createWorkbench({ React, commands }) {
                 accept: '.json,application/json',
                 className: 'ses-sr',
                 onChange: onImport,
+                disabled: busy !== null,
                 'aria-label': t('importFile'),
               }),
             ),
@@ -654,7 +732,7 @@ export function createWorkbench({ React, commands }) {
                   className: 'ses-select',
                   defaultValue: '',
                   onChange: onPickExample,
-                  disabled: examples.length === 0,
+                  disabled: busy !== null || examples.length === 0,
                   'aria-label': t('examples'),
                 },
                 h(
@@ -688,35 +766,88 @@ export function createWorkbench({ React, commands }) {
             actionButton('netlist', 'netlist'),
             actionButton('render', 'render', 'ses-btn--primary'),
             actionButton('render_execute', 'renderExecute'),
-            h('input', {
-              className: 'ses-input',
-              placeholder: 'crossing id',
-              value: crossingDraft.crossingId,
-              onChange: (event) =>
-                setCrossingDraft((current) => ({ ...current, crossingId: event.target.value })),
-              'aria-label': t('crossingId'),
-            }),
-            h(
-              'select',
-              {
-                className: 'ses-select',
-                value: crossingDraft.resolution,
-                onChange: (event) =>
-                  setCrossingDraft((current) => ({ ...current, resolution: event.target.value })),
-                'aria-label': t('crossingResolution'),
-              },
-              h('option', { value: 'connected' }, t('crossingConnected')),
-              h('option', { value: 'disconnected' }, t('crossingDisconnected')),
-            ),
-            h('input', {
-              className: 'ses-input',
-              placeholder: 'confirmation note',
-              value: crossingDraft.note,
-              onChange: (event) =>
-                setCrossingDraft((current) => ({ ...current, note: event.target.value })),
-              'aria-label': t('crossingNote'),
-            }),
-            actionButton('confirm_crossing', 'crossingConfirm'),
+          ),
+          h(
+            'fieldset',
+            { className: 'ses-crossing', disabled },
+            h('legend', null, t('crossingReview')),
+            activeReview === null
+              ? h('p', { className: 'ses-hint' }, t('crossingRevisionRequired'))
+              : reviewedCrossings.length === 0
+                ? h('p', { className: 'ses-hint' }, t('crossingNoCandidates'))
+                : h(
+                    'label',
+                    { className: 'ses-field' },
+                    h('span', null, t('crossingId')),
+                    h(
+                      'select',
+                      {
+                        className: 'ses-select',
+                        value: crossingDraft.crossingId,
+                        onChange: (event) =>
+                          setCrossingDraft({
+                            ...EMPTY_CROSSING_DRAFT,
+                            crossingId: event.target.value,
+                          }),
+                        'aria-label': t('crossingId'),
+                      },
+                      h('option', { value: '' }, t('crossingSelect')),
+                      reviewedCrossings.map(({ id }) => h('option', { key: id, value: id }, id)),
+                    ),
+                  ),
+            selectedCrossing === undefined
+              ? null
+              : [
+                  crossingObservation(h, t, selectedCrossing),
+                  h('p', { key: 'hint', className: 'ses-warn' }, t('crossingIndependentEvidence')),
+                  h(
+                    'label',
+                    { key: 'decision', className: 'ses-field' },
+                    h('span', null, t('crossingResolution')),
+                    h(
+                      'select',
+                      {
+                        className: 'ses-select',
+                        value: crossingDraft.resolution,
+                        onChange: (event) =>
+                          setCrossingDraft((current) => ({
+                            ...current,
+                            resolution: event.target.value,
+                          })),
+                        'aria-label': t('crossingResolution'),
+                      },
+                      h('option', { value: '' }, t('crossingUndecided')),
+                      h('option', { value: 'connected' }, t('crossingConnected')),
+                      h('option', { value: 'disconnected' }, t('crossingDisconnected')),
+                    ),
+                  ),
+                  h(
+                    'label',
+                    { key: 'note', className: 'ses-field' },
+                    h('span', null, t('crossingNote')),
+                    h('textarea', {
+                      className: 'ses-prompt',
+                      maxLength: 1000,
+                      value: crossingDraft.note,
+                      onChange: (event) =>
+                        setCrossingDraft((current) => ({ ...current, note: event.target.value })),
+                      'aria-label': t('crossingNote'),
+                    }),
+                  ),
+                  h(
+                    'button',
+                    {
+                      key: 'confirm',
+                      type: 'button',
+                      className: 'ses-btn',
+                      disabled: !crossingDraft.resolution || !crossingDraft.note.trim(),
+                      onClick: handlers.confirm_crossing,
+                      'aria-busy': busy === 'confirm_crossing' ? 'true' : undefined,
+                      'data-action': 'confirm_crossing',
+                    },
+                    t('crossingConfirm'),
+                  ),
+                ],
           ),
         ),
         h(

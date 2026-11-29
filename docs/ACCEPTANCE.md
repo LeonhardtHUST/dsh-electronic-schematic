@@ -198,13 +198,15 @@ agent-browser --session $session close
 
 ## P0-3 Reader 图片准入
 
-`vp exec node --test tests/host/reader-admission.test.js tests/host/host.test.js tests/host/roles.test.js`：Host 模拟验证，Reader 在向附件服务提交编码图片前检查目标模型的图像能力和会话授权，并合计已有图片与待准入图片数量。请求只能收紧配置上限；附件服务返回缺项或无效图片时拒绝整批继续派发。准入等待后重新检查父路由、会话授权、取消和停用状态。检查不撤销宿主已经接收的命令附件或已完成的存储；图片字节验证由宿主负责。本回归未发送图片；T12 的真实 text-only 拒绝另见上表，T17 仍限于本地模拟。
+`vp exec node --test tests/host/reader-admission.test.js tests/host/host.test.js tests/host/roles.test.js`：Host 模拟验证，Reader 在向附件服务提交编码图片前检查目标模型的图像能力和会话授权，并合计已有图片与待准入图片数量。请求只能收紧配置上限；附件服务返回缺项或无效图片时拒绝整批继续派发。准入等待后重新检查父路由、会话授权、取消和停用状态。新增[附件来源门禁](READER-ACCEPTANCE.md#入站附件来源门禁)：拒绝 `options.images` 裸/嵌套的持久引用与非法混合批次，Reader 和视觉角色在本地假宿主上均为零新增准入、零 Spawn。[发行版命令探针](READER-ACCEPTANCE.md#发行版命令准入与日志验证)另用真实命令服务、内存存储与假 Spawn 核对 Base64、来源拒绝、取消、命令配对及原始参数不复制入命令日志。检查不撤销宿主已经接收的命令附件或已完成的存储；图片字节验证由宿主负责。本回归未发送图片；T12 的真实 text-only 拒绝另见上表，T17 仍限于本地模拟。
 
 ## P0-3 人工确认与重绘
 
 `vp exec node --test tests/host/host.test.js tests/client/helpers.test.js`：用模拟 Reader 和命令执行器验证从临时 IR 预览、人工确认到重绘。模型工具不提供 `confirm_crossing`；命令按当前 IR 检查修订摘要，保留交点原始观测，单次确认不提升整图状态，不能解锁机械源码或网表。修订摘要用于发现编辑冲突，不是身份签名。工作台请求构造有单测，未在真实 DSH 页面点击确认，未调用真实视觉模型。
 
-第 75 轮新增[真图 Reader 验收规程](READER-ACCEPTANCE.md)，区分预先标注、实际路由、人工复核与重绘。两项无图响应的 Host 模拟回归验证：模型附带的 IR、修订或作业字段不会进入无图回执；无图回执不算成功识读，也不代表没有派发模型。未实测页面编辑器或外部传输。
+第 75 轮新增[真图 Reader 验收规程](READER-ACCEPTANCE.md)，区分预先标注、实际路由、人工复核与重绘。两项无图响应的 Host 模拟回归验证：模型附带的 IR、修订或作业字段不会进入无图回执；无图回执不算成功识读，也不代表没有派发模型。
+
+新增[复核回放](READER-ACCEPTANCE.md#本地复核回放与安装后取证)：新版工作台只列出当前已校验修订中的待定交点，默认无连接决议。用归档照片 IR 对照 X1/X2 坐标与证据说明，保持都未确认并验证网表拒绝；用归档 RLC 验证可预览但不产生虚构交点；另用合成 IR 验证显式确认、修订审计及重绘。以上以本地 Client 与实际 Host 操作层运行，未在已安装页面点击或重新派发 Reader，不改变 T07 的验收范围。
 
 ## P0-3 Reader 输出与人工证据
 

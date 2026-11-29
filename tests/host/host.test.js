@@ -411,6 +411,7 @@ test('command parses JSON, returns parseable envelope and rejects bad input', as
   const { ctx, registrations } = makeContext();
   apply(ctx, {});
   const cmd = command(registrations);
+  assert.equal(cmd.recordInput, false, 'raw command JSON may contain private IR or image bytes');
 
   const status = await invokeCommand(cmd, { action: 'status' });
   assert.equal(status.kind, 'success');

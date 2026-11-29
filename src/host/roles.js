@@ -97,7 +97,7 @@ export async function runRole(ctx, env) {
   const needsImages = IMAGE_ROLES.has(role);
   const hasImages =
     (Array.isArray(env.attachments) && env.attachments.length > 0) ||
-    (Array.isArray(env.images) && env.images.length > 0);
+    (env.images !== undefined && (!Array.isArray(env.images) || env.images.length > 0));
   const images =
     needsImages || hasImages
       ? await collectImages(ctx, env.attachments, { images: env.images }, env.maxImages, signal)

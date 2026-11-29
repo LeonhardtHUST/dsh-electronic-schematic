@@ -49,14 +49,31 @@ test('manifest：client 段与打包文件清单', () => {
     '@deepseek-ai/dsh-client-locale',
     '@deepseek-ai/dsh-api-remotes',
   ]);
-  for (const entry of [
-    'spec/dsh-schematic-spec',
-    'docs',
-    'README.md',
-    'LICENSE',
-    'dist/client.js',
-  ]) {
-    assert.ok(manifest.files.includes(entry), `files 缺少 ${entry}`);
+  assert.ok(manifest.files.includes('dist/client.js'));
+});
+
+test('manifest：归档包含运行资产和插件详情，不发布验收数据或旧执行样例', () => {
+  assert.deepEqual(
+    new Set(manifest.files),
+    new Set([
+      'index.js',
+      'cordis.patch.yml',
+      'dist/client.js',
+      'locale/*.json',
+      'icon.svg',
+      'src',
+      'spec/dsh-schematic-spec/examples',
+      'spec/dsh-schematic-spec/prompts',
+      'spec/dsh-schematic-spec/registry',
+      'spec/dsh-schematic-spec/schema',
+      'docs/DETAIL.md',
+      'README.md',
+      'LICENSE',
+    ]),
+  );
+  for (const lang of ['en', 'zh']) {
+    const locale = JSON.parse(readFileSync(new URL(`../locale/${lang}.json`, import.meta.url)));
+    assert.ok(manifest.files.includes(locale.meta.detail));
   }
 });
 
