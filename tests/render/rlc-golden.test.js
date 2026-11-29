@@ -231,6 +231,42 @@ test('built-in SVG is self-contained and carries the golden terminals and labels
   assert.notEqual(plates[0].x1, plates[1].x1);
 });
 
+test('candidate resistor audit binds SVG body, leads and terminal axes without strict approval', () => {
+  const { svg, report } = renderSchematic(clone(), { backend: 'svg', preset: 'default' });
+  const { net1, net2, content } = componentGroups(svg).get('R1');
+  assert.deepEqual([net1, net2], ['VIN', 'VOUT']);
+  assert.match(content, /<rect x="290" y="272" width="120" height="24" fill="white"\/>/);
+  assert.deepEqual(
+    [...content.matchAll(/<line x1="(\d+)" y1="(\d+)" x2="(\d+)" y2="(\d+)"[^>]*>/g)].map((match) =>
+      match.slice(1).map(Number),
+    ),
+    [
+      [200, 284, 290, 284],
+      [410, 284, 500, 284],
+    ],
+  );
+  assert.deepEqual(
+    [...content.matchAll(/<circle cx="(\d+)" cy="(\d+)"[^>]*>/g)].map((match) =>
+      match.slice(1).map(Number),
+    ),
+    [
+      [200, 284],
+      [500, 284],
+    ],
+  );
+  assert.doesNotMatch(content, /<path\b|marker-(start|mid|end)=/);
+  assert.equal(
+    report.components.find(({ id }) => id === 'R1').symbol_origin.audit,
+    'pending-per-symbol',
+  );
+  assert.equal(report.claim_strict_compliance, false);
+  for (const preset of ['gbt-strict', 'iec-standard']) {
+    assert.throws(() => renderSchematic(clone(), { backend: 'svg', preset }), {
+      code: 'SYMBOL_UNVERIFIED',
+    });
+  }
+});
+
 test('both mechanical sources keep the golden terminal labels and are not executed', () => {
   const tex = renderSchematic(clone(), { backend: 'circuitikz', preset: 'default' });
   assert.equal(tex.format, 'tex');

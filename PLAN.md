@@ -43,6 +43,11 @@
 - 将暂存树检出到 WSL 原生 Linux 文件系统后，全套 909/909、Client 构建、`vp check` 及两个 rc.5 离线探针均通过；此前 `/mnt/d` 上沿用旧 CLI 的 15 秒超时，多项超时后结束该次运行，未改测试阈值。
 - 未启动 Gateway、未安装、未发真实模型。发布候选需包含新日志配置；真实浏览器仍要求认证。假 Spawn 与真实附件存储、真实工作台、照片盲读必须分别取证。
 
+## 通用电阻逐图元初核 type:progress
+
+- 核对 GB/T 4728.4—2018 现行状态以及用户提供 PDF 中的 `S00555` 条目；[审计记录](docs/SYMBOL-AUDIT.md#s00555通用电阻内置-svg待核验)绑定具体内置 SVG 候选与固定夹具，新增矩形体、引线轴与端子回读测试。
+- 仅核对基本构型，不等同于规范比例、授权或后端级验证。严格预设继续拒绝，T03/T13 与总体验收状态不变。原版文件均未入仓。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

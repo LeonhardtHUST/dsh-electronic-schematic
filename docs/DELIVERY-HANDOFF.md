@@ -15,7 +15,7 @@
 ## 已试方案与限制（type:dead-end）
 
 - **执行边界**：默认没有部署方注入的隔离 runner 和逐次授权；`render_execute` 返回 `SANDBOX_DENIED`，`simulate_execute` 返回 `SIMULATION_AUTH_REQUIRED`。恢复时 WSL `/var/run/docker.sock` 不存在，Windows `docker.exe version` 无法连接 Desktop 的 Linux engine named pipe；未启动 Docker，也未把可用的本地 `ngspice-42` 当作宿主执行服务。见[执行边界](RENDER-EXECUTION.md)。
-- **标准边界**：用户提供的 GB/T 4728 分册可访问，已核对第 4、12、13 分册封面版本；未完成逐图元核验或发布授权。严格输出继续拒绝，见[材料盘点](SYMBOL-AUDIT.md)。
+- **标准边界**：用户提供的 GB/T 4728 分册可访问，已核对第 4、12、13 分册封面版本，并对第 4 分册 S00555 通用电阻条目与内置 SVG 候选初核；未完成规范几何、后端级复核或发布授权。严格输出继续拒绝，见[材料盘点](SYMBOL-AUDIT.md)。
 
 ## 继续顺序（type:progress）
 
