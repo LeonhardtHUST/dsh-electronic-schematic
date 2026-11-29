@@ -113,6 +113,10 @@
 
 - Reader 和可选角色使用宿主 `depthLimit` / `maxDepth: 1`。[rc.5 原生探针](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)验证根会话派发成功，实际子会话再次审计时收到 `SPAWN_DEPTH_LIMIT`、没有孙代模型请求。深度不是权限隔离或总量预算，真实模型预算仍待验收。
 
+## P0 隔离安装与默认 Reader 修复 type:progress
+
+- [实际安装和卸载](docs/HOST-ACCEPTANCE.md#rc5-临时-profile-归档复验)复现默认 Schema 空路由导致的 Reader 拒绝。修复后真实安装包的入口在隔离 Context 通过命令和原生 Spawn 复验；显式缺项仍拒绝。测试 profile 卸载后组合恢复，不启动浏览器或真实模型。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

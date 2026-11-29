@@ -87,6 +87,16 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 未测：专用 profile 无模型 provider，未发送 `/schematic` 命令/Validate/Reader/设置；未测 Desktop 窗口内面板；未在 Windows 执行真实后端或 ngspice。
 
+## rc.5 临时 profile 归档复验
+
+在新建 `DSH_HOME` 下初始化两个独立 web-template profile，用官方 `dsh plugin` 经[一键安装脚本](../scripts/install-plugin.mjs)安装归档，未启动 Web 服务、未改用户 profile 或读取凭据。`--from` 安装的工具内四项校验通过；脚本未比较本地构建的 Client，另手工逐字节比较归档与安装目录中的入口、补丁、配置/激活/Spawn Host 文件及 Client。未将组合树可见等同于已加载页面。
+
+- `a376fd8` 归档（150,549 字节、SHA-256 `a40184a41a339458993f00d6d21ce13d99e65bd2d695941bb83e91cf3ff501f2`）安装后第一次从包入口应用完整 Config schema。未配置的 Reader 路由字段被填成空字符串，早先代码把两个全空路由投影成无效对象，默认 Reader 返回配置校验错误。
+- 修复归档（150,666 字节、SHA-256 `04698f8c00b60f811483df04c223e4570b03a14d9a16bea90a937c4290822a0f`）仅忽略全空路由和空的默认 effort/preset 占位；半填路由、缺字段的显式路由或显式 effort 仍然拒绝。新 profile 中通过同一探针。
+- 两个 profile 均用 `dsh plugin remove` 移除；包路径消失，各自的 `--dump-config` 与安装前逐字节一致。未运行 live HMR、页面卸载或用户配置恢复。
+
+复验命令：`vp exec node scripts/probe-dsh-agent-loop.mjs --native-reader --installed-from <明确授权的临时-profile-绝对路径>`；先确认包来源及摘要。探针从显式 profile 的 `node_modules` 解析真实 Host 入口，挂载其 schema 和依赖声明到隔离 Context，走真实 Reader 命令和原生 Spawn，模型和目录服务仍为替身。不是完整 web-template 启动，不测试真实模型、工作台或人工确认。
+
 ## rc.5 有界自动激活
 
 `auto` 只在 `agent/inbox/claimed` 检查当前认领消息：限非委派 Session 中 DSH 标为 `source.kind=user` 的直接中英文请求，首个文本块不超过 2,048 字符。判定只读宿主 Session 头的 `origin`、`parentSession`、`delegationDepth`；`source.kind=user` 不是人的身份认证。没有扫描 Session 历史、打开图片、触发 Reader、调用模型或记录输入。输出偏好不参与判定；未匹配时仍可手动启用。

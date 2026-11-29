@@ -258,13 +258,16 @@ export function routingPatchFromFlat(raw) {
   const patch = {};
   const reader = {};
   if (raw.readerMode !== undefined) reader.mode = raw.readerMode;
-  if (raw.readerCatalogProvider !== undefined || raw.readerCatalogModel !== undefined) {
+  // The installed Host schema materializes unspecified text fields as ''.
+  // An unused pair is absent; a half-filled pair must still fail core validation.
+  const supplied = (value) => value !== undefined && value !== '';
+  if (supplied(raw.readerCatalogProvider) || supplied(raw.readerCatalogModel)) {
     reader.catalog_route = {
       provider: raw.readerCatalogProvider ?? '',
       model: raw.readerCatalogModel ?? '',
     };
   }
-  if (raw.readerCustomProvider !== undefined || raw.readerCustomModel !== undefined) {
+  if (supplied(raw.readerCustomProvider) || supplied(raw.readerCustomModel)) {
     reader.custom_route = {
       provider: raw.readerCustomProvider ?? '',
       model: raw.readerCustomModel ?? '',
@@ -273,12 +276,12 @@ export function routingPatchFromFlat(raw) {
   if (raw.readerThinking !== undefined) {
     reader.thinking = {
       mode: raw.readerThinking,
-      ...(raw.readerEffort === undefined ? {} : { effort_id: raw.readerEffort }),
+      ...(supplied(raw.readerEffort) ? { effort_id: raw.readerEffort } : {}),
     };
   }
   if (Object.keys(reader).length > 0) patch.reader_model = reader;
   if (raw.subagentsEnabled !== undefined) patch.subagents = { enabled: raw.subagentsEnabled };
-  if (raw.readerPreset !== undefined) {
+  if (supplied(raw.readerPreset)) {
     patch.subagents = {
       ...patch.subagents,
       roles: { reader: { preset_id: raw.readerPreset } },

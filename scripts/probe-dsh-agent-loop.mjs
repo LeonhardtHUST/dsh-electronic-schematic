@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { apply } from '../src/host/plugin.js';
 import { readSpec } from '../src/core/data.js';
@@ -16,7 +16,11 @@ const anchor = process.env.DSH_INSTALL_DIR;
 const args = process.argv.slice(2);
 assert.ok(
   args.length === 0 ||
-    (args.length === 1 && ['--native-role', '--native-reader'].includes(args[0])),
+    (args.length === 1 && ['--native-role', '--native-reader'].includes(args[0])) ||
+    (args.length === 3 &&
+      args[0] === '--native-reader' &&
+      args[1] === '--installed-from' &&
+      isAbsolute(args[2])),
 );
 const nativeRole = args[0] === '--native-role';
 const nativeReader = args[0] === '--native-reader';
@@ -38,6 +42,28 @@ assert.equal(manifest(packagePath).version, VERSION);
 const require = createRequire(packagePath);
 const load = (name) => import(pathToFileURL(require.resolve(name)).href);
 const { Context } = await load('@deepseek-ai/cordis');
+const installedProfile = args[2] === undefined ? undefined : realpathSync(args[2]);
+async function installedEntry() {
+  const pkg = 'dsh-electronic-schematic';
+  const profileRequire = createRequire(join(installedProfile, 'package.json'));
+  const entry = realpathSync(profileRequire.resolve(pkg));
+  const fromModules = relative(join(installedProfile, 'node_modules'), entry);
+  assert.ok(
+    fromModules &&
+      !isAbsolute(fromModules) &&
+      !fromModules.startsWith(`..${sep}`) &&
+      fromModules !== '..',
+    'Entry must resolve inside the explicit test profile',
+  );
+  assert.equal(basename(entry), 'index.js');
+  const info = manifest(join(dirname(entry), 'package.json'));
+  assert.equal(info.name, pkg);
+  assert.equal(info.version, '0.1.0');
+  const plugin = await import(pathToFileURL(entry).href);
+  assert.equal(plugin.name, pkg);
+  assert.ok(plugin.Config, 'Installed Host config schema must load');
+  return plugin;
+}
 const ctx = new Context();
 const fibers = [];
 async function mount(plugin, config = {}) {
@@ -55,6 +81,7 @@ const childRows = [];
 let offAdapter;
 let offCanary;
 let offCatalog;
+let offDefault;
 let handle;
 let offEvents;
 let offPreStep;
@@ -114,20 +141,24 @@ try {
       execute: () => assert.fail('The fake adapter must not invoke the marker.'),
     });
   }
-  await mount(
-    {
-      name: 'schematic-loop-local',
-      inject: [
-        'commands',
-        'tools',
-        'systemPrompt',
-        ...(nativeSpawn ? ['llm', 'subagents', 'sessionController'] : []),
-        ...(nativeReader ? ['attachments'] : []),
-      ],
-      apply,
-    },
-    nativeRole ? { subagentsEnabled: true } : {},
-  );
+  if (installedProfile) {
+    offDefault = ctx.provide('agentDefaultModel', { currentSelection: () => ROUTE });
+    await mount(await installedEntry());
+  } else
+    await mount(
+      {
+        name: 'schematic-loop-local',
+        inject: [
+          'commands',
+          'tools',
+          'systemPrompt',
+          ...(nativeSpawn ? ['llm', 'subagents', 'sessionController'] : []),
+          ...(nativeReader ? ['attachments'] : []),
+        ],
+        apply,
+      },
+      nativeRole ? { subagentsEnabled: true } : {},
+    );
   assert.equal(ctx.get('sessionPersistence'), undefined);
 
   const ir = JSON.parse(readSpec('examples/rc-verified.ir.json'));
@@ -435,6 +466,7 @@ try {
       {
         dsh: VERSION,
         scope: 'actual-agent-loop-native-executor-local-fake-adapter',
+        host_entry: installedProfile ? 'isolated-profile-installed-package' : 'checkout-fixture',
         requests: requestRows,
         closed,
         ...(nativeRole
@@ -459,6 +491,7 @@ try {
   offCanary?.();
   for (const fiber of fibers.reverse()) await fiber.dispose();
   offCatalog?.();
+  offDefault?.();
   if (scratch !== undefined) {
     const owned = realpathSync(scratch);
     assert.equal(owned, scratch);
