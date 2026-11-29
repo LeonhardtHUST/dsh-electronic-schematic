@@ -126,6 +126,54 @@ test('projects real-shaped settled retries without claiming provider wire visibi
   assert.ok(!JSON.stringify(result).includes(privateMarker));
 });
 
+test('rc.5 headers distinguish an omitted empty tool set from no observed header', () => {
+  const header = (properties = {}) =>
+    event('request/header', {
+      header: { config: { provider: privateMarker, model: 'same-model' }, ...properties },
+    });
+  const use = { inputTokens: 5, totalTokens: 6, outputTokens: 1 };
+  const report = project(
+    bytes([
+      ...cycle(1, [completion(1, 1, use)]),
+      ...cycle(2, [header({ tools: [{ name: 'schematic' }] }), completion(2, 1, use)]),
+      ...cycle(3, [header(), completion(3, 1, use)]),
+      ...cycle(4, [completion(4, 1, use)]),
+      ...cycle(5, [header({ tools: [] }), completion(5, 1, use)]),
+    ]),
+    'idle',
+  );
+  assert.deepEqual(
+    report.host_header_tools.map(({ tools }) => tools),
+    [null, ['schematic'], [], [], []],
+  );
+  assert.ok(
+    report.observations.requests.every(
+      ({ schematic_tools, schematic_tool_schema_tokens }) =>
+        schematic_tools === null && schematic_tool_schema_tokens === null,
+    ),
+  );
+  assert.throws(() =>
+    project(bytes(cycle(1, [header({ tools: null }), completion(1, 1, use)])), 'idle'),
+  );
+});
+
+test('rejects a nonzero initial sequence and an interior omission even if turns still close', () => {
+  const rows = bytes(cycle(1, [requestHeader('fixture'), completion(1, 1)]))
+    .toString()
+    .trimEnd()
+    .split('\n');
+  const firstGap = rows.map((line, index) =>
+    index === 0 ? line : JSON.stringify({ ...JSON.parse(line), seq: index }),
+  );
+  const omittedHeader = rows.filter((_, index) => index !== 3);
+  for (const lines of [firstGap, omittedHeader]) {
+    assert.throws(
+      () => project(Buffer.from(`${lines.join('\n')}\n`), 'auto'),
+      /DSH_TOKEN_LOG_INVALID/,
+    );
+  }
+});
+
 test('rejects delegated, truncated and inconsistent input', () => {
   const events = cycle(1, [
     requestHeader('m'),

@@ -141,6 +141,10 @@
 
 - [归档验收](docs/evidence/installed-synthetic-review/README.md)：从 `e6d6dd9` 临时构建，DSH rc.5 官方安装后核对 Host/Client 字节。原生 Spawn 假模型的同一 IR 经旧摘要拒绝、合成确认和 Default 重绘，保留来源及临时导出门禁。卸载后的组合与安装前字节相同。真实模型、独立照片复核及已连接工作台不在此结论内。
 
+## P0 T16 日志复验准备 type:progress
+
+- [脱敏投影规程](docs/TOKEN-BASELINE.md#从锁定-dsh-会话日志投影脱敏记录)已修正 rc.5 空工具头和日志缺号处理。实测当前 Web 仍提示认证；未采集新版模型请求，旧版对照及合成证据不外推。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

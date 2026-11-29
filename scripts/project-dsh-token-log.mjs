@@ -80,7 +80,8 @@ export function project(bytes, mode) {
   for (const line of lines.slice(1)) {
     const event = JSON.parse(line);
     if (
-      !validInt(event?.seq, seq + 1, Number.MAX_SAFE_INTEGER) ||
+      !Number.isSafeInteger(event?.seq) ||
+      event.seq !== seq + 1 ||
       typeof event.type !== 'string' ||
       !record(event.data)
     )
@@ -112,13 +113,17 @@ export function project(bytes, mode) {
       if (!activeTurn || activeStep || data.turn !== turn) invalid();
       activeTurn = false;
     } else if (type === 'request/header') {
-      if (!activeStep || !Array.isArray(data.header?.tools)) invalid();
+      if (!activeStep || !record(data.header)) invalid();
+      // rc.5 omits `tools` in a canonical header when the tool set is
+      // empty. No header yet remains unknown; explicit null is malformed.
+      const tools = Object.hasOwn(data.header, 'tools') ? data.header.tools : [];
+      if (!Array.isArray(tools)) invalid();
       const cfg = data.header.config;
       if (typeof cfg?.provider !== 'string' || typeof cfg.model !== 'string') invalid();
       const next = JSON.stringify([cfg.provider, cfg.model, cfg.reasoningEffort ?? null]);
       routeChanged ||= route !== null && route !== next;
       route = next;
-      const names = new Set(data.header.tools.map((tool) => tool?.name));
+      const names = new Set(tools.map((tool) => tool?.name));
       if (names.has(undefined) || [...names].some((name) => typeof name !== 'string')) invalid();
       toolNames = TOOL_NAMES.filter((name) => names.has(name));
     } else if (type === 'compaction/end' || type === 'compaction/summary') {
