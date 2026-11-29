@@ -171,6 +171,9 @@ try {
   let turnLabel;
   let depthDenial;
   let childRequests = 0;
+  const cancelReader = nativeReader
+    ? { entered: Promise.withResolvers(), release: Promise.withResolvers() }
+    : null;
   class FakeModel extends llm.LlmAdapter {
     async resolveModel(provider, model) {
       assert.deepEqual({ provider, model }, ROUTE);
@@ -200,6 +203,13 @@ try {
           assert.equal(attachment.mediaType, 'image/png');
           const stored = await ctx.attachments.readImage(attachment);
           assert.equal(digest(stored.data), readerDigest);
+          if (messages.includes('SYNTHETIC-CANCEL-RUNNING-READER')) {
+            cancelReader.entered.resolve({ childId: options.sessionId, signal: options.signal });
+            await cancelReader.release.promise;
+            // Do not publish content from the cancelled adapter arm.
+            options.signal.throwIfAborted();
+            assert.fail('Native child adapter did not receive cancellation');
+          }
         } else if (rawChild) {
           assert.match(messages, /Please draw this schematic\. SYNTHETIC-SPAWN-REQUEST/);
           const liveChild = ctx.agents.get(options.sessionId);
@@ -349,6 +359,54 @@ try {
     assert.equal(forged.ok, false);
     assert.equal(forged.error.code, 'READER_INVALID_IR');
     assert.match(forged.error.message, /cannot include human review/);
+
+    const abort = new AbortController();
+    let childId;
+    const disposed = Promise.withResolvers();
+    const offDisposal = ctx.on('agent/disposed', ({ agent: childAgent }) => {
+      if (childAgent.id === childId) disposed.resolve();
+    });
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Reader cancel probe timed out')), 10_000);
+    });
+    const cancelled = ctx.commands.execute(
+      agent,
+      '/schematic {"action":"reader","prompt":"SYNTHETIC-CANCEL-RUNNING-READER"}',
+      [upload],
+      abort.signal,
+    );
+    // Observe rejection before cancellation can race the adapter stream.
+    const settled = cancelled.then(
+      (value) => ({ value }),
+      (error) => ({ error }),
+    );
+    calls++;
+    try {
+      const started = await Promise.race([
+        deadline,
+        cancelReader.entered.promise,
+        settled.then(() => {
+          assert.fail('Reader command settled before the adapter was entered');
+        }),
+      ]);
+      childId = started.childId;
+      const childAborted = Promise.withResolvers();
+      started.signal.addEventListener('abort', childAborted.resolve, { once: true });
+      abort.abort();
+      await Promise.race([deadline, childAborted.promise]);
+      cancelReader.release.resolve();
+      await Promise.race([deadline, disposed.promise]);
+      const closed = await Promise.race([deadline, settled]);
+      assert.equal(closed.error?.name, 'AbortError');
+      assert.equal(ctx.agents.get(childId), undefined);
+      assert.equal(events.findLast(({ type }) => type === 'command/done')?.data.kind, 'error');
+    } finally {
+      clearTimeout(timer);
+      offDisposal();
+      abort.abort();
+      cancelReader.release.resolve();
+    }
     assert.equal(
       requestRows.length,
       parentRequestsBefore,
@@ -362,7 +420,10 @@ try {
     assert.equal(pairs.length, calls);
     assert.ok(pairs.every(({ data }) => !Object.hasOwn(data, 'args')));
     const startLog = JSON.stringify(pairs);
-    assert.doesNotMatch(startLog, /SYNTHETIC-(?:OFFLINE-READER|FORGED-REVIEW)/);
+    assert.doesNotMatch(
+      startLog,
+      /SYNTHETIC-(?:OFFLINE-READER|FORGED-REVIEW|CANCEL-RUNNING-READER)/,
+    );
     assert.ok(!startLog.includes(upload.data));
     assert.deepEqual(
       pairs.map(({ data }) => data.commandId),
@@ -376,6 +437,7 @@ try {
       netlist: 'refused',
       preview: 'default_svg',
       forged_review: 'refused',
+      running_reader_cancel: 'child_aborted_and_unregistered',
       synthetic_usage_receipt: job.usage,
     };
   }

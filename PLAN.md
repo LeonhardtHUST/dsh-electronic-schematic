@@ -129,6 +129,10 @@
 
 - [Host 与机械源码](docs/RENDER-EXECUTION.md#二输入-andor-源码候选)接收精确位号覆盖，优先于类型和分类。相同类型的其他门不受影响，拓扑与 IR 不变，源码摘要更新后仍须获授权；严格格式及 Schemdraw 缺图元拒绝不变。工作台位号控件已用真实 Host 回放，编辑/替换 IR、校验回填及切换会话均清除位号覆盖。实际安装页面、符号变体及编译尚未验收。
 
+## P0/P1 子作业取消结果门禁 type:progress
+
+- [原生 Reader 探针](docs/READER-ACCEPTANCE.md#发行版命令与原生-reader-联机前验证)实测已派发子 Agent 收到取消并注销，父命令不返回 IR。Reader/角色共用 Spawn 门禁，取消早于交付时拒绝迟到结果与计数；已准入附件和宿主日志不回滚。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

@@ -41,6 +41,10 @@ export async function runSpawn(ctx, options) {
     unavailableCode = 'READER_UNAVAILABLE',
     unavailableMessage = 'the spawn subagent provider is not mounted',
   } = options;
+  const requireLiveRequest = () => {
+    if (signal?.aborted) throw new ProtocolError('ABORTED', 'operation was cancelled');
+  };
+  requireLiveRequest();
   const spawn =
     typeof ctx.subagents?.getProvider === 'function'
       ? ctx.subagents.getProvider('spawn')
@@ -105,12 +109,12 @@ export async function runSpawn(ctx, options) {
     if (typeof activation.dispose === 'function') activation.dispose().catch(() => {});
   };
   try {
-    if (signal?.aborted) {
-      onAbort();
-      throw new ProtocolError('ABORTED', 'operation was cancelled');
-    }
-    signal?.addEventListener?.('abort', onAbort, { once: true });
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener?.('abort', onAbort, { once: true });
     const result = await activation.result;
+    // Native disposal may preserve an already captured result. Cancellation
+    // still belongs to the caller: never publish the captured result or usage.
+    requireLiveRequest();
     return { result, usage: usageWatch?.read(activation.childId) };
   } catch (error) {
     if (signal?.aborted) throw new ProtocolError('ABORTED', 'operation was cancelled');
