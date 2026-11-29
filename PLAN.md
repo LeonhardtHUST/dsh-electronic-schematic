@@ -95,7 +95,7 @@
 
 ## P1 原生角色宿主探针 type:progress
 
-- [可选拓扑审计](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)已由 rc.5 AgentLoop 和原生工具执行器派发到真实 Spawn，使用同路由假适配器；提案未自动合并。子 Session 不含父会话示踪文本，但实际看得到同一 Context 的全局工具。生产角色预设、最小权限与模型预算尚未验证。
+- [可选拓扑审计](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)已由 rc.5 AgentLoop 和原生工具执行器派发到真实 Spawn，使用同路由假适配器；提案未自动合并。子 Session 不含父会话示踪文本，但实际看得到同一 Context 的全局工具。真实 Spawn 的程序化直接请求在旧版会误触发自动激活；已按宿主委派 Session 头阻止自动暴露，保留根会话、独立 fork 与显式激活。生产角色预设、最小权限与模型预算尚未验证。
 
 ## 历史状态：截至第 84 轮 type:state
 

@@ -24,6 +24,15 @@ function directIntent(message) {
 const validSession = (session) => typeof session === 'object' && session !== null;
 const validTurn = (turn) => Number.isSafeInteger(turn) && turn >= 1;
 
+function isDelegated(session) {
+  const header = session.header;
+  return (
+    header?.origin === 'subagent' ||
+    (typeof header?.parentSession === 'string' && header.parentSession.length > 0) ||
+    (Number.isSafeInteger(header?.delegationDepth) && header.delegationDepth > 0)
+  );
+}
+
 export function createAutoActivation(readConfig) {
   const leases = new WeakMap();
   function leaseFor(agent) {
@@ -50,7 +59,9 @@ export function createAutoActivation(readConfig) {
     },
     release,
     claimed({ agent, message, turn }) {
-      if (!validSession(agent?.session) || !validTurn(turn)) return;
+      // rc.5 frames the programmatic first Spawn prompt as source.kind='user'.
+      // Use the immutable host Session header, not prompt text or Session history.
+      if (!validSession(agent?.session) || !validTurn(turn) || isDelegated(agent.session)) return;
       let lease = leaseFor(agent);
       if (lease && (lease.turn !== turn || lease.signal?.aborted || !auto())) {
         release(agent);

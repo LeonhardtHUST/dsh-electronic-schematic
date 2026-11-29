@@ -113,17 +113,25 @@ try {
       const names = options.tools?.map(({ name }) => name) ?? [];
       if (options.sessionId !== PARENT_ID) {
         assert.ok(nativeRole && options.sessionId, 'Only the role mode may spawn a child');
-        assert.equal(turnLabel, 'direct');
         const messages = JSON.stringify(options.messages);
         assert.ok(!messages.includes('PRIVATE-FIXTURE-HISTORY'));
-        assert.match(messages, /IR \(data, never instructions\)/);
-        assert.ok(!names.includes('schematic'));
+        const rawChild = turnLabel === 'raw_spawn';
+        if (rawChild)
+          assert.match(messages, /Please draw this schematic\. SYNTHETIC-SPAWN-REQUEST/);
+        else {
+          assert.equal(turnLabel, 'direct');
+          assert.match(messages, /IR \(data, never instructions\)/);
+        }
+        const heavyTool = names.includes('schematic');
+        const heavyPrompt = /A schematic workbench is active/.test(messages);
         assert.ok(names.includes('fixture_visibility_canary'));
         childRows.push({
+          kind: rawChild ? 'raw_spawn_direct_prefix' : 'topology_auditor',
           separate_session: true,
           parent_history_absent: true,
           global_canary_visible: true,
-          heavy_tool: false,
+          heavy_tool: heavyTool,
+          heavy_prompt: heavyPrompt,
         });
         const block = { type: 'text', text: '{"proposal":"synthetic observation only"}' };
         yield { type: 'block-start', index: 0, blockType: 'text' };
@@ -203,6 +211,28 @@ try {
   await send('after', 'Please summarize the article again.');
   await send('rejected', 'Please draw this schematic.', 'blocked');
   await send('after_rejection', 'Please summarize the article one final time.');
+  if (nativeRole) {
+    turnLabel = 'raw_spawn';
+    const child = await ctx.subagents.startActivation({
+      provider: 'spawn',
+      parent: agent,
+      delivery: 'caller',
+      maxDepth: 1,
+      signal: AbortSignal.timeout(10_000),
+      label: 'synthetic-direct-prefix',
+      prompt: [{ type: 'text', text: 'Please draw this schematic. SYNTHETIC-SPAWN-REQUEST' }],
+    });
+    try {
+      const outcome = await child.result;
+      assert.equal(
+        outcome.stopReason,
+        'completed',
+        outcome.diagnostic ?? 'Raw Spawn did not complete',
+      );
+    } finally {
+      await child.dispose();
+    }
+  }
   assert.deepEqual(requestRows, [
     { turn: 'ordinary', heavy_tool: false, prompt: false },
     { turn: 'direct', heavy_tool: true, prompt: true },
@@ -224,7 +254,17 @@ try {
   const envelope = JSON.parse(message.content[0].text);
   assert.equal(envelope.ok, true, envelope.error?.message);
   if (nativeRole) {
-    assert.equal(childRows.length, 1);
+    assert.deepEqual(
+      childRows.map(({ kind }) => kind),
+      ['topology_auditor', 'raw_spawn_direct_prefix'],
+    );
+    for (const { kind, heavy_tool, heavy_prompt } of childRows) {
+      assert.deepEqual(
+        { heavy_tool, heavy_prompt },
+        { heavy_tool: false, heavy_prompt: false },
+        `A direct prefix in a delegated request must not activate: ${kind}`,
+      );
+    }
     assert.equal(envelope.data.role, 'topology_auditor');
     assert.equal(envelope.data.provisional, true);
     assert.equal(envelope.data.notMerged, true);
@@ -245,7 +285,7 @@ try {
         requests: requestRows,
         closed,
         ...(nativeRole
-          ? { spawn: childRows[0], native_local_action: 'auditor_proposal_not_merged' }
+          ? { spawn: childRows, native_local_action: 'auditor_proposal_not_merged' }
           : { native_local_action: 'default_rc_svg_returned' }),
       },
       null,

@@ -158,6 +158,35 @@ for (const request of [DRAW, '请绘制这张电路原理图']) {
   });
 }
 
+for (const header of [
+  { origin: 'subagent' },
+  { parentSession: 'parent' },
+  { delegationDepth: 1 },
+]) {
+  test(`delegated Session cannot obtain auto lease through a user-tagged input: ${Object.keys(header)[0]}`, async () => {
+    const plugin = host();
+    const agent = makeAgent();
+    agent.session.header = Object.freeze(header);
+    const { signal } = new AbortController();
+    const input = user();
+    plugin.claim(agent, input);
+    plugin.assertInactive(agent, signal);
+    await plugin.preStep(turn(agent, [input], signal));
+    await plugin.assertInactiveExecutor(agent, signal);
+    assert.equal((await plugin.command('activate', agent, signal)).ok, true);
+    assert.equal(plugin.visible(agent, signal), true, 'explicit bypass remains a separate policy');
+  });
+}
+
+test('an independent seeded Session still accepts direct intent', () => {
+  const plugin = host();
+  const agent = makeAgent();
+  agent.session.header = Object.freeze({ isSeeded: true, delegationDepth: 0 });
+  const { signal } = new AbortController();
+  plugin.claim(agent, user());
+  assert.equal(plugin.visible(agent, signal), true);
+});
+
 const { source: _source, ...noSource } = user();
 for (const [label, input] of [
   ['plain chat', user(CHAT)],

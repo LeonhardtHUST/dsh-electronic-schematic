@@ -89,7 +89,7 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 ## rc.5 有界自动激活
 
-`auto` 只在 `agent/inbox/claimed` 检查当前认领消息：限 DSH 标为 `source.kind=user` 的直接中英文请求，首个文本块不超过 2,048 字符。没有扫描 Session 历史、打开图片、触发 Reader、调用模型或记录输入。输出偏好不参与判定；未匹配时仍可手动启用。
+`auto` 只在 `agent/inbox/claimed` 检查当前认领消息：限非委派 Session 中 DSH 标为 `source.kind=user` 的直接中英文请求，首个文本块不超过 2,048 字符。判定只读宿主 Session 头的 `origin`、`parentSession`、`delegationDepth`；`source.kind=user` 不是人的身份认证。没有扫描 Session 历史、打开图片、触发 Reader、调用模型或记录输入。输出偏好不参与判定；未匹配时仍可手动启用。
 
 自动状态以实际 Agent/Session 对象及轮次识别，`turn/end` 后释放，取消、idle 和 dispose 也阻断后续使用；手动启用不随轮次释放。锁定版先解析工具、组装提示，才进入 `agent/pre-step`。因此首个步骤可见重工具，但执行前必须由下游接受的消息再次通过路由；若候选被剔除或改成非电路请求，禁止工具执行并清空后续组装，**不能收回已经冻结的那一次工具声明和提示**。自动状态不是授权，也不绕过宿主限制或执行门禁。
 
@@ -112,6 +112,8 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 `vp exec node scripts/probe-dsh-agent-loop.mjs --native-role` 在独立 Context 加载发行版 SubagentRuntime 与进程内 Spawn，并仅为本探针启用可选角色。父 Agent 的实际原生工具执行器派发 `topology_auditor`；子 Agent 在不同 Session 中收到 RC IR，不含父会话里的示踪文本。子作业以同路由的本地假适配器返回固定 JSON，父作业回执为 `parent_route`、`completed`、`provisional`、`notMerged`。
 
 **实测的权限边界**：该子请求不见 `schematic` 重工具，但看得到挂在同一 Context 的无操作工具标记。这证实独立 Session 不等于工具隔离；没有调用标记，未挂载文件读写、凭据、命令执行或外部代理工具。此探针不证明生产 preset 的最小权限、正常 Reader 图片派发、真实模型、预算或取消。启用角色并不改变默认关闭策略。
+
+同一探针还直接派发以 `Please draw this schematic.` 开头的合成 Spawn 任务。旧代码实测会暴露重工具及提示，因为 rc.5 为这类程序化请求标记 `source.kind=user`；新增 Session 元数据门禁后两者都未暴露，无操作全局标记仍可见。独立种子会话（普通 fork）及显式激活规则不受本门禁影响；这不是所有程序化入口的身份识别、深度限制或最小权限。
 
 ## T17：发行版 Loader 重载期间的 Reader 作业
 

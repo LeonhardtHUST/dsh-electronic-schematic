@@ -214,7 +214,7 @@ agent-browser --session $session close
 
 ## P0-4 认领消息的有限自动路由
 
-[发行版 rc.5 工具与提示服务探针](HOST-ACCEPTANCE.md#rc5-有界自动激活)及 `vp exec node --test tests/host/auto-activation.test.js` 验证直接意图、普通聊天、取消与轮末释放；另用锁定的真实 AgentLoop 和原生工具执行器，在内存 Session 以假适配器确认首步与续步重工具可见、实际 Default RC SVG 返回、下一轮无重工具和提示、宿主拒绝时无适配器请求。未调用真实模型或工作台。拒绝职权提升：看见工具不等于调用授权，若下游移除首次认领输入，冻结工具仍不能执行。既有 T16 三组真 Token 结果不引用本版本新增能力，须在新候选上重测；T17 不变。
+[发行版 rc.5 工具与提示服务探针](HOST-ACCEPTANCE.md#rc5-有界自动激活)及 `vp exec node --test tests/host/auto-activation.test.js` 验证直接意图、普通聊天、取消与轮末释放；另用锁定的真实 AgentLoop 和原生工具执行器，在内存 Session 以假适配器确认首步与续步重工具可见、实际 Default RC SVG 返回、下一轮无重工具和提示、宿主拒绝时无适配器请求。未调用真实模型或工作台。看见工具不等于调用授权，若下游移除首次认领输入，冻结工具仍不能执行。实际 Spawn 对照验证，子 Session 的程序化 `source.kind=user` 直接请求不再自动获得重工具或提示；这不隔离全局工具。既有 T16 三组真 Token 结果不引用本版本新增能力，须在新候选上重测；T17 不变。
 
 ## 待补证据
 
