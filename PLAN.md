@@ -63,6 +63,11 @@
 - [出图覆盖](docs/RENDER-EXECUTION.md#二输入-andor-源码候选)通过同一 Host `render` / `render_execute` 传递；分类与 AND/OR 类型覆盖有固定候选并可撤销，结果列出实际体系与门形。按类型覆盖优先，不是按位号或符号变体。
 - 工作台回放、实际 Host 操作与假 runner 测试覆盖拓扑不变、拒绝未映射门形、严格门禁与授权摘要和实际源码一致；不计为安装 UI 或真实外部后端证据。
 
+## RLC 原始波形只读转换 type:progress
+
+- [固定 tran/ac ASCII raw 转换](docs/SIMULATION-ACCEPTANCE.md#只读转换-ngspice-文本波形)绑定已有独立数值核验器，按列名而不是电压列序回读，拒绝越界、截断、多 plot、命令元数据和异常复频率。仅把实际提供的样本转为 JSON，不补值、不生成求解输入或运行求解器。
+- 合成样本串联只证明格式与数值核验契约。真实 `tran`/`ac`、受信 Host runner、逐次授权仍待取证；T15 范围不变。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

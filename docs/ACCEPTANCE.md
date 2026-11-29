@@ -190,7 +190,7 @@ agent-browser --session $session close
 
 `vp exec node --test tests/core/simulation.test.js tests/core/simulation-runner.test.js tests/host/simulation.test.js` 验证：`simulate` 只准备 `op`、`tran`、`ac`；`simulate_execute` 默认拒绝，不向模型工具公开。有受信 runner 时仍须逐次授权，只允许带显式直流源的 `op`。用模拟回执验证版本、采样边界及网表和波形摘要。回执中的拓扑指纹来自输入 IR，不是对求解器输出的连通性回读。第 84 轮已在隔离环境运行真实 `ngspice-42` 的固定 RLC `op` 并取得可复现回执；Host 受信 runner 仍未接通。真实接入前，宿主须提供逐次授权及受控 runner，并实测文件根、网络、CPU、内存、超时与产物上限；取消信号不证明进程已终止。
 
-[固定 RLC 工作点验收规程](SIMULATION-ACCEPTANCE.md)给出独立解析值、方向、容差与网表及回执核验命令。`vp exec node --test scripts/verify-rlc-op.test.mjs` 覆盖本地准备网表、双摘要、极性、容差和缺测。第 79 轮追加内存模拟 runner 与离线命令的串联回归：执行器生成的摘要均有效时，反向电流仍返回 `op-value-mismatch`。第 84 轮已执行真实 ngspice `op`，T15 仍为限定 `PASS`。另有[`tran`/`ac` 离线波形核验](SIMULATION-ACCEPTANCE.md#固定-rlc-tranac-离线波形核验)，仅测试合成样本，不增加求解或 Host runner 证据。
+[固定 RLC 工作点验收规程](SIMULATION-ACCEPTANCE.md)给出独立解析值、方向、容差与网表及回执核验命令。`vp exec node --test scripts/verify-rlc-op.test.mjs` 覆盖本地准备网表、双摘要、极性、容差和缺测。第 79 轮追加内存模拟 runner 与离线命令的串联回归：执行器生成的摘要均有效时，反向电流仍返回 `op-value-mismatch`。第 84 轮已执行真实 ngspice `op`，T15 仍为限定 `PASS`。另有[`tran`/`ac` 离线波形核验](SIMULATION-ACCEPTANCE.md#固定-rlc-tranac-离线波形核验)，含只读 ASCII raw 转换；仅测试合成样本，不增加求解或 Host runner 证据。
 
 ## P1-3 角色派发边界
 

@@ -51,4 +51,18 @@ vp exec node scripts/verify-rlc-waveform.mjs samples.json
 vp exec node --test scripts/verify-rlc-waveform.test.mjs
 ```
 
-退出码 `0` 仅表示提交样本与解析基准相符，`2` 表示疑似缺测、时轴或数值不匹配，`1` 表示输入无效。归档时另留原准备网表、实际执行输入及其摘要、版本/参数、原始输出和列/单位映射。当前只有用合成数据验证的核验器，**没有新的 `tran` 或 `ac` 求解结果，也没有 Host 执行或授权证据**。
+退出码 `0` 仅表示提交样本与解析基准相符，`2` 表示疑似缺测、时轴或数值不匹配，`1` 表示输入无效。归档时另留原准备网表、实际执行输入及其摘要、版本/参数、原始输出和列/单位映射。
+
+### 只读转换 ngspice 文本波形
+
+对授权 runner 已生成的单一 ASCII raw plot，可不经人工抄列，直接转换后调用独立解析基准：
+
+```sh
+vp exec node scripts/read-rlc-ngspice-raw.mjs waveform.raw > samples.json
+# 上一步退出 0 后运行：
+vp exec node scripts/verify-rlc-waveform.mjs samples.json
+```
+
+只支持固定夹具所用的 ngspice 文字 `Values:`，含 `time` 或 `frequency` 及两个电压列 `v(vin)`、`v(vout)`，上限 4 MiB / 20,000 点。转换只按列名重排，保留样本顺序与数值；AC 的频率必须是实频率（复数存储的虚部为 ±0）。应使用 runner 已授权生成的 ASCII `write` 输出，不把 `-b -r` 直接流式写入的复频率虚部假定为零（见 ngspice 42 的 [`rawfile.c`](https://sourceforge.net/p/ngspice/ngspice/ci/ngspice-42/tree/src/frontend/rawfile.c?format=raw) 和 [`outitf.c`](https://sourceforge.net/p/ngspice/ngspice/ci/ngspice-42/tree/src/frontend/outitf.c?format=raw)）。只接受本夹具的线性 AC，不解析对数频率网格属性。拒绝二进制、多 plot、缺点、越界、额外向量，以及 `Command:`/`Option:` 等不适用于本夹具的段落。转换失败退出 `1`、仅报 `INVALID_RAW`，无部分 JSON。不要将不可信 raw 交给求解器加载；转换器不启动求解器，也不解释任何 raw 命令。
+
+转换器和数值核验器已用合成样本串联验证；**没有新的 `tran` 或 `ac` 求解结果，也没有 Host 执行或授权证据**。任一成功退出都不证明波形的来源、求解参数或真实性。
