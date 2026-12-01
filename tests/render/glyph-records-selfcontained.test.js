@@ -28,3 +28,13 @@ test('a device-level record never borrows another element description', () => {
   assert.match(geometry.get('device.lm393p.comparator'), /双比较器/u);
   for (const record of devices) assert.doesNotMatch(record.notes, /A00348|IEEE 91/u);
 });
+
+test('device records name the functional standard entry instead of denying one', () => {
+  const devices = records().filter(({ id }) => id.startsWith('device.'));
+  for (const record of devices) {
+    assert.doesNotMatch(record.standard, /无对应标准图元条目/u, record.id);
+    assert.match(record.standard, /S0\d{4}/u, `${record.id}: cite the functional entry`);
+    assert.match(record.notes, /器件级预览/u, record.id);
+    assert.match(record.notes, /不得据此声称型号合规/u, record.id);
+  }
+});

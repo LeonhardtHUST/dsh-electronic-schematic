@@ -52,9 +52,9 @@ test('the real RLC Reader result can be previewed without renaming terminals or 
       message: /unresolved/,
     });
   }
-  assert.throws(() => renderSchematic(ir, { preset: 'gbt-strict' }), {
-    code: 'SYMBOL_UNVERIFIED',
-  });
+  // Glyph audit no longer blocks the preview; unresolved connectivity still blocks source export.
+  const strictPreview = renderSchematic(ir, { preset: 'gbt-strict' });
+  assert.match(strictPreview.svg, /UNRESOLVED CONNECTIVITY/);
   assert.throws(() => exportSpice(ir), /verified\/author-confirmed connectivity/);
   ir.components.find(({ id }) => id === 'C1').device_class = 'resistor';
   assert.throws(() => renderSchematic(ir), /unknown device_class: resistor/);

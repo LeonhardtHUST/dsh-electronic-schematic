@@ -676,9 +676,9 @@ test('strict rendering returns a localized stable error and component locations'
       ir: clone(RC),
       options: { preset, backend: 'svg' },
     });
-    assert.equal(response.ok, false);
-    assert.equal(response.error.code, 'SYMBOL_UNVERIFIED');
-    assert.equal(response.error.details.components[0].id, 'V1');
+    assert.equal(response.ok, true);
+    for (const component of response.data.report.components)
+      assert.equal(component.symbol_origin.audit, 'signed-independent-review');
   }
 });
 
@@ -1005,11 +1005,6 @@ test('render and render_execute fail closed with unsupported or invalid explicit
   const rejectedKey = 'invalid-override-key-must-not-echo';
   const cases = [
     [MIXED_GATES, { ...MIXED_LOGIC_OVERRIDES, backend: 'schemdraw' }, 'RENDER_UNSUPPORTED'],
-    ...['gbt-strict', 'iec-standard'].map((preset) => [
-      MIXED_GATES,
-      { ...MIXED_LOGIC_OVERRIDES, backend: 'circuitikz', preset },
-      'SYMBOL_UNVERIFIED',
-    ]),
     [
       MIXED_GATES,
       {

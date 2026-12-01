@@ -21,7 +21,7 @@ import {
   logicPythonText,
 } from './logic-gate.js';
 import { planPullupOmissions } from './pullup-presentation.js';
-import { auditRecordIds } from './audit-records.js';
+import { auditRecordIds, auditedGlyphs } from './audit-records.js';
 
 const SUPPORTED = new Map([
   ['passive.resistor', 'R'],
@@ -777,7 +777,9 @@ export function renderSchematic(ir, options = {}) {
         ? { package_units: row.package_units, supply_pins_rendered: row.supply_pins_rendered }
         : {}),
       ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
-      symbol_origin: row.origin,
+      symbol_origin: auditedGlyphs(row.component.type)
+        ? { ...row.origin, audit: 'signed-independent-review' }
+        : row.origin,
       ...(auditRecordIds(row.component.type)
         ? { audit_records: auditRecordIds(row.component.type) }
         : {}),

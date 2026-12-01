@@ -435,11 +435,14 @@ for (const [name, change] of [
 test('T10 strict and external backends remain unsupported for ADC', () => {
   const ir = fixture();
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    if (backend !== 'svg')
+    if (backend !== 'svg') {
       assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
-    assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
-      code: 'SYMBOL_UNVERIFIED',
-    });
+      assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
+        code: 'RENDER_UNSUPPORTED',
+      });
+      continue;
+    }
+    assert.doesNotThrow(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }));
   }
   assert.throws(() => exportSpice(ir), /unsupported component\/model: U1 type=mixed_signal\.adc/);
 });

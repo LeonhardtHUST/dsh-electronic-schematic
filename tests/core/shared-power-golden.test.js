@@ -301,11 +301,14 @@ for (const [name, mutate] of [
 test('T08 fixture remains outside mechanical render and SPICE models', () => {
   const ir = fixture();
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-    if (backend !== 'svg')
+    if (backend !== 'svg') {
       assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
-    assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
-      code: 'SYMBOL_UNVERIFIED',
-    });
+      assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
+        code: 'RENDER_UNSUPPORTED',
+      });
+      continue;
+    }
+    assert.doesNotThrow(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }));
   }
   assert.throws(() => exportSpice(ir), /unsupported component\/model: U1 type=logic_basic\.nand/);
 });

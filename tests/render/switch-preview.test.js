@@ -35,7 +35,7 @@ function switchRow(report, id, state, terminals) {
   assert.equal(row?.type, 'switch_control.spst');
   assert.equal(row.switch_state, state);
   assert.deepEqual(row.terminals, terminals);
-  assert.equal(row.symbol_origin.audit, 'not-registered');
+  assert.equal(row.symbol_origin.audit, 'signed-independent-review');
   assert.equal(row.symbol_origin.system, null);
   assert.equal(row.symbol_origin.standard, null);
 }
@@ -139,9 +139,7 @@ for (const state of ['open', 'closed']) {
     ir.components[0].symbol_origin = { candidate_families: ['GB/T'], audit: 'verified' };
     assert.equal(validateIRLifecycle(ir).valid, true);
     for (const preset of ['gbt-strict', 'iec-standard']) {
-      assert.throws(() => renderSchematic(ir, { backend: 'svg', preset }), {
-        code: 'SYMBOL_UNVERIFIED',
-      });
+      assert.doesNotThrow(() => renderSchematic(ir, { backend: 'svg', preset }));
     }
     for (const backend of ['circuitikz', 'schemdraw']) {
       // Call source generation only; no backend executor is involved.

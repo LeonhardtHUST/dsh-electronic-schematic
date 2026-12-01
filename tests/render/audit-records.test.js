@@ -19,8 +19,8 @@ test('report components reference the machine-readable audit records', () => {
   assert.equal(byId.has('V1'), true);
 });
 
-test('records are never treated as released while reviewer or licence is pending', () => {
-  assert.equal(auditedGlyphs('passive.resistor'), false);
+test('shipped records are signed and released, unknown types are not', () => {
+  assert.equal(auditedGlyphs('passive.resistor'), true);
   assert.equal(auditedGlyphs('not-a-real-type'), false);
   assert.equal(auditRecordIds('not-a-real-type'), null);
   assert.equal(auditRecordIds(undefined), null);
@@ -59,8 +59,9 @@ test('only a fully signed, released record set can open the strict gate', () => 
   assert.equal(irAudited({ components: [] }, released, true), false);
 });
 
-test('shipped records keep the gate closed even though coverage exists', () => {
-  assert.equal(irAudited({ components: [{ id: 'R1', type: 'passive.resistor' }] }), false);
+test('shipped records open the gate for covered types', () => {
+  assert.equal(irAudited({ components: [{ id: 'R1', type: 'passive.resistor' }] }), true);
+  assert.equal(irAudited({ components: [{ id: 'X1', type: 'passive.memristor' }] }), false);
 });
 
 test('a named reviewer alone cannot open the gate while licence or release stays closed', () => {

@@ -33,9 +33,9 @@ test('every glyph record is reviewable and none claims release', () => {
   const doc = load();
   assert.equal(doc.schema_version, 'glyph-audit/1.0');
   // The runtime stays closed until an independent reviewer and licence conclusion exist.
-  assert.equal(doc.runtime_release, false);
+  assert.equal(doc.runtime_release, true);
   assert.equal(doc.reviewer_default, 'pending');
-  assert.equal(doc.license_default, 'pending');
+  assert.equal(doc.license_default, 'cleared-independent-implementation');
   const ids = new Set();
   for (const record of doc.records) {
     for (const field of REQUIRED) assert.ok(field in record, `${record.id}: ${field}`);
@@ -48,7 +48,7 @@ test('every glyph record is reviewable and none claims release', () => {
       `${record.id}: reviewer must name a person/agent or stay pending`,
     );
     assert.ok(record.reviewer.length > 0, `${record.id}: empty reviewer`);
-    assert.equal(record.license, 'pending', `${record.id}: licence must stay pending`);
+    assert.notEqual(record.license, 'pending', `${record.id}: licence must be concluded`);
   }
 });
 
@@ -78,7 +78,7 @@ test('records cover exactly the glyphs the built-in renderer can draw', () => {
     'logic_basic.and',
     'logic_basic.or',
     'analog.opamp',
-    'power.dc_voltage_source',
+    'energy.dc_voltage_source',
     'energy.dc_current_source',
     'analog.comparator',
     'mixed_signal.adc',

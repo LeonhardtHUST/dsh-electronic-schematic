@@ -655,8 +655,8 @@ test('workbench previews archived photo switches without resolving crossings or 
       symbol_origin.audit,
     ]),
     [
-      ['SW1', 'open', 'not-registered'],
-      ['SW2', 'open', 'not-registered'],
+      ['SW1', 'open', 'signed-independent-review'],
+      ['SW2', 'open', 'signed-independent-review'],
     ],
   );
   assert.equal(rendered.data.report.topology_fingerprint, validation.data.topology_fingerprint);

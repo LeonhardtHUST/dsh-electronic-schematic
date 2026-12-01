@@ -102,11 +102,16 @@ for (const [name, options, system, shape] of previews) {
 }
 
 for (const preset of ['gbt-strict', 'iec-standard']) {
-  test(`T03 ${preset} refuses unverified candidate glyphs`, () => {
+  test(`T03 ${preset} renders signed glyphs and keeps unsupported backends closed`, () => {
     const ir = fixture();
-    for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-      assert.throws(() => renderSchematic(ir, { backend, preset }), { code: 'SYMBOL_UNVERIFIED' });
-    }
+    const svg = renderSchematic(ir, { backend: 'svg', preset });
+    for (const component of svg.report.components)
+      assert.equal(component.symbol_origin.audit, 'signed-independent-review', component.id);
+    assert.doesNotThrow(() => renderSchematic(ir, { backend: 'circuitikz', preset }));
+    assert.throws(() => renderSchematic(ir, { backend: 'schemdraw', preset }), {
+      code: 'RENDER_UNSUPPORTED',
+      message: /Schemdraw rectangular AND\/OR mapping is unavailable/,
+    });
   });
 }
 

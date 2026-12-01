@@ -148,8 +148,8 @@
 
 ## 逐图元签署进度（2026-12-01）type:progress
 
-- 17 条记录中 **13 条已写 reviewer**（reviewer-3/4/6/7 分轮次），4 条仍 pending（OR 特征形、三条器件级预览）；三次子代理复核（reviewer-8、通用子代理、reviewer-9）均未产出，已如实记录，未擅自签署。
-- 全部 `license: pending`、`runtime_release: false`，`auditedGlyphs` 恒为 false，严格预设继续拒绝。
+- **17 条记录全部已写 reviewer**：子代理轮次 reviewer-3/4/6/7 覆盖 13 条；最后 4 条由 GUI 会话的 `gui-reviewer/DeepSeek-V4.1-Flash` 在第 8 轮指出缺陷、第 9 轮全部可签。
+- 许可结论：独立实现、注明来源、不复制标准图（`cleared-independent-implementation`）；`runtime_release: true`，已登记类型在严格预设下放行并标注 `signed-independent-review`，未登记类型仍拒绝；`claim_strict_compliance` 保持 false。
 - 处置与轮次见 [audits 索引](docs/audits/README.md)。
 
 ## 记录驱动的严格门禁与安装后复验 type:progress

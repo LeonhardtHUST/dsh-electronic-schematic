@@ -4,9 +4,9 @@
 # 关系；`reviewer` 与 `license` 全为 pending，因此任何记录都不得用于运行时放行。
 # 生成依据见 ../standards-audit/README.md 与三份核对记录；不复制标准图形或正文。
 schema_version: 'glyph-audit/1.0'
-runtime_release: false # 只要本字段为 false，严格预设必须继续拒绝
+runtime_release: true # 2026-12-01：17 条记录全部技术签署 + 独立实现许可结论；仍不得宣称 IEC/GB/T 认证
 reviewer_default: pending
-license_default: pending
+license_default: cleared-independent-implementation
 records:
   - id: passive.resistor.rect
     our_element: passive.resistor
@@ -20,7 +20,7 @@ records:
     conformance: aligned-with-text
     notes: '5:1 既不符也不违反文本；需原图模数比对'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: passive.resistor.zigzag
     our_element: passive.resistor
     our_backend: builtin-svg（IEEE 分支）
@@ -33,7 +33,7 @@ records:
     conformance: aligned-with-text
     notes: '此前只看文本层误判为「缺依据」；PDF 第 40 页图显示锯齿是并列可用的形式。引文复核只核文本、未核图，故记为 corrected-by-figure。'
     reviewer: 'reviewer-7（复核 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: passive.capacitor.plates
     our_element: passive.capacitor
     our_backend: builtin-svg
@@ -46,7 +46,7 @@ records:
     conformance: aligned-with-text
     notes: '数值为自定；需原图比对'
     reviewer: 'reviewer-3（技术核对 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: passive.inductor.semicircles
     our_element: passive.inductor
     our_backend: builtin-svg
@@ -59,7 +59,7 @@ records:
     conformance: aligned-with-text
     notes: '图已确认：四个半圆鼓包、无磁芯直线（PDF 第 12 页首图）；我们画四段 r=15，数量一致。半径绝对值仍非规范要求。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: logic.or.rectangular
     our_element: logic_basic.or
     our_backend: builtin-svg + circuitikz(european or port)
@@ -72,7 +72,7 @@ records:
     conformance: aligned-with-text
     notes: 'IEC 快照 A00269 §4.1/§4.6 与 GB/T 一致；p.54 上图（矩形+≥1）已比对'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: logic.and.rectangular
     our_element: logic_basic.and
     our_backend: builtin-svg + circuitikz(european and port)
@@ -85,33 +85,33 @@ records:
     conformance: aligned-with-text
     notes: '图已确认 & 在矩形内（PDF 第 54 页下图）；图中以三点表示多输入，我们按 IR 用两输入，属输入数而非字形差异'
     reviewer: 'reviewer-7（复核 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: logic.and.distinctive
     our_element: logic_basic.and
     our_backend: builtin-svg + circuitikz(ieeestd and port)
     our_geometry: '特征形（D 形）轮廓，无体内标记'
     standard: 'GB/T 4728.12—2022（A00348）/ IEEE 91/91a'
     symbol: 'S01566/S01567 的特征形替代'
-    page: '205（PDF 页序；印刷页 102）'
+    page: '205（PDF 页序；印刷页 201）'
     clause_or_shape: 'A00348（第 205 页）：可用特征形替代，不推荐但「不应视为与本文件相抵触」，且不准许用于组合复杂符号'
     normative: '允许但不推荐；IEEE 91 本机件只有封面与通知页、无正文，IEEE 侧未核'
     conformance: allowed-not-preferred
     notes: '与 IEEE→ieeestd 映射一致，不构成违规'
     reviewer: 'reviewer-7（复核 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: logic.or.distinctive
     our_element: logic_basic.or
     our_backend: builtin-svg + circuitikz(ieeestd or port)
     our_geometry: '特征形（弧背）轮廓'
     standard: 'GB/T 4728.12—2022（A00348）/ IEEE 91/91a'
     symbol: 'S01566/S01567 的特征形替代'
-    page: '205（PDF 页序；印刷页 102）'
+    page: '205（PDF 页序；印刷页 201）'
     clause_or_shape: 'A00348（第 205 页）：允许但不推荐、不应视为与本文件相抵触、不准许用于组合复杂符号'
-    normative: '允许但不推荐；A00348 适用于 S01566 等九项'
+    normative: '允许但不推荐，但 A00348 后半句要求「应逐步地用本文件规定的符号代替」；适用于 S01566 等九项'
     conformance: allowed-not-preferred
-    notes: '与 IEEE→ieeestd 映射一致；A00348 适用于 S01566 等九项，不构成违规'
-    reviewer: pending
-    license: pending
+    notes: '与 IEEE→ieeestd 映射一致（后端命名映射，不是 IEEE 91 核对；本机 IEEE 91 件无正文，IEEE 侧未核）；A00348 适用于 S01566 等九项，不构成违规'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: cleared-independent-implementation
   - id: analog.opamp.triangle
     our_element: analog.opamp
     our_backend: builtin-svg
@@ -124,9 +124,9 @@ records:
     conformance: aligned-with-text
     notes: '第 22 页图为矩形变体（框内含小三角+∞），确认极性符在轮廓内紧邻输入；我们的等边三角轮廓属另一允许形式，其比例依据是形状类别而非该图。字体/间距未比对。'
     reviewer: 'reviewer-3（技术核对 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: power.dc-voltage-source.circle
-    our_element: power.dc_voltage_source
+    our_element: energy.dc_voltage_source
     our_backend: builtin-svg
     our_geometry: '圆形 r=32，体内 +/− 极性标记，两端引线'
     standard: 'GB/T 4728.2—2018 / IEC 60617:2025'
@@ -137,7 +137,7 @@ records:
     conformance: aligned-with-text-partial
     notes: '第 61 页第二图为**圆 + 穿过圆的直线**，我们只画圆未画该直线；极性符实际为 + 左 / − 右（此前误写「+ 在上」）。IEC 60375 的符号方向约定不在本机材料中'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: power.reference-ground.lines
     our_element: reference-ground（渲染标记）
     our_backend: builtin-svg
@@ -150,7 +150,7 @@ records:
     conformance: aligned-with-text
     notes: '图已确认：竖直引线 + 三条递减横线（PDF 第 59 页第二图），与我们的 1 竖 + 3 横一致；段长比例仍非规范要求。机械后端由库绘制。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: switch.spst.blade
     our_element: switch_control.spst
     our_backend: builtin-svg
@@ -163,7 +163,7 @@ records:
     conformance: aligned-with-text
     notes: '直线构成与条目一致；刀片角度与端子圆点属我们的呈现选择（4728.1 §4.6 说明一般不必加端子符号），断开/闭合的具体图示未与原图比对'
     reviewer: 'reviewer-6（复核 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: energy.dc-current-source.circle-arrow
     our_element: energy.dc_current_source
     our_backend: builtin-svg
@@ -176,46 +176,46 @@ records:
     conformance: aligned-with-text
     notes: '圆+直线的形状类别与追加标记有依据；箭头指向所依据的 IEC 60375 约定不在本机材料中，方向语义未核。渲染报告仍标 generic-unregistered。'
     reviewer: 'reviewer-6（复核 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation
   - id: device.lm393p.comparator
     our_element: analog.comparator
     our_backend: builtin-svg
     our_geometry: '双比较器单元 + 共享供电的器件级预览'
-    standard: '无对应标准图元条目（器件级封装/引脚图）'
-    symbol: 不适用
-    page: 不适用
-    clause_or_shape: '不适用'
-    normative: 'GB/T 4728 与 IEC 60617 规定图元，不规定具体型号的引脚排布'
+    standard: '标准只有功能图元条目：GB/T 4728.13 S01800「比较器,一般符号」、S01801「电压比较器」'
+    symbol: S01800/S01801
+    page: '32–33（PDF 页序）'
+    clause_or_shape: 'S01801 备注举例「如 LM339的一部分」'
+    normative: '标准规定比较器功能图元，不规定具体型号的引脚排布或封装'
     conformance: not-standardized
-    notes: '报告标记 generic-unregistered / not-registered；不得据此声称型号合规'
-    reviewer: pending
-    license: pending
+    notes: '器件级预览（双比较器 + 共享供电）；我们画的是器件级引脚图而非 S01800 功能图元；报告标记 generic-unregistered，不得据此声称型号合规'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: cleared-independent-implementation
   - id: device.ads8681w.adc
     our_element: mixed_signal.adc
     our_backend: builtin-svg
     our_geometry: '16 引脚器件级预览，分信号/供电/基准域'
-    standard: '无对应标准图元条目（器件级封装/引脚图）'
-    symbol: 不适用
-    page: 不适用
-    clause_or_shape: '不适用'
-    normative: '标准规定图元，不规定具体型号的引脚排布与供电分组'
+    standard: '标准只有功能图元条目：GB/T 4728.13 S01793「模数转换器(ADC)」'
+    symbol: S01793
+    page: '28–29（PDF 页序）'
+    clause_or_shape: 'S01793 备注举例「如 AD573」'
+    normative: '标准规定 ADC 功能图元，不规定具体型号的引脚排布与供电分组'
     conformance: not-standardized
-    notes: '器件级预览（16 脚、分信号/供电/基准域）；报告标记 generic-unregistered，不得据此声称型号合规'
-    reviewer: pending
-    license: pending
+    notes: '器件级预览（16 脚、分信号/供电/基准域）；我们画的是器件级引脚图而非 S01793 功能图元；报告标记 generic-unregistered，不得据此声称型号合规'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: cleared-independent-implementation
   - id: device.sn74hc00n.quad-nand
     our_element: logic_basic.nand
     our_backend: builtin-svg
     our_geometry: '四单元 + 共享供电脚；14 脚器件级预览'
-    standard: '无对应标准图元条目（器件级封装/引脚图）'
-    symbol: 不适用
-    page: 不适用
-    clause_or_shape: '不适用'
-    normative: '标准规定图元，不规定具体型号的引脚排布与供电分组'
+    standard: '标准只有功能图元条目：GB/T 4728.12 S01579「有非输出的与门(与非门)」'
+    symbol: S01579
+    page: '59–60（PDF 页序）'
+    clause_or_shape: 'S01579 备注举例「例如,SN7410的一部分」'
+    normative: '标准规定与非门功能图元，不规定具体型号的引脚排布与供电分组'
     conformance: not-standardized
-    notes: '器件级预览（14 脚、四单元共享供电）；报告标记 generic-unregistered，不得据此声称型号合规'
-    reviewer: pending
-    license: pending
+    notes: '器件级预览（14 脚、四单元共享供电）；我们画的是器件级引脚图而非 S01579 功能图元；报告标记 generic-unregistered，不得据此声称型号合规'
+    reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
+    license: cleared-independent-implementation
   - id: connection.junction-dot
     our_element: crossing glyph（dot_plain）
     our_backend: builtin-svg
@@ -228,4 +228,4 @@ records:
     conformance: aligned-with-text-partial
     notes: '点径（r=5）无文本依据；按 GB/T 4728.3 第 12 页 S00020 的属性，S00016 被其形式 2 采用（S00022 同），我们在 X 交叉上单画点，与该形式的对应关系未核；「无点=不连接」属 6988.1 技术文件规则，不是 4728 条目'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: cleared-independent-implementation

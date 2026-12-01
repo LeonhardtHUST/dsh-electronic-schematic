@@ -20,11 +20,22 @@ function loadRecords() {
   return cache;
 }
 
+// Image-derived IR may use short type names; records use the canonical ones.
+const ALIASES = new Map([
+  ['logic.and', 'logic_basic.and'],
+  ['logic.or', 'logic_basic.or'],
+  ['logic.nand', 'logic_basic.nand'],
+  ['logic.nor', 'logic_basic.nor'],
+  ['logic.xor', 'logic_basic.xor'],
+  ['logic.not', 'logic_basic.not'],
+]);
+const canonical = (type) => ALIASES.get(type) ?? type;
+
 /** Record ids that describe one IR component type, or null when unknown/unavailable. */
 export function auditRecordIds(type, records = loadRecords()) {
   if (typeof type !== 'string' || records === null) return null;
   const ids = records
-    .filter((record) => record.our_element === type)
+    .filter((record) => record.our_element === canonical(type))
     .map((record) => record.id)
     .sort();
   return ids.length ? ids : null;
@@ -37,7 +48,7 @@ export function auditRecordIds(type, records = loadRecords()) {
 export function auditedGlyphs(type, records = loadRecords(), release = loadRelease()) {
   if (records === null || release !== true) return false;
   if (typeof type !== 'string') return false;
-  const own = records.filter((record) => record.our_element === type);
+  const own = records.filter((record) => record.our_element === canonical(type));
   return (
     own.length > 0 &&
     own.every((record) => record.reviewer !== 'pending' && record.license !== 'pending')
