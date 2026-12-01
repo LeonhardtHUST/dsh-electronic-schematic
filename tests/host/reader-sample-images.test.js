@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readSampleImages } from '../../src/host/reader.js';
+import { collectImages, readSampleImages } from '../../src/host/reader.js';
 
 test('the Host reads a fixed sample image from docs/evidence', () => {
   const images = readSampleImages(['reader-photo/input.png']);
@@ -36,4 +36,53 @@ test('sample paths cannot escape docs/evidence or smuggle another type', () => {
 test('options.images keeps its encoded-only contract', () => {
   const encoded = readSampleImages(['reader-photo/input.png'])[0];
   assert.deepEqual(Object.keys(encoded).sort(), ['data', 'mediaType', 'name', 'type']);
+});
+
+test('collectImages sends host samples through admission', async () => {
+  const calls = [];
+  const ctx = {
+    attachments: {
+      imageLimits: { maxImagesPerMessage: 4 },
+      admitPromptContent: async (images) => {
+        calls.push(images.length);
+        return images.map((_, index) => ({
+          type: 'image',
+          attachment: { attachmentId: `a${index}`, mediaType: 'image/png' },
+        }));
+      },
+    },
+  };
+  const result = await collectImages(
+    ctx,
+    undefined,
+    { image_paths: ['reader-photo/input.png'] },
+    4,
+  );
+  assert.equal(result.length, 1);
+  assert.equal(result[0].attachment.attachmentId, 'a0');
+  assert.deepEqual(calls, [1]);
+});
+
+test('a sample path and encoded images are both admitted', async () => {
+  const ctx = {
+    attachments: {
+      imageLimits: { maxImagesPerMessage: 4 },
+      admitPromptContent: async (images) =>
+        images.map((_, index) => ({
+          type: 'image',
+          attachment: { attachmentId: `b${index}`, mediaType: 'image/png' },
+        })),
+    },
+  };
+  const encoded = { type: 'image', mediaType: 'image/png', data: 'AAAA', name: 'x.png' };
+  const result = await collectImages(
+    ctx,
+    undefined,
+    { image_paths: ['reader-photo/input.png'], images: [encoded] },
+    4,
+  );
+  assert.deepEqual(
+    result.map(({ attachment }) => attachment.attachmentId),
+    ['b0', 'b1'],
+  );
 });

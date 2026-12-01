@@ -151,11 +151,11 @@ export async function collectImages(ctx, attachments, options, maxImages, signal
     if (!ref) throw new ProtocolError('INVALID_REQUEST', 'only image attachments are accepted');
     refs.push(ref);
   }
-  for (const item of readSampleImages(options?.image_paths)) encoded.push(item);
   const submitted = options?.images;
   if (submitted !== undefined && !Array.isArray(submitted))
     throw new ProtocolError('INVALID_REQUEST', 'options.images must be an array');
-  const encoded = [];
+  // Host samples come first, then caller-encoded images; both go through admission.
+  const encoded = [...readSampleImages(options?.image_paths)];
   for (const item of submitted ?? []) {
     if (
       !isRecord(item) ||
