@@ -48,3 +48,11 @@
 - 原始返回（result.json 已同步）：`{"ok":false,"error":{"code":"INVALID_REQUEST","message":"unknown option: sample_root"}}`
 - 根因：`reader.js` 已支持 `options.sample_root`（`collectImages` 会传入），但 `operations.reader` 的 `actionOptions` 白名单仍是 `config/goal/images/image_paths/maxImages`，未加 `sample_root`，参数校验阶段即拒绝；`role` 分支会传 `sample_root`/`image_paths`，其白名单同样缺这两项。
 - 修复：在 `operations.reader` 白名单加 `sample_root`（`role` 白名单同步补 `image_paths`、`sample_root`），重装重载后即可用显式样本根。
+
+## 五次尝试的共同结论（2026-12-02 01:07）
+
+前四次失败都不是模型或图片问题，而是**运行中的 Host 仍加载旧模块**：安装副本已包含 `image_paths`/`sample_root`，但 DSH 进程对同一路径的 ESM 模块有进程内缓存，`plugin_manager` 的 disable→enable 只重建 Cordis 树、不会重新导入磁盘上的新文件。
+
+- 需要一次**服务器重启**才能让新模块生效；重启后用同一条 options 调用即可。
+- 已具备的条件：安装副本 `src/host/reader.js`、`src/host/operations.js` 都含样本根支持（`grep -c sample_root` = 3），回归 7 项通过，`image_paths` 校验只允许 `docs/evidence/` 下的 png/jpeg/webp。
+- 未发生的事：没有任何模型调用，因此**没有** Reader 视觉能力的结论，也没有 token 用量。
