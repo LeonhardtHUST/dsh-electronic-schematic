@@ -40,3 +40,11 @@
 - 根因：安装副本仍无 `docs/evidence`（`docs/` 只有 `DETAIL.md` 与 `standards-audit/`）；新回退取 `process.cwd()` 而非 session/工作区，Host 进程 cwd 不是本仓库，两个候选根都不存在。
 - 证据：`SAMPLE_ROOTS = [包内 docs/evidence/, process.cwd()/docs/evidence/]`，`sampleRoot()` 对两者 `realpathSync` 均失败后抛此错；工作区 `/mnt/d/projects/github/dsh-electronic-schematic/docs/evidence/reader-photo/input.png` 存在且可读。
 - 建议：回退改用 Host Context 的工作目录或显式配置（勿用 `process.cwd()`），或把 `docs/evidence` 打进发布包。
+
+## 第四次运行（显式样本根，2026-12-02 00:51）
+
+- 路由：`dsh-opencode-go` / `deepseek-v4.1-flash`；`image_paths:["reader-photo/input.png"]`、`sample_root:"/mnt/d/projects/github/dsh-electronic-schematic/docs/evidence"`、`maxImages:1`；未用 base64、未改图、未跑 SPICE、未提交 git。
+- 耗时/token：即时失败（<1 s），未创建作业、未派发模型，token 未提供；无 IR。
+- 原始返回（result.json 已同步）：`{"ok":false,"error":{"code":"INVALID_REQUEST","message":"unknown option: sample_root"}}`
+- 根因：`reader.js` 已支持 `options.sample_root`（`collectImages` 会传入），但 `operations.reader` 的 `actionOptions` 白名单仍是 `config/goal/images/image_paths/maxImages`，未加 `sample_root`，参数校验阶段即拒绝；`role` 分支会传 `sample_root`/`image_paths`，其白名单同样缺这两项。
+- 修复：在 `operations.reader` 白名单加 `sample_root`（`role` 白名单同步补 `image_paths`、`sample_root`），重装重载后即可用显式样本根。

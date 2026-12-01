@@ -1,7 +1,1 @@
-{
-  "ok": false,
-  "error": {
-    "code": "INVALID_REQUEST",
-    "message": "no docs/evidence sample directory is available"
-  }
-}
+{"ok":false,"error":{"code":"INVALID_REQUEST","message":"unknown option: sample_root"}}
