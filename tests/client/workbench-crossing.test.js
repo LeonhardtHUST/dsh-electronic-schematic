@@ -1,9 +1,89 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { createWorkbench } from '../../src/client/workbench.js';
 import { readSpec } from '../../src/core/data.js';
-import { createOperations } from '../../src/host/operations.js';
+import { createOperations as sourceOperations } from '../../src/host/operations.js';
+
+// For an explicit disposable test profile, replay the installed dist bytes and
+// actual installed operation facade through an in-memory Remote transport.
+// Do not point this at a live profile or an untrusted package.
+const installedProfile = process.env.SCHEMATIC_TEST_INSTALLED_PROFILE;
+const bundleName = 'dsh-electronic-schematic';
+let createOperations = sourceOperations;
+let installedClient;
+if (installedProfile !== undefined) {
+  assert.ok(isAbsolute(installedProfile), 'test profile must be an absolute path');
+  const profile = realpathSync(installedProfile);
+  const require = createRequire(join(profile, 'package.json'));
+  const resolveModule = (specifier) => {
+    const path = realpathSync(require.resolve(specifier));
+    const fromModules = relative(join(profile, 'node_modules'), path);
+    assert.ok(
+      fromModules &&
+        !isAbsolute(fromModules) &&
+        fromModules !== '..' &&
+        !fromModules.startsWith(`..${sep}`),
+    );
+    return path;
+  };
+  const entry = resolveModule(bundleName);
+  const operations = new URL('./src/host/operations.js', pathToFileURL(entry));
+  ({ createOperations } = await import(operations.href));
+  installedClient = readFileSync(resolveModule(`${bundleName}/client`), 'utf8');
+}
+
+function installedPanel(React, execute) {
+  let registration;
+  const sandbox = {
+    window: {
+      __ModuleLoader__: {
+        load: (value) => {
+          registration = value;
+        },
+      },
+    },
+    Blob,
+    TextEncoder,
+  };
+  Object.defineProperty(sandbox, 'FileReader', { get: () => globalThis.FileReader });
+  runInNewContext(installedClient, sandbox, { filename: 'installed-client.js', timeout: 2000 });
+  assert.equal(registration?.id, bundleName);
+  const plugin = registration.factory((name) => {
+    assert.equal(name, 'react');
+    return React;
+  });
+  let Workbench;
+  plugin.apply({
+    effect: (callback) => callback(),
+    locale: { register: () => () => {}, bind: () => (key) => key },
+    slots: {
+      inject: (_name, callback) => callback(),
+      register(options, component) {
+        if (options.name === 'main' && options.key === 'schematic-workbench') Workbench = component;
+        return () => {};
+      },
+    },
+    remote: {
+      commands: {
+        async execute(session, line, uploads) {
+          const prefix = '/schematic ';
+          assert.ok(line.startsWith(prefix));
+          const request = JSON.parse(line.slice(prefix.length));
+          const attachments = JSON.parse(JSON.stringify(uploads));
+          const data = await execute(session, request, attachments);
+          return { ok: true, value: { result: { kind: 'success', text: JSON.stringify(data) } } };
+        },
+      },
+    },
+  });
+  assert.equal(typeof Workbench, 'function');
+  return Workbench;
+}
 
 // Runs Client handlers through the real operation facade without a browser, DSH, or a model.
 function fixture(name) {
@@ -64,7 +144,9 @@ function panel(intercept = () => undefined) {
       return pending;
     },
   };
-  const { Workbench } = createWorkbench({ React, commands });
+  const Workbench = installedClient
+    ? installedPanel(React, commands.execute)
+    : createWorkbench({ React, commands }).Workbench;
   const sessions = { byId: { first: { title: 'First' }, second: { title: 'Second' } } };
   let tree;
   function render() {
@@ -106,6 +188,7 @@ function panel(intercept = () => undefined) {
     const request = pending;
     render();
     const result = await request;
+    if (installedClient) await new Promise((resolve) => setImmediate(resolve));
     render();
     return result;
   }
@@ -165,6 +248,76 @@ function imagePicker(t) {
     ui.openFile('readerAttach', { type: 'image/png', name: 'fixture.png', data });
 }
 
+test('structured text preview uses the common Host and only adopts the IR on explicit action', async () => {
+  const ui = panel();
+  const old = '{"document_id":"preserve-this"}';
+  ui.fill('editor', old);
+  assert.equal(ui.get('data-action', 'draw_text').props.disabled, true);
+  ui.get('data-author-action', 'example').props.onClick();
+  ui.render();
+  const text = ui.get('aria-label', 'textAuthoringInput').props.value;
+  assert.match(text, /^schematic-passive\/1/);
+  ui.fill('textAuthoringBackend', 'schemdraw');
+  const preview = await ui.click('draw_text');
+  assert.equal(preview.ok, true, preview.error?.message);
+  assert.equal(preview.data.report.source_execution, 'not-executed');
+  assert.deepEqual(ui.calls.at(-1).request, {
+    action: 'draw_text',
+    options: { text, backend: 'schemdraw' },
+  });
+  assert.equal(ui.calls.at(-1).attachments?.length ?? 0, 0);
+  for (const kind of ['source', 'preview', 'ir']) assert.ok(ui.get('data-download', kind));
+  assert.equal(ui.get('data-download', 'artifact'), undefined);
+  assert.ok(ui.get('className', 'ses-preview'));
+  assert.equal(ui.editor(), old);
+  const adopt = () => {
+    ui.get('data-author-action', 'adopt').props.onClick();
+    ui.render();
+  };
+  adopt();
+  assert.equal(ui.editor(), old);
+  ui.get('data-author-action', 'cancel').props.onClick();
+  ui.render();
+  assert.equal(ui.editor(), old);
+  adopt();
+  assert.equal(ui.editor(), old);
+  adopt();
+  assert.deepEqual(JSON.parse(ui.editor()), preview.data.ir);
+  assert.equal(ui.calls.length, 1);
+  ui.fill('textAuthoringBackend', 'svg');
+  assert.equal(ui.get('data-author-action', 'adopt'), undefined);
+  assert.equal(ui.get('data-download', 'source'), undefined);
+});
+
+test('failed or stale structured text receipts cannot replace editor contents', async () => {
+  const gate = Promise.withResolvers();
+  const ui = panel(({ action, options }, execute) =>
+    action === 'draw_text' && options.text.startsWith('schematic-passive/1')
+      ? gate.promise.then(execute)
+      : undefined,
+  );
+  const old = '{"document_id":"preserve-this"}';
+  ui.fill('editor', old);
+  ui.fill('textAuthoringInput', '中'.repeat(6000));
+  assert.equal(ui.get('data-action', 'draw_text').props.disabled, true);
+  assert.equal(ui.calls.length, 0);
+  ui.fill('textAuthoringInput', 'unstructured prose');
+  assert.equal((await ui.click('draw_text')).error.code, 'PASSIVE_TEXT_UNSUPPORTED');
+  assert.equal(ui.editor(), old);
+  assert.equal(ui.get('data-author-action', 'adopt'), undefined);
+  ui.fill(
+    'textAuthoringInput',
+    readFileSync(new URL('../fixtures/rlc-series-parallel.txt', import.meta.url), 'utf8'),
+  );
+  const preview = ui.click('draw_text');
+  ui.dropSession('first');
+  gate.resolve();
+  assert.equal((await preview).ok, true);
+  assert.equal(ui.editor(), old);
+  assert.equal(ui.get('data-author-action', 'adopt'), undefined);
+  assert.equal(ui.get('aria-label', 'textAuthoringInput').props.value, '');
+});
+
 function localReviewPng() {
   return new Blob(
     [
@@ -210,7 +363,7 @@ test('the local comparison gives a zoomable preview but does not become evidence
   );
   const accepted = await ui.click('confirm_crossing');
   assert.equal(accepted.ok, true, accepted.error?.message);
-  assert.equal(ui.calls.at(-1).attachments, undefined);
+  assert.equal(ui.calls.at(-1).attachments?.length ?? 0, 0);
   assert.ok(!JSON.stringify(ui.calls).includes(image));
   assert.equal(ui.get('data-scale', 'native'), undefined);
   ui.fill('readerPrompt', 'test reader independence');
@@ -382,7 +535,7 @@ test('workbench applies and clears an AND/OR instance choice through the common 
   ui.fill('editor', text);
   const ref = ui.get('id', 'ses-logic-instance-ref');
   assert.deepEqual(
-    ref.children[1].map((item) => item.props.value),
+    Array.from(ref.children[1], (item) => item.props.value),
     ['U1', 'U2', 'U3'],
   );
   ui.select('ses-logic-style-category', 'gbt');
@@ -473,7 +626,7 @@ test('workbench previews archived photo switches without resolving crossings or 
   assert.equal(validation.data.valid, true);
   const candidates = ui.get('aria-label', 'crossingId');
   assert.deepEqual(
-    candidates.children[1].map(({ props }) => props.value),
+    Array.from(candidates.children[1], ({ props }) => props.value),
     ['X1', 'X2'],
   );
   ui.fill('crossingId', 'X1');

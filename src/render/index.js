@@ -21,6 +21,7 @@ import {
   logicPythonText,
 } from './logic-gate.js';
 import { planPullupOmissions } from './pullup-presentation.js';
+import { auditRecordIds } from './audit-records.js';
 
 const SUPPORTED = new Map([
   ['passive.resistor', 'R'],
@@ -78,9 +79,10 @@ function symbolSvg(kind, system, y, switchState) {
       line(358, y - 24, 358, y + 24)
     );
   if (kind === 'L')
+    // GB/T 4728.4 S00583 shape class is 半圆 (S00585 is 半圆,直线): four r=15 semicircles across 120 units.
     return (
       leads +
-      `<path d="M290 ${y} c0 -32 30 -32 30 0 c0 -32 30 -32 30 0 c0 -32 30 -32 30 0 c0 -32 30 -32 30 0"/>`
+      `<path d="M290 ${y} a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0"/>`
     );
   if (kind === 'V')
     return (
@@ -104,6 +106,13 @@ function symbolSvg(kind, system, y, switchState) {
 const OPAMP_SIGNAL_PINS = ['IN_PLUS', 'IN_MINUS', 'OUT'];
 const OPAMP_POWER_PINS = ['V_PLUS', 'V_MINUS'];
 
+// S01782 shape class: 等边三角形. Base 90 -> depth 90*sqrt(3)/2 for an equilateral outline.
+const OPAMP_BASE = 90;
+const OPAMP_DEPTH = Math.round(((OPAMP_BASE * Math.sqrt(3)) / 2) * 100) / 100;
+/** Half-height of the triangle at `x` from the base, so stubs meet the outline exactly. */
+const opampEdgeOffset = (x) =>
+  Math.round((OPAMP_BASE / 2) * (1 - (x - 290) / OPAMP_DEPTH) * 100) / 100;
+
 function opampSvg(row, y) {
   const top = y - 45;
   const bottom = y + 45;
@@ -112,11 +121,11 @@ function opampSvg(row, y) {
   const pin = (name, net, x1, y1, x2, y2, tx, ty, align) =>
     `<g data-pin="${name}" data-net="${xml(net)}">${line(x1, y1, x2, y2)}<circle cx="${x1}" cy="${y1}" r="4" fill="white"/>${label(tx, ty, net, `${caption} text-anchor="${align}"`)}</g>`;
   let content = `<g data-component="${xml(row.component.id)}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
-  content += `<path d="M290 ${top} V${bottom} L410 ${y} Z" fill="white"/>`;
+  content += `<path d="M290 ${top} V${bottom} L${290 + OPAMP_DEPTH} ${y} Z" fill="white"/>`;
   content += label(304, y - 13, '+', caption) + label(304, y + 23, '−', caption);
   content += pin('IN_PLUS', row.terminals.IN_PLUS, 200, y - 18, 290, y - 18, 190, y - 13, 'end');
   content += pin('IN_MINUS', row.terminals.IN_MINUS, 200, y + 18, 290, y + 18, 190, y + 23, 'end');
-  content += pin('OUT', row.terminals.OUT, 500, y, 410, y, 510, y + 5, 'start');
+  content += pin('OUT', row.terminals.OUT, 500, y, 290 + OPAMP_DEPTH, y, 510, y + 5, 'start');
   if (shown.supply_pins === 'show') {
     content += pin(
       'V_PLUS',
@@ -124,7 +133,7 @@ function opampSvg(row, y) {
       330,
       y - 63,
       330,
-      y - 30,
+      y - opampEdgeOffset(330),
       330,
       y - 73,
       'middle',
@@ -135,7 +144,7 @@ function opampSvg(row, y) {
       330,
       y + 63,
       330,
-      y + 30,
+      y + opampEdgeOffset(330),
       330,
       y + 82,
       'middle',
@@ -200,7 +209,16 @@ function omittedPullupSvg(branch, y) {
     '</g>'
   );
 }
-function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitted) {
+function svgDocument(
+  ir,
+  rows,
+  crossings,
+  preset,
+  compatibility,
+  warnings,
+  omitted,
+  referenceLegend,
+) {
   const hasOpamp = rows.some((row) => row.kind === 'opamp');
   const visualRows = rows.flatMap((row) => {
     const branch = omitted.get(row.component.id);
@@ -277,6 +295,18 @@ function svgDocument(ir, rows, crossings, preset, compatibility, warnings, omitt
       'text-anchor="middle" fill="#526174" stroke="none" font-size="12"',
     );
     content += '</g>';
+  }
+  if (referenceLegend) {
+    // Earth, general symbol (GB/T 4728.2 S00200 shape class: lines). Geometry here is a
+    // candidate rendering, not a certified glyph; the text keeps the SPICE mapping explicit.
+    const gy = height - 34;
+    content += `<g data-reference-ground="${xml(referenceLegend)}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
+    content += line(40, gy - 18, 40, gy - 6);
+    content += line(18, gy - 6, 62, gy - 6);
+    content += line(25, gy, 55, gy);
+    content += line(32, gy + 6, 48, gy + 6);
+    content += '</g>';
+    content += label(74, gy + 2, referenceLegend, 'font-size="12" fill="#526174"');
   }
   if (crossings.length) {
     content += label(
@@ -712,7 +742,8 @@ export function renderSchematic(ir, options = {}) {
       `Connectivity status is ${ir.read_status}; verify source evidence before engineering use.`,
     );
   for (const row of rows) warnings.push(...row.power_presentation.warnings);
-  const referenceLegend = backend === 'svg' ? null : referenceGroundLegend(rows, ir.nets, warnings);
+  // One computation for every backend: the SVG preview also marks SPICE node 0.
+  const referenceLegend = referenceGroundLegend(rows, ir.nets, warnings);
   const report = {
     limited: true,
     preset,
@@ -747,12 +778,24 @@ export function renderSchematic(ir, options = {}) {
         : {}),
       ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
       symbol_origin: row.origin,
+      ...(auditRecordIds(row.component.type)
+        ? { audit_records: auditRecordIds(row.component.type) }
+        : {}),
       power_presentation: row.power_presentation,
     })),
     crossings: analysis.crossings.map((cross) => ({ id: cross.id, resolution: cross.resolution })),
     ...(omitted.size ? { omitted_pullups: [...omitted.values()] } : {}),
   };
-  const svg = svgDocument(ir, rows, analysis.crossings, preset, compatibility, warnings, omitted);
+  const svg = svgDocument(
+    ir,
+    rows,
+    analysis.crossings,
+    preset,
+    compatibility,
+    warnings,
+    omitted,
+    referenceLegend,
+  );
   if (backend === 'svg') return { svg, format: 'svg', report, warnings };
   return {
     svg,

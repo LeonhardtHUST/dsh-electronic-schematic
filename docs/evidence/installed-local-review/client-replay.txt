@@ -1,0 +1,24 @@
+note: You are running `vp fmt` as a Vite+ built-in command. If you meant to run the fmt npm script, use `vpr fmt` instead.
+Finished in 168ms on 1 files using 16 threads.
+✔ the local comparison gives a zoomable preview but does not become evidence or an attachment (85.542791ms)
+✔ malformed and late local images cannot revive a review after a session change (48.388466ms)
+✔ late Reader output cannot overwrite a pending import (5.18467ms)
+✔ late Reader output cannot overwrite a removed session (6.266323ms)
+✔ old file picks cannot carry image bytes or IR text into another session (7.108853ms)
+✔ a successful late Host crossing revision cannot replace a newly imported draft (24.643831ms)
+✔ a no-diagram response is distinguished from provisional IR and keeps the existing editor draft (5.366956ms)
+✔ workbench sends render-only candidate overrides and restoring Inherit removes them (135.579134ms)
+✔ workbench applies and clears an AND/OR instance choice through the common Host render action (110.711441ms)
+✔ instance choices cannot cross IR edits, successful validation, or Session changes (93.915194ms)
+✔ workbench hides instance choices for ambiguous identity or unsupported IR (3.100305ms)
+✔ workbench previews archived photo switches without resolving crossings or exporting SPICE (49.132112ms)
+✔ workbench redraws an archived RLC without inventing a crossing or unlocking export (106.868458ms)
+✔ workbench resets decisions across revisions and sessions, then routes an explicit review to Host (78.374672ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1155.131181

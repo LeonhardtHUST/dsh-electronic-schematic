@@ -1,0 +1,6 @@
+脚本: lint-layout.js
+退出码: 0
+--- stdout ---
+  Schematic1/RootSheet: 2 parts, 4 wire segments, score 100
+  Schematic1/BranchSheet: 2 parts, 4 wire segments, score 100
+layout score 100/100 (0 error(s), 0 warning(s))

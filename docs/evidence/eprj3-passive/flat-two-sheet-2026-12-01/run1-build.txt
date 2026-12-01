@@ -1,0 +1,10 @@
+脚本: build.js
+退出码: 0
+--- stdout ---
+created dsh-flat-passive-fixture at /tmp/flat2.OIw9IR/project (board 1600×1000 mil), 2 schematic sheets
+layout: shelf chosen — score 48.76 (shelf baseline 48.76; 2 candidate(s), 0 bends, 0 crossings)
+layout: local search accepted 4 move(s) — score 48.76 → 33.98
+schematic: 4 parts in 2 blocks across 2 sheet(s), 8 wire segments, 2 power flags, 2 net ports
+validate: 0 errors, 0 warnings
+lint score 100/100 (0 error(s), 0 warning(s))
+dsh-flat-passive-fixture.eprj3 at /tmp/flat2.OIw9IR/project — 4 components, 8 wire segments, lint 100/100.

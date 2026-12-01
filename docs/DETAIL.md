@@ -10,7 +10,7 @@
 - 电源显示策略与语义电源网络分离。
 - 受限 R/C/L/V/I SPICE 导出，只有 verified、author-confirmed 或 born-digital IR 可用；所有输入经过白名单校验。
 - 有限 SVG、CircuiTikZ 和 Schemdraw 源码生成。图元均标记为候选，未作标准认证；生成源码不自动执行。
-- Reader 可选调用 DSH 已注册图像模型和原生 Spawn，遵守 Session 路由策略，图片使用 DSH attachment admission。
+- Reader 可选调用 DSH 已注册图像模型和原生 Spawn，遵守 Session 路由策略，图片使用 DSH attachment admission。可选用受限 Agent Preset 让 Reader/角色子会话零工具，preset 缺失或未实际绑定时拒绝派发。
 - Host 工具与 `/schematic` 命令共享 operation 层；Web 工作台通过已存在的 Remote command 通道调用 Host。
 
 ## 命令

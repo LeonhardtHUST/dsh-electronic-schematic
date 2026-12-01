@@ -67,6 +67,7 @@ test('manifest：归档包含运行资产和插件详情，不发布验收数据
       'spec/dsh-schematic-spec/registry',
       'spec/dsh-schematic-spec/schema',
       'docs/DETAIL.md',
+      'docs/standards-audit/glyph-records.yaml',
       'README.md',
       'LICENSE',
     ]),

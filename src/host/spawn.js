@@ -13,6 +13,15 @@ import { watchSpawnOutputUsage } from './spawn-usage.js';
 // Absolute DSH depth: only the first delegation level may run a schematic job.
 const SCHEMATIC_SPAWN_MAX_DEPTH = 1;
 
+/** Resolve an optional Host service without requiring it in the plugin inject list. */
+function service(ctx, name) {
+  try {
+    return typeof ctx?.get === 'function' ? ctx.get(name) : ctx?.[name];
+  } catch {
+    return undefined;
+  }
+}
+
 export function childNeedsOptions(route, parent) {
   if (route.provider !== parent.provider || route.model !== parent.model) return true;
   // The same route inherits effort automatically; only an explicitly different
@@ -67,6 +76,27 @@ export async function runSpawn(ctx, options) {
   if (presetId !== null && !spawn.capabilities?.agentPreset) {
     throw new ProtocolError(unavailableCode, 'the spawn provider cannot select an Agent Preset');
   }
+  // A configured preset is a security boundary for the child: refuse to start when
+  // the Host cannot prove the preset is registered, rather than silently inheriting
+  // the parent's tool authority.
+  const presets = service(ctx, 'agentPresets');
+  const presetUnavailable = () =>
+    new ProtocolError(
+      'SPAWN_PRESET_UNAVAILABLE',
+      `the configured child Agent Preset is not available: ${presetId}`,
+    );
+  if (presetId !== null) {
+    if (typeof presets?.inspectCompositions !== 'function') throw presetUnavailable();
+    let registered;
+    try {
+      registered = presets
+        .inspectCompositions()
+        .some((composition) => composition.id === presetId && composition.broken === undefined);
+    } catch {
+      throw presetUnavailable();
+    }
+    if (!registered) throw presetUnavailable();
+  }
   const agentOptions = childNeedsOptions(route, parent)
     ? {
         provider: route.provider,
@@ -105,6 +135,24 @@ export async function runSpawn(ctx, options) {
       'READER_FAILED',
       `subagent could not start: ${error?.message ?? 'unknown error'}`,
     );
+  }
+
+  if (presetId !== null) {
+    const child = service(ctx, 'agents')?.get?.(activation.childId);
+    let applied;
+    try {
+      applied = child === undefined ? undefined : presets.composedPreset(child.ctx);
+    } catch {
+      applied = undefined;
+    }
+    if (applied !== presetId) {
+      usageWatch?.close();
+      await activation.dispose?.().catch(() => {});
+      throw new ProtocolError(
+        'SPAWN_PRESET_UNAVAILABLE',
+        `the child did not bind the configured Agent Preset: ${presetId}`,
+      );
+    }
   }
 
   const onAbort = () => {

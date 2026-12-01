@@ -1,0 +1,133 @@
+{
+  "bodies": [
+    {
+      "id": "U1",
+      "kind": "gate",
+      "curved": false,
+      "rect": {
+        "x": 28.89,
+        "y": -55.36,
+        "w": 33.34,
+        "h": 25.8
+      },
+      "pins": [
+        {
+          "pin": "A",
+          "net": "INPUT_A",
+          "side": "left"
+        },
+        {
+          "pin": "Y",
+          "net": "GATE_OUT",
+          "side": "right"
+        },
+        {
+          "pin": "B",
+          "net": "INPUT_B",
+          "side": "left"
+        }
+      ]
+    },
+    {
+      "id": "U2",
+      "kind": "gate",
+      "curved": false,
+      "rect": {
+        "x": 28.89,
+        "y": 12.67,
+        "w": 33.34,
+        "h": 25.8
+      },
+      "pins": [
+        {
+          "pin": "A",
+          "net": "GATE_OUT",
+          "side": "left"
+        },
+        {
+          "pin": "Y",
+          "net": "OUT",
+          "side": "right"
+        },
+        {
+          "pin": "B",
+          "net": "INPUT_C",
+          "side": "left"
+        }
+      ]
+    },
+    {
+      "id": "R1",
+      "kind": "passive",
+      "curved": false,
+      "rect": {
+        "x": 51.91,
+        "y": 87.64,
+        "w": 31.75,
+        "h": 11.91
+      },
+      "pins": [
+        {
+          "pin": "1",
+          "net": "OUT",
+          "side": "left"
+        },
+        {
+          "pin": "2",
+          "net": "REF",
+          "side": "right"
+        }
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "terminals": [
+        ["R1", "1"],
+        ["U2", "Y"]
+      ],
+      "referenceGround": false,
+      "net": "OUT"
+    },
+    {
+      "terminals": [["R1", "2"]],
+      "referenceGround": true,
+      "net": "REF"
+    },
+    {
+      "terminals": [["U1", "A"]],
+      "referenceGround": false,
+      "net": "INPUT_A"
+    },
+    {
+      "terminals": [["U1", "B"]],
+      "referenceGround": false,
+      "net": "INPUT_B"
+    },
+    {
+      "terminals": [
+        ["U1", "Y"],
+        ["U2", "A"]
+      ],
+      "referenceGround": false,
+      "net": "GATE_OUT"
+    },
+    {
+      "terminals": [["U2", "B"]],
+      "referenceGround": false,
+      "net": "INPUT_C"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "&",
+      "inside": ["U1"]
+    },
+    {
+      "mark": "≥1",
+      "inside": ["U2"]
+    }
+  ],
+  "groundNet": "REF",
+  "problems": []
+}

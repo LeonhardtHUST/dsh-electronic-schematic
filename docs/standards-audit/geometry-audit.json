@@ -1,0 +1,78 @@
+{
+  "schema_version": "glyph-geometry-audit/1.0",
+  "scope": "builtin-preview-candidate-geometry-only",
+  "runtime_release": false,
+  "matches": true,
+  "measured": [
+    {
+      "id": "passive.resistor.rect",
+      "actual": 5,
+      "expected": 5,
+      "matches": true,
+      "note": "矩形体宽高比（记录为 120×24）"
+    },
+    {
+      "id": "passive.capacitor.plates",
+      "actual": 16,
+      "expected": 16,
+      "matches": true,
+      "note": "两极板间距（记录为 16）"
+    },
+    {
+      "id": "passive.inductor.semicircles",
+      "actual": 15,
+      "expected": 15,
+      "matches": true,
+      "note": "半圆半径；记录口径为单弧跨 30、弧高 15"
+    },
+    {
+      "id": "analog.opamp.triangle",
+      "actual": 0.866,
+      "expected": 0.866,
+      "matches": true,
+      "note": "等边三角深度/底 = √3/2"
+    },
+    {
+      "id": "analog.opamp.supply-stub",
+      "actual": 0.005,
+      "expected": 0,
+      "matches": true,
+      "note": "供电引线与轮廓间隙"
+    },
+    {
+      "id": "power.reference-ground.lines",
+      "actual": 4,
+      "expected": 4,
+      "matches": true,
+      "note": "接地符号线段数（stem + 三条横线）"
+    },
+    {
+      "id": "logic.and.distinctive",
+      "actual": 72,
+      "expected": 72,
+      "matches": true,
+      "note": "特征形与门体高（记录为 72）"
+    },
+    {
+      "id": "logic.and.rectangular",
+      "actual": 72,
+      "expected": 72,
+      "matches": true,
+      "note": "矩形门体高（Custom IEC 矩形预设）"
+    },
+    {
+      "id": "switch.spst.blade",
+      "actual": 0,
+      "expected": 0,
+      "matches": true,
+      "note": "闭合刀片两端的垂直差（应为水平直线）"
+    },
+    {
+      "id": "switch.spst.terminals",
+      "actual": 2,
+      "expected": 2,
+      "matches": true,
+      "note": "两端端子圆点数"
+    }
+  ]
+}

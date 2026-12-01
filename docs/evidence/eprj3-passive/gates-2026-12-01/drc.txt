@@ -1,0 +1,5 @@
+脚本: drc.js
+退出码: 0
+--- stdout ---
+drc 0 pads, 0 tracks, 0 vias, 0 pours · placed-only mode (D004/D006 skipped)
+drc score 100/100 (0 error(s), 0 warning(s))

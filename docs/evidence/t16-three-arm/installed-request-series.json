@@ -1,0 +1,36 @@
+{
+  "schema_version": "schematic-isolated-install-evidence/1.0",
+  "scope": "unsigned-worktree-snapshot-isolated-cli-install-and-offline-replay",
+  "dsh": "0.2.2-rc.5",
+  "node": "26.13.1",
+  "vite_plus": "1.8.0",
+  "source_tree": "7f0fce39b3fa04e00caadc7e908709fb950497ec",
+  "archive": {
+    "basename": "dsh-electronic-schematic-0.1.0-e90776c1af88.tgz",
+    "bytes": 165424,
+    "files": 80,
+    "sha256": "e90776c1af881dea7512b6342a55c0608b1df6c9cf8d27bd87580f73aa4d510b",
+    "all_installed_entries_match": true,
+    "client_sha256": "5de022dcdff1be4c1c70c996c786fee159ecf2075aea52c1146d4ec8381b52c9",
+    "request_series_sha256": "88cdf23bf6403835252dfb5aa0b9f0bbf07407a6c9e5a05a95b1d5dc1ef19bea"
+  },
+  "official_install_checks": [
+    "profile_manifest",
+    "dependency",
+    "bundle",
+    "dump_config",
+    "client_artifact"
+  ],
+  "tests": {
+    "full_snapshot": { "pass": 1138, "fail": 0 },
+    "installed_client_replay": { "pass": 16, "fail": 0 },
+    "installed_text_and_reader_parsed_results_match_previous_candidate": true,
+    "installed_system_history_ordinary_turns": 90,
+    "installed_system_history_release_checks": 3
+  },
+  "official_uninstall": {
+    "package_path_absent": true,
+    "composition_restored_byte_for_byte": true,
+    "composition_sha256": "eb87c329f8dfbeff22153996bcedcb3a6afac5b7a7b1161f8168aa866c11504a"
+  }
+}

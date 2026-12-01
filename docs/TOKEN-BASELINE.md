@@ -68,6 +68,52 @@ vp exec node scripts/summarize-token-baseline.mjs observations.json
 
 输出 `scope: supplied-observations-only`，按模式列出已有请求的轮次、缺轮、可见性和结果计数；分别汇总每个步骤的首请求（`attempt: 1`）与包含重试的所有请求。每项 Token 分别给出 `known`、`missing` 和 `sum`，没有任何已知计数时 `sum` 为 `null`；若有缺测，非空 `sum` 只是已知值之和。缺轮只表示没有提供该轮记录，不保证其他轮的数据齐全。脚本只读给定文件，不访问宿主或模型，不计算跨模式差值，不认证样本来源，也不输出验收结论。不合法输入退出码为 `1`，仅报告固定错误码。
 
+## 三组脱敏记录的对照检查
+
+```sh
+vp exec node scripts/compare-token-baseline.mjs docs/evidence/t16-three-arm/observations.json
+```
+
+对照器只读合并好的脱敏观测，不连接 Host 或模型。按组列出缺轮、非基准轮（重试、多步、失败、工具调用、压缩、路由变化对应的记录）及各可见性标记的 `observed`（符合该组预期）、`unexpected` 或 `unobserved`。例如 skill 或符号库存未观察时不会计为缺席。若一对组均满足每轮恰好一次成功请求，且相关字段都来自用量回执或混合取证，则给出该项首轮和十轮原始差值；缺一个计数不会填零或用部分总和。既有[历史脱敏样本](evidence/t16-three-arm/observations.json)重算十轮输入／输出差值：auto 相对 idle 为 `+1162 / +44`，always 为 `+4155 / +104`，与旧记录一致。idle 与 always 各缺一条缓存读计数，不能计算完整的十轮缓存差；历史报告的缓存差仅是各组已知值之和相减，不是完整对照。
+
+结果只检查输入形状与记录值，不能确认路由在三组间一致、标记可信或最终 provider 载荷与记录一致；原始差值不做因果归因。工具不输出通过判定，不会把旧归档升级为新版实测。
+
+## rc.5 离线适配器入口复验
+
+[原生探针](../scripts/probe-dsh-token-visibility.mjs)在每组新建内存 Session 和 Cordis Context，不读取用户配置、会话日志或凭据。它使用 rc.5 实际 AgentLoop、工具注册、系统提示及 LLM 投影，只在**本地假适配器入口**读取最终送达该适配器的工具声明、延迟声明和固定提示标记；无网络请求、用量回执或 tokenizer。配置 `off`/`auto`/`always` 各十轮，并覆盖三种工具更新能力（不声明能力、`in-history`、`addition-only`），合计 90 个普通轮；[脱敏结果](evidence/t16-three-arm/rc5-offline-visibility.json)连续运行两次一致。探针校验宿主实际解析的工具更新能力，不启用模型的系统提示历史更新能力。
+
+- `off` 无工作台声明；`auto` 仅 `schematic_activate` / `schematic_status`；`always` 有 `schematic`、`schematic_status` 和工作台提示，作为正对照。三档均未发现固定 Reader 系统提示标记。
+- 额外观察每种工具更新能力下的 auto 直接任务和紧接的普通轮：直接任务可见重工具和提示；普通轮恢复两个轻工具，不含重工具或提示，随后命令回读 `active=false`。仅覆盖该内存组合与样例；不保证真实路由、其他系统提示历史模式或任意长会话没有旧内容。
+- 输出只保留声明名、固定标记与次数，所有 Token 和 skill/symbol 归因仍为 `null`。这是 provider-neutral 投影后的入参，不是 OpenCode Go 等真正适配器发出的 wire，不能与历史真实 Token 账单相混，也不扩大 T16 的判定范围。
+
+```sh
+DSH_INSTALL_DIR=/absolute/path/to/installed/dsh vp exec node scripts/probe-dsh-token-visibility.mjs
+```
+
+### 启用系统提示历史时的轮末边界
+
+在同一离线探针中开启 `systemPromptUpdate: in-history`，并保留一段非空普通系统提示，以免把「撤回整段系统提示」误当作普通回合的行为。无直接绘图任务史时，各组十轮仍符合上面的可见性预期；但 auto 经一次绘图任务后，宿主 `active=false`、请求头仅有两项轻工具、最新系统消息没有工作台标记，**不意味着假适配器收到的历史也没有重内容**。
+
+| 工具更新能力    | 普通续轮仍含历史工作台提示 | 适配器入口仍有重工具声明                        |
+| --------------- | -------------------------- | ----------------------------------------------- |
+| 无（立即投影）  | 否                         | 否                                              |
+| `in-history`    | 是                         | 是，声明延迟，且历史中有 `schematic` 的移除记录 |
+| `addition-only` | 是                         | 否                                              |
+
+[修复前的对照回执](evidence/t16-three-arm/rc5-system-history.json)记录该差异。[前期单次重建实验](evidence/t16-three-arm/rc5-system-history-rebase.json)仅在探针设置 `startsRequestSeries: true`，可移除这些历史项。
+
+现已在[插件源码](../src/host/request-series.js)接入一次性重建。提示组装时观察工作台自有工具定义是否在已解析集合中，按同一轮信号匹配最终准入决定；该工具首次离开已观察会话的请求时标记新序列，等宿主记录新序列头才清除标记。未观察、拒绝、取消或他会话不冒充有效转换。状态仅在本进程、本次插件加载内有效，不扫描历史或改写聊天日志，不能清除历史聊天里已经出现的工具结果或普通文本。选择重建而不是过滤适配器正文，可能影响缓存命中；还没有实际缓存数字。
+
+[修复后的原生回执](evidence/t16-three-arm/rc5-system-history-fixed.json)用真实 Host 插件代码、rc.5 内存运行时及本地假适配器连续复跑两次，三种工具更新能力均在首个轻量续轮重建一次，随后一轮没有再次重建；两轮均无旧工作台提示与重声明。[新候选包](evidence/t16-three-arm/installed-request-series.json)也通过 rc.5 官方 CLI 的隔离安装；从安装路径加载实际入口和配置 schema 的[回放](evidence/t16-three-arm/rc5-system-history-installed.json)复现相同结果。没有更换运行中的 Web 组件，也未发送真实请求；真实路由、长会话、重新加载后的旧记录及配置更改仍须分别验证。不改变旧版 T16 的限定判定。
+
+安装版复核：把同一探针指向隔离 profile 的实际安装包（当前树归档 `6cfec26b…`，官方 CLI 5/5 安装、卸载后组合逐字节恢复），九组臂与三次轮末重建结论不变，两次运行一致（[回执](evidence/t16-three-arm/installed-visibility.json)）。仍为假适配器，无真实服务商请求或费用。
+
+```sh
+DSH_INSTALL_DIR=/absolute/path/to/installed/dsh vp exec node scripts/probe-dsh-token-visibility.mjs --system-history
+# Only use the explicitly authorized isolated test profile, after checking the archive digest.
+DSH_INSTALL_DIR=/absolute/path/to/installed/dsh vp exec node scripts/probe-dsh-token-visibility.mjs --system-history --installed-from "$PROFILE"
+```
+
 ## 判定
 
 - 对照三组各十轮的真实请求。逐请求确认 auto 无重型工具和提示内容，并用 always 验证观测方法确能看到重型工具和模式提示；一旦 auto 自发激活即保留反例，不按预期清理样本。

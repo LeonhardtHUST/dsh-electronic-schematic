@@ -1,0 +1,34 @@
+{
+  "schema_version": "mixed-gates-source-manifest/1.0",
+  "scope": "frozen-source-only",
+  "fixture_sha256": "56d3f82cb6109255cebcbeec5e6997c20229d4a16bc5e6c2b46f29b0dd14c9b3",
+  "topology_fingerprint": "e0108933379f578b6fbcceeb88a15fdf1bfb7019a7d8813303884429e4f11187",
+  "source_execution": "not-executed",
+  "strict_compliance": false,
+  "candidates": [
+    {
+      "name": "circuitikz-default",
+      "backend": "circuitikz",
+      "source_format": "tex",
+      "source_bytes": 1069,
+      "source_sha256": "93cd80267871ca0779dded4e4872c8dde2003180b289e85d03de1d2310bfe7ae",
+      "logic_shape": "distinctive-shape"
+    },
+    {
+      "name": "schemdraw-default",
+      "backend": "schemdraw",
+      "source_format": "py",
+      "source_bytes": 1556,
+      "source_sha256": "639b4ac22c6c9dd2e85baec7ffb55a9cd95ebc37f87b142dd8c4e5c9440efbe6",
+      "logic_shape": "distinctive-shape"
+    },
+    {
+      "name": "circuitikz-rectangular",
+      "backend": "circuitikz",
+      "source_format": "tex",
+      "source_bytes": 1071,
+      "source_sha256": "3283be7b97469b6ad8a832e89f23da2c756e0f4e3bfaae9394a9143800cc235c",
+      "logic_shape": "rectangular"
+    }
+  ]
+}

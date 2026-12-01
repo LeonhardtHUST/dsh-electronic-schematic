@@ -1,0 +1,13 @@
+{
+  "schema_version": "mixed-gates-readback-check/1.0",
+  "scope": "frozen-source-and-supplied-groups-only",
+  "candidate": "schemdraw-default",
+  "backend": "schemdraw",
+  "source_sha256": "639b4ac22c6c9dd2e85baec7ffb55a9cd95ebc37f87b142dd8c4e5c9440efbe6",
+  "artifact_sha256": "4c76e692e5f3ce452d4b6dfd636ecdf56eebe5beb92935f3e77e7b36bac86a64",
+  "matches": true,
+  "missingTerminals": [],
+  "extraTerminals": [],
+  "missingGroups": [],
+  "extraGroups": []
+}

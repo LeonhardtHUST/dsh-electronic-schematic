@@ -1,0 +1,4 @@
+[
+  { "path": ["top"], "footprints": { "R1": "R0603", "R2": "R0603" } },
+  { "path": ["top", "child"], "footprints": { "R1": "R0603", "R2": "R0603" } }
+]

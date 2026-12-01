@@ -8,10 +8,12 @@ import { parseCommandLine, fail, stringifyEnvelope } from './protocol.js';
 import { registerTools } from './tools.js';
 import { activationState } from './activation.js';
 import { createAutoActivation } from './auto-activation.js';
+import { createRequestSeriesBoundary } from './request-series.js';
 
 const PROMPT_SECTION = [
   'A schematic workbench is active for this Session.',
-  'Call the `schematic` tool with a JSON action (validate, report, components_csv, erc, simulate, preset, power, catalog, route, netlist, render, examples, reader, role, settings).',
+  'Call the `schematic` tool with a JSON action (validate, report, components_csv, erc, simulate, preset, power, catalog, route, netlist, render, draw_text, examples, reader, role, settings).',
+  'For explicit R/L/C/DC-V text, draw_text takes options.text: lines schematic-passive/1, circuit NAME, ref NET, then ID NET1 NET2 VALUE UNIT. Use Ohm/H/F/V base units and do not infer undeclared connections.',
   'Never claim a Reader result is verified; image-derived IR stays provisional until the user explicitly confirms it.',
   'Use `/schematic` with the same JSON request for direct UI actions.',
   'If `schematic_deactivate` is available, call it when the schematic task is finished.',
@@ -116,6 +118,8 @@ export function apply(ctx, rawConfig) {
       ? registerTools(ctx, { operate: operations.operate, active, readConfig, autoActivation })
       : undefined;
 
+  const series =
+    heavyTool && typeof tools.get === 'function' ? createRequestSeriesBoundary() : undefined;
   const systemPrompt =
     ctx.systemPrompt ?? (typeof ctx.get === 'function' ? ctx.get('systemPrompt') : undefined);
   if (systemPrompt && typeof systemPrompt.section === 'function') {
@@ -125,18 +129,15 @@ export function apply(ctx, rawConfig) {
           name: 'schematic:gate',
           order: 500,
           text: (context) => {
-            if (
-              !heavyTool ||
-              !activationState(readConfig(), active, context?.agent, autoActivation).active
-            )
-              return '';
-            // rc.5 may restrict or shadow our registration independently of
-            // activation. Never advertise it outside the admitted step set.
-            if (
-              typeof tools.get === 'function' &&
-              (!context.toolSet ||
-                tools.get('schematic', context.scope, context.toolSet) !== heavyTool)
-            )
+            if (!heavyTool) return '';
+            // Use definition identity, not the schema name, which another plugin can shadow.
+            if (series) {
+              if (!context?.toolSet) return '';
+              const admitted = tools.get('schematic', context.scope, context.toolSet) === heavyTool;
+              series.observe(context, admitted);
+              if (!admitted) return '';
+            }
+            if (!activationState(readConfig(), active, context?.agent, autoActivation).active)
               return '';
             return PROMPT_SECTION;
           },
@@ -153,11 +154,23 @@ export function apply(ctx, rawConfig) {
       'schematic: route inbox',
     );
     ctx.effect(
-      () => ctx.on('agent/pre-step', autoActivation.preStep, { prepend: true }),
+      () =>
+        ctx.on(
+          'agent/pre-step',
+          async (payload, next) => {
+            const decision = await autoActivation.preStep(payload, next);
+            return series ? series.afterStep(payload, decision) : decision;
+          },
+          { prepend: true },
+        ),
       'schematic: verify admitted intent',
     );
     ctx.effect(
-      () => ctx.on('session/event', autoActivation.sessionEvent),
+      () =>
+        ctx.on('session/event', (session, event) => {
+          autoActivation.sessionEvent(session, event);
+          series?.sessionEvent(session, event);
+        }),
       'schematic: release turn',
     );
     ctx.effect(() => ctx.on('agent/status', autoActivation.status), 'schematic: release idle');

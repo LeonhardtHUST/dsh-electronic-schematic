@@ -25,4 +25,4 @@
 ## 边界
 
 - 单张 500×350 裁片，不是完整照片/整页；模型初版曾把 ambiguous 与 connected 写成矛盾而被 Host 拒绝（[失败证据](../reader-photo-failure/README.md)），这次在一致性约束下成功。
-- 未做人工确认或安装后重绘；本地重绘不代表重新调用 Reader。历史 Reader 继承父会话工具。T07 仅按该真实照片裁片升为限定 `PASS`，不外推到其他低清照片或完整电路。
+- 后续在[已认证工作台](../workbench-live-photo-archive/README.md)导入同一历史 IR，实测 Default 重绘、下载与网表拒绝；未重新调用 Reader，未做人工确认，原图对照文件选择未通过工具。历史 Reader 继承父会话工具。T07 仅按该真实照片裁片升为限定 `PASS`，不外推到其他低清照片或完整电路。

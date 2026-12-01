@@ -1,0 +1,36 @@
+{
+  "schema_version": "schematic-installed-final-smoke/1.0",
+  "scope": "isolated-wsl-profile-official-install-render-uninstall",
+  "date": "2026-12-01",
+  "dsh": "0.2.2-rc.5",
+  "source_tree": "97a324b17dfcb366dfd5200e5dec1ee1c45a7570",
+  "archive": {
+    "basename": "dsh-electronic-schematic-0.1.0-0cb9497b9675.tgz",
+    "bytes": 175692,
+    "sha256": "0cb9497b9675f4b9fcbf836e02e47283880e574c3d652d69b897d349d16582ca"
+  },
+  "install": {
+    "verified": true,
+    "checks": ["profile_manifest", "dependency", "bundle", "dump_config", "client_artifact"]
+  },
+  "installed_render": {
+    "backend": "svg",
+    "preset": "default",
+    "bytes": 4325,
+    "audit_records": {
+      "R1": ["passive.resistor.rect", "passive.resistor.zigzag"],
+      "C1": ["passive.capacitor.plates"],
+      "L1": ["passive.inductor.semicircles"]
+    },
+    "strict_preset": "SYMBOL_UNVERIFIED"
+  },
+  "uninstall": {
+    "package_path_absent": true,
+    "composition_restored_byte_for_byte": true
+  },
+  "limits": [
+    "No model, browser, or network call; the render runs inside the installed package.",
+    "Records remain unreleased (licence pending, runtime_release false).",
+    "Archive is an unsigned local build."
+  ]
+}

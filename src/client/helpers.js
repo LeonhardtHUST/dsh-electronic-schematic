@@ -391,15 +391,38 @@ function sourceDownload(source, format) {
   return { kind: 'source', filename: `schematic.${format}`, mimeType: 'text/plain', text: source };
 }
 
+export function authoredIrText(data) {
+  const ir = data?.ir;
+  if (
+    ir?.ir_version !== 'schematic-ir/1.0' ||
+    ir?.read_status !== 'born-digital' ||
+    ir?.source?.kind !== 'text'
+  )
+    return undefined;
+  return JSON.stringify(ir, null, 2);
+}
+
 /** List downloads for one Host result without executing or displaying backend output. */
 export function resultDownloads(action, data) {
   if (data === null || typeof data !== 'object') return [];
-  if (action === 'render') {
+  if (action === 'render' || action === 'draw_text') {
     const preview =
       typeof data.svg === 'string' && data.svg.trim() !== ''
         ? { kind: 'preview', filename: 'schematic.svg', mimeType: 'image/svg+xml', text: data.svg }
         : undefined;
-    return [preview, sourceDownload(data.source, data.format)].filter(Boolean);
+    const ir = action === 'draw_text' ? authoredIrText(data) : undefined;
+    return [
+      preview,
+      sourceDownload(data.source, data.format),
+      ir === undefined
+        ? undefined
+        : {
+            kind: 'ir',
+            filename: 'schematic.ir.json',
+            mimeType: 'application/json',
+            text: ir,
+          },
+    ].filter(Boolean);
   }
   if (action === 'render_execute') {
     const { backend, format, source_format, artifact_base64, bytes } = data;

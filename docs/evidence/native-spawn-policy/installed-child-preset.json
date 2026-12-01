@@ -1,0 +1,37 @@
+{
+  "schema_version": "schematic-installed-child-policy/1.0",
+  "scope": "isolated-wsl-profile-official-install-unsigned-worktree-snapshot",
+  "dsh": "0.2.2-rc.5",
+  "node": "26.13.1",
+  "source_tree": "ea3dcb0195a73a5c8ac447fa54dd99cd1fad1cdd",
+  "archive": {
+    "basename": "dsh-electronic-schematic-0.1.0-6cfec26b8ef6.tgz",
+    "bytes": 166209,
+    "sha256": "6cfec26b8ef6659cc1b009df33c254cf3fd0aca350ad41bcd546914dae1b4b20"
+  },
+  "install": {
+    "checks": ["profile_manifest", "dependency", "bundle", "dump_config", "client_artifact"],
+    "verified": true
+  },
+  "installed_export": "dsh-electronic-schematic/policies/child-policy",
+  "probe": {
+    "dsh": "0.2.2-rc.5",
+    "scope": "actual-agent-loop-in-process-spawn-local-fake-adapter",
+    "preset": "schematic-sandboxed-reader",
+    "policy_module": "installed-profile:dsh-electronic-schematic/policies/child-policy",
+    "child_tool_declarations": [],
+    "child_preset_bound": "schematic-sandboxed-reader",
+    "unregistered_preset": "SPAWN_PRESET_UNAVAILABLE-no-adapter-dispatch",
+    "adapter_calls": 1
+  },
+  "uninstall": {
+    "package_path_absent": true,
+    "composition_restored_byte_for_byte": true,
+    "composition_sha256": "eb87c329f8dfbeff22153996bcedcb3a6afac5b7a7b1161f8168aa866c11504a"
+  },
+  "limits": [
+    "Fake adapter: no real model, image dispatch under install, or cross-process resume.",
+    "Preset wiring is opt-in; the shipped default still inherits parent tools.",
+    "Archive is an unsigned local build, not a published release."
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "schema_version": "schematic-installed-t16-visibility/1.0",
+  "scope": "isolated-wsl-profile-official-install-fake-adapter-no-real-model",
+  "dsh": "0.2.2-rc.5",
+  "source_tree": "47c65afc9d0547bb7198f3296b2a0ed14b75700c",
+  "archive": {
+    "basename": "dsh-electronic-schematic-0.1.0-6cfec26b8ef6.tgz",
+    "bytes": 166209,
+    "sha256": "6cfec26b8ef6659cc1b009df33c254cf3fd0aca350ad41bcd546914dae1b4b20"
+  },
+  "install": {
+    "checks": ["profile_manifest", "dependency", "bundle", "dump_config", "client_artifact"],
+    "verified": true
+  },
+  "probe": {
+    "schema_version": "schematic-dsh-native-visibility-probe/1.0",
+    "scope": "in-memory-post-projection-fake-adapter-no-provider-wire-or-usage",
+    "dsh": "0.2.2-rc.5",
+    "system_prompt_update": "in-history",
+    "nonempty_baseline_prompt": true,
+    "skill_and_symbol_attribution": null,
+    "arms": [
+      {
+        "activation": "off",
+        "tool_update": "immediate",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": [],
+          "deferred": [],
+          "heavy_prompt": false,
+          "latest_system_heavy_marker": false,
+          "host_header_tools": [],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      {
+        "activation": "auto",
+        "tool_update": "immediate",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": ["schematic_activate", "schematic_status"],
+          "deferred": [],
+          "heavy_prompt": false,
+          "latest_system_heavy_marker": false,
+          "host_header_tools": ["schematic_activate", "schematic_status"],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        },
+        "post_activation": {
+          "direct": {
+            "declarations": ["schematic", "schematic_deactivate", "schematic_status"],
+            "deferred": [],
+            "heavy_prompt": true,
+            "latest_system_heavy_marker": true,
+            "host_header_tools": ["schematic", "schematic_deactivate", "schematic_status"],
+            "reader_system_marker": false,
+            "heavy_removed_in_history": false,
+            "input_tokens": null,
+            "cached_input_tokens": null,
+            "output_tokens": null
+          },
+          "released": {
+            "declarations": ["schematic_activate", "schematic_status"],
+            "deferred": [],
+            "heavy_prompt": false,
+            "latest_system_heavy_marker": false,
+            "host_header_tools": ["schematic_activate", "schematic_status"],
+            "reader_system_marker": false,
+            "heavy_removed_in_history": false,
+            "input_tokens": null,
+            "cached_input_tokens": null,
+            "output_tokens": null
+          },
+          "host_active_after_turn": false,
+          "request_series_on_release": 1,
+          "request_series_on_following_turn": 0
+        }
+      },
+      {
+        "activation": "always",
+        "tool_update": "immediate",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": ["schematic", "schematic_status"],
+          "deferred": [],
+          "heavy_prompt": true,
+          "latest_system_heavy_marker": true,
+          "host_header_tools": ["schematic", "schematic_status"],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      {
+        "activation": "off",
+        "tool_update": "in-history",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": [],
+          "deferred": [],
+          "heavy_prompt": false,
+          "latest_system_heavy_marker": false,
+          "host_header_tools": [],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      {
+        "activation": "auto",
+        "tool_update": "in-history",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": ["schematic_activate", "schematic_status"],
+          "deferred": [],
+          "heavy_prompt": false,
+          "latest_system_heavy_marker": false,
+          "host_header_tools": ["schematic_activate", "schematic_status"],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        },
+        "post_activation": {
+          "direct": {
+            "declarations": [
+              "schematic",
+              "schematic_activate",
+              "schematic_deactivate",
+              "schematic_status"
+            ],
+            "deferred": ["schematic", "schematic_deactivate"],
+            "heavy_prompt": true,
+            "latest_system_heavy_marker": true,
+            "host_header_tools": ["schematic", "schematic_deactivate", "schematic_status"],
+            "reader_system_marker": false,
+            "heavy_removed_in_history": false,
+            "input_tokens": null,
+            "cached_input_tokens": null,
+            "output_tokens": null
+          },
+          "released": {
+            "declarations": ["schematic_activate", "schematic_status"],
+            "deferred": [],
+            "heavy_prompt": false,
+            "latest_system_heavy_marker": false,
+            "host_header_tools": ["schematic_activate", "schematic_status"],
+            "reader_system_marker": false,
+            "heavy_removed_in_history": false,
+            "input_tokens": null,
+            "cached_input_tokens": null,
+            "output_tokens": null
+          },
+          "host_active_after_turn": false,
+          "request_series_on_release": 1,
+          "request_series_on_following_turn": 0
+        }
+      },
+      {
+        "activation": "always",
+        "tool_update": "in-history",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": ["schematic", "schematic_status"],
+          "deferred": [],
+          "heavy_prompt": true,
+          "latest_system_heavy_marker": true,
+          "host_header_tools": ["schematic", "schematic_status"],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      {
+        "activation": "off",
+        "tool_update": "addition-only",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": [],
+          "deferred": [],
+          "heavy_prompt": false,
+          "latest_system_heavy_marker": false,
+          "host_header_tools": [],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      {
+        "activation": "auto",
+        "tool_update": "addition-only",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": ["schematic_activate", "schematic_status"],
+          "deferred": [],
+          "heavy_prompt": false,
+          "latest_system_heavy_marker": false,
+          "host_header_tools": ["schematic_activate", "schematic_status"],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        },
+        "post_activation": {
+          "direct": {
+            "declarations": ["schematic", "schematic_deactivate", "schematic_status"],
+            "deferred": [],
+            "heavy_prompt": true,
+            "latest_system_heavy_marker": true,
+            "host_header_tools": ["schematic", "schematic_deactivate", "schematic_status"],
+            "reader_system_marker": false,
+            "heavy_removed_in_history": false,
+            "input_tokens": null,
+            "cached_input_tokens": null,
+            "output_tokens": null
+          },
+          "released": {
+            "declarations": ["schematic_activate", "schematic_status"],
+            "deferred": [],
+            "heavy_prompt": false,
+            "latest_system_heavy_marker": false,
+            "host_header_tools": ["schematic_activate", "schematic_status"],
+            "reader_system_marker": false,
+            "heavy_removed_in_history": false,
+            "input_tokens": null,
+            "cached_input_tokens": null,
+            "output_tokens": null
+          },
+          "host_active_after_turn": false,
+          "request_series_on_release": 1,
+          "request_series_on_following_turn": 0
+        }
+      },
+      {
+        "activation": "always",
+        "tool_update": "addition-only",
+        "ordinary": {
+          "completed_turns": 10,
+          "adapter_calls": 10,
+          "declarations": ["schematic", "schematic_status"],
+          "deferred": [],
+          "heavy_prompt": true,
+          "latest_system_heavy_marker": true,
+          "host_header_tools": ["schematic", "schematic_status"],
+          "reader_system_marker": false,
+          "heavy_removed_in_history": false,
+          "input_tokens": null,
+          "cached_input_tokens": null,
+          "output_tokens": null
+        }
+      }
+    ]
+  },
+  "uninstall": {
+    "package_path_absent": true,
+    "composition_restored_byte_for_byte": true,
+    "composition_sha256": "eb87c329f8dfbeff22153996bcedcb3a6afac5b7a7b1161f8168aa866c11504a"
+  },
+  "limits": [
+    "Fake adapter at the provider-neutral boundary: no real provider wire, usage, or cost.",
+    "Nine arms cover three activation modes and three tool-update capabilities only.",
+    "Archive is an unsigned local build; it is not a published release."
+  ]
+}

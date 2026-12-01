@@ -1,0 +1,8 @@
+{
+  "schema_version": "rlc-waveform-check/1.0",
+  "scope": "supplied-waveform-samples-only",
+  "analysis": "ac",
+  "sample_count": 3,
+  "matches": true,
+  "reason": null
+}

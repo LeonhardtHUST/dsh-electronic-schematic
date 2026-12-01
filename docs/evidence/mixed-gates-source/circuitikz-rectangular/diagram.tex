@@ -1,0 +1,20 @@
+% Candidate schematic only; not standards certification.
+% Repeated net labels represent the same electrical net. No source execution occurs in this plugin.
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{circuitikz}
+\begin{document}
+\begin{circuitikz}
+\node[shape=european and port,number inputs=2] (gate_0) at (2,0) {};
+\node[above=3pt] at (gate_0.north) {U1 AND};
+\draw (gate_0.in 1) node[circ]{} node[left]{A: INPUT\_A};
+\draw (gate_0.in 2) node[circ]{} node[left]{B: INPUT\_B};
+\draw (gate_0.out) node[circ]{} node[right]{Y: GATE\_OUT};
+\node[shape=european or port,number inputs=2] (gate_1) at (2,-2.4) {};
+\node[above=3pt] at (gate_1.north) {U2 OR};
+\draw (gate_1.in 1) node[circ]{} node[left]{A: GATE\_OUT};
+\draw (gate_1.in 2) node[circ]{} node[left]{B: INPUT\_C};
+\draw (gate_1.out) node[circ]{} node[right]{Y: OUT};
+\draw[european resistors] (0,-4.8) node[left]{OUT} to[R,l={R1: 1 k\ensuremath{\Omega}},*-*] (4,-4.8) node[right]{REF};
+\node[anchor=west] at (0,-7.199999999999999) {Reference ground (SPICE node 0): REF};
+\end{circuitikz}
+\end{document}

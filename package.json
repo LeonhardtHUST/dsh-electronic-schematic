@@ -16,14 +16,16 @@
     "spec/dsh-schematic-spec/schema",
     "docs/DETAIL.md",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "docs/standards-audit/glyph-records.yaml"
   ],
   "type": "module",
   "exports": {
     ".": "./index.js",
     "./client": "./dist/client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./policies/child-policy": "./src/policies/child-policy.js"
   },
   "scripts": {
     "test": "vp exec node --test tests scripts",

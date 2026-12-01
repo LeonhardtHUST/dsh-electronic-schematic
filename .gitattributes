@@ -6,3 +6,14 @@ spec/delivery-v1.0/** -text
 
 # These reviewed solver fixtures are authorized by exact byte digest on all hosts.
 tests/fixtures/rlc-waveform-*.cir text eol=lf
+
+# Fixed source-plan input, verified by byte digest before dry generation.
+tests/fixtures/mixed-gates.ir.json text eol=lf
+
+# Raw browser downloads are compared byte-for-byte, even on CRLF checkouts.
+docs/evidence/workbench-live-text/downloaded-ir.txt -text
+docs/evidence/workbench-live-text/schematic.tex -text
+docs/evidence/workbench-live-text/schematic.py.txt -text
+
+# Solver raw output is byte-compared, never newline-normalized.
+docs/evidence/rlc-ngspice-waveform/**/*.raw -text

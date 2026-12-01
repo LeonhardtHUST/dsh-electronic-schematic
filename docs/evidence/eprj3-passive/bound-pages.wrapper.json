@@ -1,0 +1,72 @@
+{
+  "schema_version": "schematic-pages/0.1",
+  "instances": [
+    {
+      "path": ["top"],
+      "ir": {
+        "ir_version": "schematic-ir/1.0",
+        "document_id": "passive-root",
+        "read_status": "born-digital",
+        "source": { "kind": "generated" },
+        "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+        "components": [
+          {
+            "id": "R1",
+            "type": "passive.resistor",
+            "value": "100 Ohm",
+            "terminals": { "1": "BUS", "2": "GND" }
+          },
+          {
+            "id": "R2",
+            "type": "passive.resistor",
+            "value": "220 Ohm",
+            "terminals": { "1": "GND", "2": "REF_A" }
+          }
+        ],
+        "nets": { "BUS": {}, "GND": {}, "REF_A": { "spice_ground": true } },
+        "observations": { "wires": [], "crossings": [] }
+      }
+    },
+    {
+      "path": ["top", "child"],
+      "ir": {
+        "ir_version": "schematic-ir/1.0",
+        "document_id": "passive-child",
+        "read_status": "born-digital",
+        "source": { "kind": "generated" },
+        "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+        "components": [
+          {
+            "id": "R1",
+            "type": "passive.resistor",
+            "value": "330 Ohm",
+            "terminals": { "1": "IN", "2": "GND" }
+          },
+          {
+            "id": "R2",
+            "type": "passive.resistor",
+            "value": "470 Ohm",
+            "terminals": { "1": "GND", "2": "RET" }
+          }
+        ],
+        "nets": { "IN": {}, "GND": {}, "RET": {} },
+        "observations": { "wires": [], "crossings": [] }
+      }
+    }
+  ],
+  "global_nets": [
+    {
+      "id": "RETURN",
+      "endpoints": [
+        { "instance": ["top"], "net": "REF_A" },
+        { "instance": ["top", "child"], "net": "RET" }
+      ]
+    }
+  ],
+  "port_links": [
+    {
+      "from": { "instance": ["top"], "net": "BUS" },
+      "to": { "instance": ["top", "child"], "net": "IN" }
+    }
+  ]
+}

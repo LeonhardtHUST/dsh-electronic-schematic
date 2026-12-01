@@ -1,0 +1,63 @@
+{
+  "schema_version": "eda-client-netlist/1.0",
+  "date": "2026-12-01",
+  "scope": "real JLCEDA Pro client whole-project read of the bound two-page fixture",
+  "client": {
+    "name": "嘉立创EDA(专业版)",
+    "version": "V4.1.105.0339a6cd",
+    "transport": "CDP 9222 (Windows-native MCP)"
+  },
+  "project": {
+    "name": "dsh-flat-passive-fixture",
+    "pages": ["RootSheet", "BranchSheet"],
+    "pcb": ["PCB1"]
+  },
+  "read": {
+    "api": "A.sch_Netlist.getNetlist()",
+    "version": "2.0.0",
+    "bytes": 7678,
+    "sha256": "a509237881780d5b1d7b8fbc012b64efe14926840524d78f6f887c27dd8d80a0"
+  },
+  "observed": {
+    "NET_1": ["R1.1", "R3.1"],
+    "NET_2": ["R3.2", "R4.1"],
+    "NET_4": ["R1.2", "R2.1"],
+    "REF": ["R2.2", "R4.2"]
+  },
+  "interpretation": {
+    "merged_by_client": [
+      "NET_1（根 BUS 与子 IN 显式绑定）",
+      "REF（根 REF_A 与子 RET 绑定到同一参考组）"
+    ],
+    "kept_separate": ["NET_4 与 NET_2（两页各有一个未绑定的局部 GND）"],
+    "note": "显式绑定组被客户端合并为同一网；未绑定同名局部网没有合并。"
+  },
+  "verification": {
+    "command": "vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-two-page/enet-sanitized.json docs/evidence/eda-client-two-page/groups.expected.json",
+    "matches": true
+  },
+  "limits": [
+    "文件对象在客户端内读取（未触发浏览器下载落盘），归档的是逐字节相同的去标识副本与摘要。",
+    "只有单个绑定子实例，未覆盖层次复用、PCB 布局与 DRC。",
+    "内部 UUID 已从归档副本移除。"
+  ],
+  "export_file": {
+    "api": "A.sch_ManufactureData.getNetlistFile(name, \"JLCEDA\")",
+    "name": "dsh-flat-passive-fixture.enet",
+    "bytes": 7678,
+    "sha256": "a509237881780d5b1d7b8fbc012b64efe14926840524d78f6f887c27dd8d80a0",
+    "matches_api_read": true,
+    "components": 4,
+    "with_designator": 4,
+    "without_designator": 0,
+    "hash_prefixed_designators": 0,
+    "pinless_components": 0,
+    "note": "客户端导出的 .enet 与 sch_Netlist.getNetlist() 逐字节相同；导出件里没有无位号的端口/旗标组件。"
+  },
+  "client_drc": {
+    "api": "A.sch_Drc.check(false, false, true)",
+    "issues": 0,
+    "note": "客户端自身的原理图检查返回空数组"
+  },
+  "checker_difference": "侧车 ERC 对单页夹具报 2 条 W001（VIN/VOUT 无电源旗标）；客户端 sch_Drc.check 报 0 条。两者规则集不同，不能互相替代，也不代表哪一方\"更正确\"。"
+}

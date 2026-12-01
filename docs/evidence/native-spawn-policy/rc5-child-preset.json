@@ -1,0 +1,10 @@
+{
+  "dsh": "0.2.2-rc.5",
+  "scope": "actual-agent-loop-in-process-spawn-local-fake-adapter",
+  "preset": "schematic-sandboxed-reader",
+  "policy_module": "src/policies/child-policy.js",
+  "child_tool_declarations": [],
+  "child_preset_bound": "schematic-sandboxed-reader",
+  "unregistered_preset": "SPAWN_PRESET_UNAVAILABLE-no-adapter-dispatch",
+  "adapter_calls": 1
+}

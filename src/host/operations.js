@@ -27,6 +27,7 @@ import { executeSimulation } from '../core/simulation-runner.js';
 import { resolvePreset, resolvePower, checkPowerIntegrity } from '../core/policies.js';
 import { resolveReader, resolveRole, asAgentOptions } from '../core/routing.js';
 import { exportSpice } from '../core/spice.js';
+import { parsePassiveText } from '../core/passive-text.js';
 import {
   loadCatalog,
   currentSelection,
@@ -529,6 +530,31 @@ export function createOperations(runtime) {
       const job = startJob(readConfig(), { action: 'render' });
       const data = await renderSchematic(ir, renderOptions(ir, options, job.config));
       return { ...data, job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash } };
+    },
+
+    async draw_text(request, env) {
+      const { text, backend = 'svg' } = actionOptions(request, ['text', 'backend']);
+      if (env.attachments?.length || !['svg', 'circuitikz', 'schemdraw'].includes(backend))
+        throw new ProtocolError(
+          'INVALID_REQUEST',
+          'draw_text requires a supported preview backend and no attachments',
+        );
+      let ir;
+      try {
+        ir = parsePassiveText(text);
+      } catch {
+        throw new ProtocolError(
+          'PASSIVE_TEXT_UNSUPPORTED',
+          'provide explicit schematic-passive/1 declarations',
+        );
+      }
+      const job = startJob(readConfig(), { action: 'draw_text' });
+      const result = await renderSchematic(ir, { preset: 'default', backend });
+      return {
+        ...result,
+        ir,
+        job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
+      };
     },
 
     async confirm_crossing(request) {

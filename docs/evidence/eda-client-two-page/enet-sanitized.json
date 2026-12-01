@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "note": "嘉立创EDA专业版 4.1.105 的 sch_Netlist.getNetlist() 整工程读数（两页）；内部 uuid 已去除",
+  "components": [
+    {
+      "ref": "R1",
+      "device": "RES",
+      "footprint": "R0603",
+      "pins": {
+        "1": "NET_1",
+        "2": "NET_4"
+      }
+    },
+    {
+      "ref": "R2",
+      "device": "RES",
+      "footprint": "R0603",
+      "pins": {
+        "1": "NET_4",
+        "2": "REF"
+      }
+    },
+    {
+      "ref": "R3",
+      "device": "RES",
+      "footprint": "R0603",
+      "pins": {
+        "1": "NET_1",
+        "2": "NET_2"
+      }
+    },
+    {
+      "ref": "R4",
+      "device": "RES",
+      "footprint": "R0603",
+      "pins": {
+        "1": "NET_2",
+        "2": "REF"
+      }
+    }
+  ],
+  "raw": {
+    "bytes": 7678,
+    "sha256": "a509237881780d5b1d7b8fbc012b64efe14926840524d78f6f887c27dd8d80a0"
+  }
+}

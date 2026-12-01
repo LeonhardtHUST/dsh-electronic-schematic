@@ -1,0 +1,66 @@
+{
+  "dsh": "0.2.2-rc.5",
+  "scope": "actual-agent-loop-native-executor-local-fake-adapter",
+  "host_entry": "isolated-profile-installed-package",
+  "requests": [
+    {
+      "turn": "ordinary",
+      "heavy_tool": false,
+      "prompt": false
+    },
+    {
+      "turn": "direct",
+      "heavy_tool": true,
+      "prompt": true
+    },
+    {
+      "turn": "direct",
+      "heavy_tool": true,
+      "prompt": true
+    },
+    {
+      "turn": "after",
+      "heavy_tool": false,
+      "prompt": false
+    },
+    {
+      "turn": "after_rejection",
+      "heavy_tool": false,
+      "prompt": false
+    }
+  ],
+  "closed": ["completed", "completed", "completed", "blocked", "completed"],
+  "native_local_action": "default_rc_svg_returned",
+  "reader": {
+    "attachment_bytes_verified": true,
+    "spawn": {
+      "kind": "reader",
+      "separate_session": true,
+      "parent_history_absent": true,
+      "global_canary_visible": true,
+      "heavy_tool": false,
+      "heavy_prompt": false
+    },
+    "command_pairs": 11,
+    "provisional_crossing": "ambiguous",
+    "netlist": "refused",
+    "preview": "default_svg",
+    "synthetic_review": {
+      "stale_hash": "IR_HASH_MISMATCH",
+      "revision": 1,
+      "visual_observations_preserved": true,
+      "state": "provisional",
+      "redraw": "disconnected_default_svg",
+      "subsequent_netlist": "refused"
+    },
+    "forged_review": "refused",
+    "ambiguous_json": "refused",
+    "running_reader_cancel": "child_aborted_and_unregistered",
+    "synthetic_usage_receipt": {
+      "source": "child_assistant_messages",
+      "output_tokens_observed": 23,
+      "assistant_messages_observed": 1,
+      "messages_reporting_output_tokens": 1
+    }
+  }
+}

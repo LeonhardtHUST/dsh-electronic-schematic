@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { verifyBoundPagesEnet } from './verify-eprj3-bound-pages-enet.mjs';
+
+// Synthetic examples modeled on lceda-connect 0.4.4's JLCEDA reader fields.
+// These bytes are not emitted by, or evidence about, an EasyEDA client.
+const component = (ref, a, b) => ({
+  props: { Designator: ref },
+  pinInfoMap: { 1: { net: a }, 2: { net: b } },
+});
+const fixture = () => ({
+  version: '2.0.0',
+  projectId: 'synthetic-only',
+  components: {
+    one: component('R1', 'NET_1', 'NET_4'),
+    two: component('R2', 'NET_4', 'REF'),
+    three: component('R3', 'NET_1', 'NET_2'),
+    four: component('R4', 'NET_2', 'REF'),
+  },
+});
+
+test('checks eight pins over the two pages without disclosing project identity', () => {
+  const input = fixture();
+  const before = structuredClone(input);
+  const r = verifyBoundPagesEnet(input);
+  assert.equal(r.names_and_topology_match, true);
+  assert.equal(r.topology_matches, true);
+  assert.equal(r.observed_terminals, 8);
+  assert.ok(!JSON.stringify(r).includes(input.projectId));
+  assert.deepEqual(input, before);
+});
+
+test('split shared signal and accidentally shorted local GND groups are distinct failures', () => {
+  const input = fixture();
+  input.components.three.pinInfoMap[1].net = 'PRIVATE_TEST_PORT';
+  input.components.three.pinInfoMap[2].net = 'NET_4';
+  input.components.four.pinInfoMap[1].net = 'NET_4';
+  const r = verifyBoundPagesEnet(input);
+  assert.equal(r.topology_matches, false);
+  assert.deepEqual(r.split_groups, ['NET_1']);
+  assert.deepEqual(r.merged_groups, [['NET_2', 'NET_4']]);
+  assert.deepEqual(r.renamed_or_reassigned, ['R3.1', 'R3.2', 'R4.1']);
+  assert.ok(!JSON.stringify(r).includes('PRIVATE_TEST_PORT'));
+});
+
+test('preserved connectivity with uniformly renamed networks is not a named match', () => {
+  const input = fixture();
+  for (const part of Object.values(input.components)) {
+    for (const pin of Object.values(part.pinInfoMap)) pin.net = `renamed_${pin.net}`;
+  }
+  const r = verifyBoundPagesEnet(input);
+  assert.equal(r.topology_matches, true);
+  assert.equal(r.names_and_topology_match, false);
+  assert.equal(r.renamed_or_reassigned.length, 8);
+});
+
+test('missing page, floating pin, unexpected terminal or part do not pass', () => {
+  const input = fixture();
+  delete input.components.three;
+  delete input.components.four;
+  input.components.one.pinInfoMap[2].net = '';
+  input.components.two.pinInfoMap[7] = { net: 'REF' };
+  input.components.other = { props: { Designator: 'C1' }, pinInfoMap: { 1: { net: 'REF' } } };
+  const r = verifyBoundPagesEnet(input);
+  assert.equal(r.topology_matches, false);
+  assert.deepEqual(r.missing, ['R3.1', 'R3.2', 'R4.1', 'R4.2']);
+  assert.deepEqual(r.unconnected, ['R1.2']);
+  // R2's unexpected seventh pin plus the unexpected C1 part both count.
+  assert.equal(r.extra_terminal_count, 2);
+  assert.equal(r.extra_designator_count, 1);
+});
+
+test('invalid ENET versions, duplicate references, and unknown pin map shapes are rejected', () => {
+  for (const mutate of [
+    (d) => {
+      d.version = 2;
+    },
+    (d) => {
+      d.components = [];
+    },
+    (d) => {
+      d.components.four.props.Designator = 'R2';
+    },
+    (d) => {
+      d.components.four.pinInfoMap = [];
+    },
+    (d) => {
+      d.components.four.pinInfoMap[1].net = false;
+    },
+  ]) {
+    const input = fixture();
+    mutate(input);
+    assert.throws(() => verifyBoundPagesEnet(input), /BOUND_PAGES_ENET_UNSUPPORTED/);
+  }
+});
+
+test('CLI binds raw bytes and returns distinct exit codes for mismatch and unreadable input', (t) => {
+  const cli = fileURLToPath(new URL('./verify-eprj3-bound-pages-enet.mjs', import.meta.url));
+  const root = realpathSync(tmpdir());
+  const dir = mkdtempSync(join(root, 'schematic-enet-test-'));
+  t.after(() => {
+    const target = realpathSync(dir);
+    assert.equal(target, dir);
+    assert.equal(dirname(target), root);
+    assert.match(basename(target), /^schematic-enet-test-[a-zA-Z0-9]+$/);
+    rmSync(target, { recursive: true });
+  });
+  const input = fixture();
+  const good = join(dir, 'synthetic.enet');
+  writeFileSync(good, JSON.stringify(input));
+  const bad = join(dir, 'synthetic-split.enet');
+  input.components.three.pinInfoMap[1].net = 'NET_OTHER';
+  writeFileSync(bad, JSON.stringify(input));
+  const malformed = join(dir, 'private-invalid.enet');
+  writeFileSync(
+    malformed,
+    JSON.stringify(input).replace('"net":"NET_1"', '"net":"NET_1","net":"DUPLICATE"'),
+  );
+  const run = (file) =>
+    spawnSync(process.execPath, [cli, file], { encoding: 'utf8', timeout: 60_000 });
+  const matched = run(good);
+  assert.equal(matched.status, 0, matched.stderr);
+  assert.match(JSON.parse(matched.stdout).artifact_sha256, /^[0-9a-f]{64}$/u);
+  const mismatch = run(bad);
+  assert.equal(mismatch.status, 2, mismatch.stderr);
+  assert.deepEqual(JSON.parse(mismatch.stdout).split_groups, ['NET_1']);
+  const rejected = run(malformed);
+  assert.equal(rejected.status, 1);
+  assert.equal(rejected.stdout, '');
+  assert.equal(rejected.stderr, 'BOUND_PAGES_ENET_UNSUPPORTED\n');
+});
+
+test('real-export extras are counted, not treated as device terminals', () => {
+  const input = fixture();
+  input.components.port = { props: {}, pinInfoMap: { 1: { net: 'NET_1' } } };
+  input.components.power = { props: { Designator: '#PWR01' }, pinInfoMap: { 1: { net: 'NET_4' } } };
+  input.components.flag = { props: { Designator: 'REF' }, pinInfoMap: {} };
+  const r = verifyBoundPagesEnet(input);
+  assert.equal(r.names_and_topology_match, true);
+  assert.equal(r.ignored_components, 3, 'port, #PWR symbol, and the pinless REF flag');
+  assert.equal(r.ignored_terminals, 2);
+  assert.equal(r.extra_designator_count, 0, 'pinless flags are not device designators');
+});

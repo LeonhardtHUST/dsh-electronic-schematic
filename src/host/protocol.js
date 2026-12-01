@@ -22,6 +22,7 @@ export const ACTIONS = Object.freeze([
   'route',
   'netlist',
   'render',
+  'draw_text',
   'render_execute',
   'confirm_crossing',
   'reader',
@@ -85,6 +86,12 @@ export function requireRequest(value) {
     throw new ProtocolError('INVALID_REQUEST', 'options must be a JSON object');
   }
   if (execution) return { action, ir: value.ir, options: value.options ?? {} };
+  // Keep this action from accepting an IR, a free-form prompt, or runner options.
+  if (action === 'draw_text') {
+    if (Object.keys(value).some((key) => key !== 'action' && key !== 'options'))
+      throw new ProtocolError('INVALID_REQUEST', 'draw_text accepts only operation options');
+    return { action, options: value.options ?? {} };
+  }
   if (value.prompt !== undefined && typeof value.prompt !== 'string') {
     throw new ProtocolError('INVALID_REQUEST', 'prompt must be a string');
   }

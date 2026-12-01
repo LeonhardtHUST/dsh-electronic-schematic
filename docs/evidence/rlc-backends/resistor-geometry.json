@@ -1,0 +1,41 @@
+{
+  "schema": "rlc-resistor-geometry/1.0",
+  "scope": "archived-SVG-user-units-no-standards-verdict",
+  "symbol": "R1",
+  "circuitikz": {
+    "artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+    "body_bbox": ["20.2148", "16.3711", "51.9648", "28.2773"],
+    "terminal_anchors": [
+      ["-20.605469", "22.3242"],
+      ["92.7815", "22.3242"]
+    ],
+    "body_width": "31.75",
+    "body_height": "11.9062",
+    "body_aspect_ratio": "2.666678",
+    "terminal_span": "113.386969",
+    "left_lead_length": "40.820269",
+    "right_lead_length": "40.8167",
+    "stroke": {
+      "body": "0.797",
+      "leads": "0.3985"
+    }
+  },
+  "schemdraw": {
+    "artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+    "body_bbox": ["54", "77.4", "90", "95.4"],
+    "terminal_anchors": [
+      ["0", "86.4"],
+      ["144", "86.4"]
+    ],
+    "body_width": "36",
+    "body_height": "18",
+    "body_aspect_ratio": "2",
+    "terminal_span": "144",
+    "left_lead_length": "54",
+    "right_lead_length": "54",
+    "stroke": {
+      "body": "2.0",
+      "leads": "2.0"
+    }
+  }
+}

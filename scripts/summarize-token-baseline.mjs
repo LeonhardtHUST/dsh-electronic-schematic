@@ -47,7 +47,7 @@ const exact = (value, keys) =>
   keys.every((key) => Object.hasOwn(value, key));
 const integer = (value, low, high) => Number.isSafeInteger(value) && value >= low && value <= high;
 
-function validate(data) {
+export function validateObservations(data) {
   if (
     !exact(data, ['schema_version', 'requests']) ||
     data.schema_version !== 'schematic-token-observations/1.0' ||
@@ -158,7 +158,7 @@ export function main(args) {
       readBounded(args[0], 1024 * 1024, 'observations'),
     );
     if (json.startsWith('\uFEFF')) fail();
-    rows = validate(JSON.parse(json));
+    rows = validateObservations(JSON.parse(json));
   } catch {
     fail();
   }

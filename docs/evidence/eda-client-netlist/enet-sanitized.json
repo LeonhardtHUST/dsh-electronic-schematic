@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "note": "由嘉立创EDA专业版 4.1.105 的 sch_Netlist.getNetlist() 读取；已去掉项目与组件内部 uuid，仅保留位号/封装/引脚-网。",
+  "components": [
+    {
+      "ref": "C1",
+      "device": "CAP",
+      "footprint": "C0603",
+      "pins": {
+        "1": "VOUT",
+        "2": "REF"
+      }
+    },
+    {
+      "ref": "L1",
+      "device": "IND",
+      "footprint": "L0603",
+      "pins": {
+        "1": "MID",
+        "2": "VOUT"
+      }
+    },
+    {
+      "ref": "R1",
+      "device": "RES",
+      "footprint": "R0603",
+      "pins": {
+        "1": "VIN",
+        "2": "MID"
+      }
+    },
+    {
+      "ref": "R2",
+      "device": "RES",
+      "footprint": "R0603",
+      "pins": {
+        "1": "VIN",
+        "2": "REF"
+      }
+    }
+  ],
+  "raw": {
+    "bytes": 7658,
+    "sha256": "252e78e2b6f23f4f4a0a4426e959f9c4f1907c466759d314a174b5715ea46042"
+  }
+}

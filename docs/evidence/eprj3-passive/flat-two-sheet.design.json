@@ -1,0 +1,42 @@
+{
+  "name": "dsh-passive-flat-two-sheet",
+  "sheet": { "schematic": "Schematic1", "name": "P1" },
+  "sheets": 2,
+  "sheetNames": ["SourceSheet", "LoadSheet"],
+  "skipPcb": true,
+  "powers": { "REF_A": "down" },
+  "blocks": [
+    { "title": "SOURCE SIDE", "sheet": 1, "parts": ["R1", "C1"] },
+    { "title": "LOAD SIDE", "sheet": 2, "parts": ["R2", "L1"] }
+  ],
+  "parts": [
+    {
+      "id": "R1",
+      "symbol": "RES",
+      "footprint": "R0603",
+      "value": "100 Ohm",
+      "pins": { "1": "BUS", "2": "REF_A" }
+    },
+    {
+      "id": "C1",
+      "symbol": "CAP",
+      "footprint": "C0603",
+      "value": "100 nF",
+      "pins": { "1": "BUS", "2": "REF_A" }
+    },
+    {
+      "id": "R2",
+      "symbol": "RES",
+      "footprint": "R0603",
+      "value": "220 Ohm",
+      "pins": { "1": "BUS", "2": "RETURN_B" }
+    },
+    {
+      "id": "L1",
+      "symbol": "IND",
+      "footprint": "L0603",
+      "value": "10 mH",
+      "pins": { "1": "BUS", "2": "RETURN_B" }
+    }
+  ]
+}

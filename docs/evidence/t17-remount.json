@@ -1,0 +1,20 @@
+{
+  "dsh": "0.2.2-rc.5",
+  "scope": "actual-loader-remount-and-commands-synthetic-child-memory-only",
+  "remounted": true,
+  "independent_config_digests": true,
+  "command_pairs": 6,
+  "disabled": "new_reader_refused_before_spawn",
+  "a": {
+    "source": "main_session",
+    "effort": "high",
+    "images": 2,
+    "completed_last": true
+  },
+  "b": {
+    "source": "dsh_catalog",
+    "effort": "low",
+    "images": 1,
+    "two_images": "refused_before_spawn"
+  }
+}

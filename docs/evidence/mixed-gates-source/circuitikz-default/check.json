@@ -1,0 +1,13 @@
+{
+  "schema_version": "mixed-gates-readback-check/1.0",
+  "scope": "frozen-source-and-supplied-groups-only",
+  "candidate": "circuitikz-default",
+  "backend": "circuitikz",
+  "source_sha256": "93cd80267871ca0779dded4e4872c8dde2003180b289e85d03de1d2310bfe7ae",
+  "artifact_sha256": "354bbd77a87878d7b0d615c2b291c2ee7f39573c14a495c18a899c977751451a",
+  "matches": true,
+  "missingTerminals": [],
+  "extraTerminals": [],
+  "missingGroups": [],
+  "extraGroups": []
+}

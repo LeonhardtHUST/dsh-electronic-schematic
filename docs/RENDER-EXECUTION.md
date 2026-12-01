@@ -91,7 +91,7 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 | CircuiTikZ（本机 1.6.6 源码核查）                                                                   | `ieeestd and/or port` 特征形；`european and/or port` 矩形，标识由库绘制 | 显式双输入，`in 1` 上、`in 2` 下、`out` 右；生成内部节点 ID，转义外部网标                             |
 | [Schemdraw 0.23](https://raw.githubusercontent.com/cdelker/schemdraw/0.23/schemdraw/logic/logic.py) | `logic.And/Or(inputs=2)` 特征形；矩形显式拒绝，不用其他门形替换         | `in1`/`in2`/`out` 映射 `A/B/Y`；含逻辑门的文件固定 SVG 文本模式，对 `&` 做一次编码，拒绝 `$` 数学文本 |
 
-复验 `vp exec node --test tests/render/mixed-gates.test.js`。源级测试检查不同门形、六个端子组、引脚锚点、标签转义和拒绝分支；严格预设仍返回 `SYMBOL_UNVERIFIED`，真实 provisional 存档仍拒绝机械源。这不是编译、实际 SVG 回读、标准核验或 Host runner 证据。待另行获准后执行固定夹具，分别从实际 SVG 回读锚点、功能标识、端子分组及参考地，不把同时返回的内置 SVG 当作机械产物。
+复验 `vp exec node --test tests/render/mixed-gates.test.js`。源级测试检查不同门形、六个端子组、引脚锚点、标签转义和拒绝分支；严格预设仍返回 `SYMBOL_UNVERIFIED`，真实 provisional 存档仍拒绝机械源。这不是编译、实际 SVG 回读、标准核验或 Host runner 证据。[固定源码清单与回读规程](evidence/mixed-gates-source/README.md)冻结三份候选的字节摘要；只读核对器可检测摘要不符、误用当前内置 SVG 和错误端子组。用户本轮逐次授权后，三份候选已在隔离目录实际执行（CircuiTikZ 两份 + Schemdraw 0.23），并[从实际 SVG 几何回读](evidence/mixed-gates-source/README.md#本轮获授权执行结果)端子分组、门形与体内标记，三份均与固定 IR 一致。
 
 工作台高级选项的逻辑门候选为本次出图参数。「分类」仅影响本实现支持的 AND/OR；AND/OR 类型覆盖优先，不是按位号或变体。选择「继承」撤销，报告逐器件显示实际 `symbol_origin` 和 `logic_shape`。同一 Host `render`/`render_execute` 接受 `options.category_overrides.logic_basic` 和 `options.component_overrides['logic_basic.and'|'logic_basic.or']`；值须是固定的 `{system, standard, style}` 候选三元组，例如 `{"system":"IEC","standard":"IEC 60617:2026 DB","style":"rectangular"}`。无对应器件、未知范围或组合直接拒绝；不改变 IR、Reader 或宿主设置。后端执行仍校验源码哈希并单独授权。
 

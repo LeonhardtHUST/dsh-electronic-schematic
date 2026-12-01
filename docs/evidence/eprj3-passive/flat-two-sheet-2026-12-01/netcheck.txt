@@ -1,0 +1,30 @@
+脚本: netcheck.js
+退出码: 1
+--- stdout ---
+schematic: 8 pins / 4 nets / 4 parts
+pcb PCB1: 0 pads
+✗ NO_PAD: R1.1 is on schematic net "NET_1" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_PAD: R1.2 is on schematic net "NET_4" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_PAD: R2.1 is on schematic net "NET_4" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_PAD: R2.2 is on schematic net "REF" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_PAD: R3.1 is on schematic net "NET_1" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_PAD: R3.2 is on schematic net "NET_2" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_PAD: R4.1 is on schematic net "NET_2" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_PAD: R4.2 is on schematic net "REF" but the footprint has no pad for it
+    fix: use a footprint whose pads cover every mapped pin, or drop the pin from parts[].pins
+✗ NO_FOOTPRINT: part R1 is in the schematic but has no footprint on the PCB
+    fix: give R1 a "footprint" in the design (or set "pcb": false)
+✗ NO_FOOTPRINT: part R2 is in the schematic but has no footprint on the PCB
+    fix: give R2 a "footprint" in the design (or set "pcb": false)
+✗ NO_FOOTPRINT: part R3 is in the schematic but has no footprint on the PCB
+    fix: give R3 a "footprint" in the design (or set "pcb": false)
+✗ NO_FOOTPRINT: part R4 is in the schematic but has no footprint on the PCB
+    fix: give R4 a "footprint" in the design (or set "pcb": false)
+netcheck: 12 mismatch(es) between schematic and PCB

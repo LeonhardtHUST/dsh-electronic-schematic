@@ -1,0 +1,53 @@
+{
+  "schema_version": "eprj3-offline-gates/1.0",
+  "date": "2026-12-01",
+  "scope": "sidecar gates on the rebuilt single-sheet RLC fixture (no client)",
+  "connector": "lceda-connect 0.4.4",
+  "project": {
+    "name": "dsh-passive-fixture.eprj3",
+    "rebuilt_from": "scripts/rebuild-eprj3-rlc-fixture.mjs",
+    "temp_path_not_archived": true
+  },
+  "commands": [
+    "lceda-connect eprj3 run erc -- --dir <project parent>",
+    "lceda-connect eprj3 run lint-layout -- --dir <project parent>",
+    "lceda-connect eprj3 run drc -- --dir <project parent>"
+  ],
+  "outputs": {
+    "erc": {
+      "file": "erc.txt",
+      "sha256": "56927b8acfbf6f015d8e308fea7323e577b97558eeef52c87d63660d8b86abfa"
+    },
+    "lint-layout": {
+      "file": "lint-layout.txt",
+      "sha256": "e58a97483eb2345c066a1c67887b7c741f8fe0e63158e089ac0d66409d84d587"
+    },
+    "drc": {
+      "file": "drc.txt",
+      "sha256": "e0fdaa1f2524b298c6beb770432726f99c47f064d88dc66689ca1aede27051f7"
+    }
+  },
+  "observed": {
+    "erc_warnings": [
+      {
+        "code": "W001",
+        "net": "VIN"
+      },
+      {
+        "code": "W001",
+        "net": "VOUT"
+      }
+    ],
+    "erc_exit": 1,
+    "lint_layout_score": "100/100",
+    "lint_parts": 4,
+    "lint_wires": 16,
+    "drc_score": "100/100",
+    "drc_placed_only": true
+  },
+  "limits": [
+    "Gates ran on the sidecar-rebuilt fixture through the same locked connector; no EDA client was opened.",
+    "The two ERC W001 warnings are retained, not waived: the fixture has no power flags for VIN/VOUT.",
+    "PCB gate ran in placed-only mode because the board is an empty stub."
+  ]
+}

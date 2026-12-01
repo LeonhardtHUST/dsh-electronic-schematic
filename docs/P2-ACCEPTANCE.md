@@ -5,7 +5,7 @@
 ## 现有边界
 
 - `schematic-ir/1.0` 的 `label_scope` 参与观察层导线分组。同名且同作用域才按标签合并；缺省按 `sheet` 处理。不同作用域的导线仍可因共享明确端子而相连。未决交点本身不建立连接，也不会撤销由同作用域网标或明确端子独立建立的连接；只要仍有未决交点，就不能视为可确定的完整网表。现有规则不解析页、实例路径、层次端口或跨页符号，也不保证语义网表采用作用域限定的身份。
-- SPICE 导出限有显式参数的 R/C/L/V/I。`simulate` 只准备请求；执行仍需受信 runner 和逐次授权，当前只允许带显式直流源的 `op`。P2 不将扩展器件、模型文件或未知激励自动转成可执行输入。
+- SPICE 导出限有显式参数的 R/C/L/V/I。`simulate` 只准备请求；**Host `simulate_execute`** 的执行仍需要受信 runner 和逐次授权，其可执行范围目前只含带显式直流源的 `op`。验收表 T15 里的 `tran`/`ac` 来自本机隔离目录的一次性获授权运行，与本 Host 执行边界是两件事，不要混读。P2 不将扩展器件、模型文件或未知激励自动转成可执行输入。
 - 候选 SVG/源码不等于标准认证、可编辑 EDA 图纸或真实求解结果。严格式仍拒绝未经核验的图元。
 
 本地基线运行 `vp exec node --test tests/core/scoped-label-baseline.test.js`。手录观察案例覆盖同名网标的作用域隔离、共享端子、未决交点、换序及输入不变。该测试直接调用观察层分组函数，不验证完整 IR、语义网表或跨页解析。
@@ -59,7 +59,21 @@ vp exec node --test tests/core/page-connectivity.test.js scripts/page-connectivi
 
 选定 `.eprj3` V4 文件夹格式、`lceda-connect 0.4.2`。适配器只生成 sidecar 设计 JSON：已确定的单页 v1、最多 32 个普通二端 R/L/C、每个按类型明确指定 `R0603`、`L0603` 或 `C0603`、每网至少两个已声明端子、唯一显式参考地。没有猜封装、设置 PCB、导出仿真模型或从原图恢复布局；不支持的器件、扩展电气字段、缺失引脚、未确认图及多页封套直接拒绝。原有 Reader、Host 和 SPICE 不使用该适配器。
 
-[固定无源夹具](evidence/eprj3-passive/README.md)已真实离线生成工程并由侧车从落盘记录回读，六个端子、三个明示网络及 REF 标志匹配预期；另有两条 ERC `W001`。用本机 `0.4.4` 另做两次新目录复跑，组、门禁与历史 `0.4.2` 一致，工程字节跨版本不同；见[版本化回读](evidence/eprj3-passive/README.md#044-独立复跑)。另用 0.4.4 跑完[单页无源 RLC](evidence/eprj3-passive/README.md#044-单页无源-rlc-扩展)：四网、8/8 端子、一个参考标志、两条 `W001`，没有扩大 RC 的跨版本范围。这只证明小样本文件层兼容，不代替真实客户端打开、视觉检查、目标端网表复读、封装多单元或真正跨页/层次验收。
+[独立复核](audits/p2-independent-review.md)已按命令重算页连接/性能/回读数值并标出 5 处不一致；[逐项处置](audits/README.md)记录哪些已修、哪些未处置（未跟踪文件入库仍待决定）。
+
+[固定无源夹具](evidence/eprj3-passive/README.md)已真实离线生成工程并由侧车从落盘记录回读，六个端子、三个明示网络及 REF 标志匹配预期；另有两条 ERC `W001`；本轮已用同版侧车在重建夹具上复跑 ERC、布局 lint 与 PCB DRC 并归档原始输出（[门禁回执](evidence/eprj3-passive/gates-2026-12-01/manifest.json)：ERC 保留 VIN/VOUT 两条 `W001`、lint 4 器件 16 线 100/100、DRC 因空板为 placed-only 100/100）。用本机 `0.4.4` 另做两次新目录复跑（两次输出未逐份归档，结论以 [版本化回读](evidence/eprj3-passive/README.md#044-独立复跑) 的单份回执为准），组、门禁与历史 `0.4.2` 一致，工程字节跨版本不同；见[版本化回读](evidence/eprj3-passive/README.md#044-独立复跑)。另用 0.4.4 跑完[单页无源 RLC](evidence/eprj3-passive/README.md#044-单页无源-rlc-扩展)：四网、8/8 端子、一个参考标志、两条 `W001`，没有扩大 RC 的跨版本范围。[可重复构建入口](evidence/eprj3-passive/README.md#重建客户端专用测试工程)在旧临时项目清理后重新产生同摘要的 0.4.4 工程；客户端双通道未连接。2026-12-01 已在 Windows 宿主的嘉立创EDA专业版 V4.1.105 里打开该重建工程，并用客户端自己的 `sch_Netlist.getNetlist()` 读到单页网表：四组与预期一致（[读数](evidence/eda-client-netlist/README.md)）。这仍不覆盖跨页合并、层次实例、PCB 布局与 DRC，也不是「制造 → 导出 `.enet`」的文件级导出。
+
+### 两页平面工程的文件层回读
+
+[固定两页夹具](evidence/eprj3-passive/flat-two-sheet.design.json)使用 `lceda-connect 0.4.4` 实际落盘，4 个无源器件、2 页、10 段导线、4 个同名 `BUS` 端口和 1 枚 `REF_A` 标志；格式 0 错误、0 警告，布局 lint 100/100；2026-12-01 两次独立重建的 lint 与逐页 netlist 原始输出已归档（[回执](evidence/eprj3-passive/flat-two-sheet-2026-12-01/manifest.json)，两次逐字节一致）。将同版侧车从已落盘工程恢复的成员与手录端子组逐项比较，匹配全部 8 个器件端子、每页两组；`REF_A` 与 `RETURN_B` 分开。同版侧车另经 WSL 共享路径读到相同两页、网名和导线数；这是侧车文件层读取，不是客户端导出，且“0 悬空”无归档回执（该工程 PCB 为空存根，netcheck 返回 `NO_PAD`）。两次独立构建的 lint 与逐页 netlist 已归档（[回执](evidence/eprj3-passive/flat-two-sheet-2026-12-01/manifest.json)）。
+
+[回执](evidence/eprj3-passive/flat-two-sheet.readback.json)仅验证分页面的端子组、命名与端口标志计数。2026-12-01 已在真实客户端打开两页工程并[截图存档](evidence/eda-client-shots/README.md)（工程树与页名一致），并读整工程网表（[读数](evidence/eda-client-two-page/README.md)）：**只有显式绑定的组被合并**（`NET_1` = R1.1/R3.1、`REF` = R2.2/R4.2），未绑定的两页局部 `GND` 保持独立（`NET_4`、`NET_2`）。客户端自身的原理图检查 `sch_Drc.check` 对该工程返回 0 条问题（侧车 ERC 另有 2 条 `W001`，两者规则集不同）。客户端 `getNetlistFile()` 导出的 `.enet` 与该读数**逐字节相同**（导出件只含 4 个有位号器件，无端口/旗标组件），因此「文件导出」这一形态也已核对；仍不是浏览器落盘的下载文件。没有打开 EDA 客户端，不验证层次实例、重复局部网名或全工程导出；单页适配器仍拒绝多页输入。
+
+### 显式绑定封套导出为两页平面工程
+
+[离线转换器](../scripts/export-eprj3-flat-pages.mjs)将 `schematic-pages/0.1` 中一个根和一个直接子实例映射为两个平面页。先使用已有声明连接解析器，再为每组分配目标网名，为重复位号分配全工程唯一编号，保留 `part_map` 以便回查实例和原位号。每页只支持 2–8 个普通 R/L/C、显式封装、确定且独立合法的 v1 IR；全工程只接受一个显式参考组，每组至少两个器件端子。不连接未绑定的同名网络，不猜封装或生成仿真模型。单页 API 仍按原契约校验。
+
+[重复位号与 GND 夹具](evidence/eprj3-passive/README.md#显式绑定封套的平面投影)用 0.4.4 两次实际落盘：两页 8/8 个端子匹配。父子明确绑定的信号与参考分别在两页使用 `NET_1`、`REF`；两个未绑定的 `GND` 各自编码为 `NET_4`、`NET_2`。这是对两个平面页的文件回读，不是客户端跨页网表、可导航层次或原观察几何的无损迁移。[Windows 客户端验收](evidence/eprj3-passive/README.md#windows-客户端全工程网表验收)增加原始 ENET 2.0.0 内容核验，可区分丢页、断开、局部网短接与纯重命名（改名会以退出码 2 单独报告，不判为完全匹配）；重复位号按**不支持的输入**直接拒绝，而不是可分类的差异。验收器已覆盖合成正例与多类反例，但没有真实客户端导出的 `.enet`。
 
 ## 本机观察层基线
 
@@ -83,7 +97,7 @@ vp exec node --test tests/core/page-connectivity.test.js scripts/page-connectivi
 
 ### Linux/WSL2 复测
 
-2026-11-29 单次运行同一命令（退出 0）。基准脚本、核心源码与包配置/锁文件和 `00047ac7bf44fae68d86352230c794508c80961d` 一致；工作区其他文件有改动。Ubuntu 24.04.5 LTS、Linux `6.18.58.1-microsoft-standard-WSL2` x64、AMD Ryzen 7 7840H、16 个可见逻辑 CPU、WSL 可见内存约 15.62 GiB；Node `26.13.1`，vp 启动器 `1.8.0`、项目 `1.6.0`。
+2026-11-29 单次运行同一命令（退出 0）。当时记录基准脚本、核心源码与包配置/锁文件和 `00047ac7bf44fae68d86352230c794508c80961d` 一致；**在当前 HEAD 上该 provenance 无法复核**——独立复核发现 `src/core/topology.js` 与 `package.json` 已与 `00047ac` 不同。下表数值可由文内原始样本重算，但历史运行环境的 commit 归属只能作为当时的记录保留，不再作为当前可验证结论。Ubuntu 24.04.5 LTS、Linux `6.18.58.1-microsoft-standard-WSL2` x64、AMD Ryzen 7 7840H、16 个可见逻辑 CPU、WSL 可见内存约 15.62 GiB；Node `26.13.1`，vp 启动器 `1.8.0`、项目 `1.6.0`。
 
 | 导线数 |  组数 | 未决交点 | p50（ms） | p95（ms） |
 | -----: | ----: | -------: | --------: | --------: |

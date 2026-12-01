@@ -27,6 +27,24 @@
 - 回读：`circuitikz.readback.json` 从 SVG 文本元素的变换坐标按行/左右位置提取网标，记录坐标、`artifact_sha256` 和 `schema_version`；可由 `node readback-circuitikz.mjs circuitikz.diagram.svg > circuitikz.readback.json` 重建。`circuitikz.evidence.json` 由 `node make-circuitikz-evidence.mjs circuitikz.readback.json circuitikz.diagram.tex circuitikz.diagram.svg` 生成，分组为同一三个端子组。
 - 核对：`circuitikz.verify.json` 与 `circuitikz.receipt-check.json` 均为 `matches: true`。
 
+## 通用电阻实际矢量几何
+
+[只读提取器](readback-resistor-geometry.py)从两份锁定摘要的真实 SVG 路径测量 `R1`，不是解析 TeX/Python 源模板。CircuiTikZ 使用独立闭合矩形与引线路径；Schemdraw 的矩形和两段引线位于同一条路径。两者均实测矩形两侧中点与左右共轴引线相接。几何端点是引线外端，不把图上的圆点或网标当作标准图元的一部分。左右分别对应 VIN、VOUT 的证据仍来自上面的独立端子回读。
+
+| 实际产物   | 体框宽 × 高     |   宽高比 | 端子横向跨度 | 线宽（体框 / 引线） |
+| ---------- | --------------- | -------: | -----------: | ------------------- |
+| CircuiTikZ | 31.75 × 11.9062 | 2.666678 |   113.386969 | 0.797 / 0.3985      |
+| Schemdraw  | 36 × 18         |        2 |          144 | 2 / 2               |
+
+长度按各自 SVG 用户坐标记录，不把一份成图的坐标单位换算到另一份。由宽高比与线宽比可知二者并非同一个几何实现的等比缩放；[内置 SVG 候选](../../SYMBOL-AUDIT.md#s00555通用电阻内置-svg待核验)是另一个 5:1 的矩形。三者的外形相似不意味着任意一个几何符合标准。这里不含标准原图，也不给出合规判定或发布授权；未重新执行外部后端。
+
+```sh
+python3 -B docs/evidence/rlc-backends/readback-resistor-geometry.py
+python3 -B docs/evidence/rlc-backends/test-resistor-geometry.py -v
+```
+
+[取证回执](resistor-geometry.json)保存轮廓边界、引线端点与源 SVG 摘要。校验覆盖字节变动、重复矩形、断开引线和异常体框；不是任意 SVG 路径分析器。
+
 ## 边界
 
 - 两次执行都在独立隔离目录/venv 中进行，不是 Host `render_execute` 的受信 runner 授权路径；后者在真实宿主中仍返回 `SANDBOX_DENIED`。

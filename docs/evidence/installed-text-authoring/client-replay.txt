@@ -1,0 +1,24 @@
+✔ structured text preview uses the common Host and only adopts the IR on explicit action (135.311919ms)
+✔ failed or stale structured text receipts cannot replace editor contents (86.568982ms)
+✔ the local comparison gives a zoomable preview but does not become evidence or an attachment (40.017498ms)
+✔ malformed and late local images cannot revive a review after a session change (47.196899ms)
+✔ late Reader output cannot overwrite a pending import (10.507979ms)
+✔ late Reader output cannot overwrite a removed session (6.196339ms)
+✔ old file picks cannot carry image bytes or IR text into another session (7.683773ms)
+✔ a successful late Host crossing revision cannot replace a newly imported draft (24.306174ms)
+✔ a no-diagram response is distinguished from provisional IR and keeps the existing editor draft (7.478372ms)
+✔ workbench sends render-only candidate overrides and restoring Inherit removes them (131.635946ms)
+✔ workbench applies and clears an AND/OR instance choice through the common Host render action (115.601245ms)
+✔ instance choices cannot cross IR edits, successful validation, or Session changes (132.110818ms)
+✔ workbench hides instance choices for ambiguous identity or unsupported IR (3.903667ms)
+✔ workbench previews archived photo switches without resolving crossings or exporting SPICE (58.887258ms)
+✔ workbench redraws an archived RLC without inventing a crossing or unlocking export (90.777605ms)
+✔ workbench resets decisions across revisions and sessions, then routes an explicit review to Host (84.508571ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3178.009909

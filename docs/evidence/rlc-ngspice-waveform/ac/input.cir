@@ -1,0 +1,12 @@
+* Fixed passive RLC small-signal acceptance input
+V1 VIN 0 DC 10 AC 1 0
+R1 VIN VOUT 100
+L1 VOUT 0 10m
+C1 VOUT 0 100n
+.control
+set filetype=ascii
+ac lin 3 2516.460605 7549.381816
+write ac.raw v(vin) v(vout)
+quit
+.endc
+.end

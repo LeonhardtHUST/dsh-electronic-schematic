@@ -1,0 +1,33 @@
+{
+  "scope": "sidecar-per-sheet-not-live-client",
+  "sheets": {
+    "LoadSheet": {
+      "BUS": {
+        "pins": ["L1.1", "R2.1"],
+        "flags": 2
+      },
+      "RETURN_B": {
+        "pins": ["L1.2", "R2.2"],
+        "flags": 0
+      }
+    },
+    "SourceSheet": {
+      "BUS": {
+        "pins": ["C1.1", "R1.1"],
+        "flags": 2
+      },
+      "REF_A": {
+        "pins": ["C1.2", "R1.2"],
+        "flags": 1
+      }
+    }
+  },
+  "format_errors": 0,
+  "format_warnings": 0,
+  "sha256": {
+    "dsh-passive-flat-two-sheet.eprj3": "16fa4b7d95512f2a563f0a3cc0ea489ed4343532be19f54b62389c86ffa6d733",
+    "sch/Schematic1/LoadSheet.esch2": "cfb882e6ffaa2b73d5cc543159575c90cd6eebdb7f3dd3831ff6d72adddfa870",
+    "sch/Schematic1/SourceSheet.esch2": "ed1a0265d0330944116da2d7fd9915bf43521a7ea99ef9cd07bc66383442cefd",
+    "pcb/PCB1.epcb2": "3314b364fc07c8eb3dd7d087ea059764a96e5a2e4bc2f9a1a8d95fef27ee0716"
+  }
+}

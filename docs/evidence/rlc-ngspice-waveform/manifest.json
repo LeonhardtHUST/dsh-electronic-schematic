@@ -1,0 +1,73 @@
+{
+  "schema_version": "schematic-ngspice-waveform-evidence/1.0",
+  "scope": "isolated-local-bwrap-run-authorised-once-no-host-runner",
+  "date": "2026-12-01",
+  "tool": {
+    "name": "ngspice",
+    "version_line": "ngspice-42",
+    "path": "/usr/bin/ngspice",
+    "sha256": "820658317b0b54035208da41936fd6871ce924036e5ea4113a4168b821b7fc45"
+  },
+  "isolation": {
+    "bwrap": "bubblewrap 0.9.0",
+    "unshare_net": true,
+    "unshare_pid": true,
+    "dev_proc_tmpfs": true,
+    "clearenv": true,
+    "rlimits": {
+      "address_space_bytes": 536870912,
+      "file_size_bytes": 4194304,
+      "cpu_seconds": 20,
+      "open_files": 64,
+      "core": 0
+    },
+    "wall_clock_timeout_s": 90,
+    "writable": ["/work", "/tmp"],
+    "input_mount": "read-only /input.cir"
+  },
+  "runs": [
+    {
+      "analysis": "tran",
+      "input_sha256": "b69c71d6150b515a4f5e2efeb63f13af17989a7963173a9fff88048aedc847a5",
+      "input_bytes": 227,
+      "raw_sha256": "a7a4f74a548b8e13281d93960e7bef4a1576bf8e910c8da60df587316402c350",
+      "raw_bytes": 375695,
+      "samples_sha256": "3f4459357482241231a2f4d5c09656f1b155157057886076a0384e3fa6687cd0",
+      "sample_count": 5021,
+      "exit_code": 0,
+      "verify": {
+        "schema_version": "rlc-waveform-check/1.0",
+        "scope": "supplied-waveform-samples-only",
+        "analysis": "tran",
+        "sample_count": 5021,
+        "matches": true,
+        "reason": null
+      }
+    },
+    {
+      "analysis": "ac",
+      "input_sha256": "54fb643d1d090482dd6f08edfd435ba1cdadbb41b3f98c382475388aeef2893b",
+      "input_bytes": 222,
+      "raw_sha256": "cbe8557b04c6e4a51ef96d8c4e9ef6d90497f4c753622026cbcc708bd4fe4af1",
+      "raw_bytes": 652,
+      "samples_sha256": "63775a3ef88f45806a8e90e4f1de3a7741b554c8c858b2b0ad227aba9605b8fc",
+      "sample_count": 3,
+      "exit_code": 0,
+      "verify": {
+        "schema_version": "rlc-waveform-check/1.0",
+        "scope": "supplied-waveform-samples-only",
+        "analysis": "ac",
+        "sample_count": 3,
+        "matches": true,
+        "reason": null
+      }
+    }
+  ],
+  "limits": [
+    "No Host trusted runner or per-execution approval path was used.",
+    "Values come from a single local run; the verifier thresholds are fixture assertions, not measured solver accuracy.",
+    "Only the two frozen decks ran; no other inputs, models, or controls were accepted.",
+    "An exit code of 0 does not prove provenance of the archived files; digests only bind the archived bytes."
+  ],
+  "note": "Digests recomputed after repository formatting of the JSON archives."
+}

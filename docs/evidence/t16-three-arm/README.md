@@ -14,13 +14,13 @@
 
 ## 结果
 
-| 组       | 工具快照（host header）                  | 提示标记            | 输入 Token 合计 | 缓存读合计 | 输出合计 |
-| -------- | ---------------------------------------- | ------------------- | --------------: | ---------: | -------: |
-| idle/off | 无                                       | 无 schematic/Reader |         398,281 |    357,760 |      161 |
-| auto     | `schematic_status`, `schematic_activate` | 无 schematic/Reader |         399,443 |    359,424 |      205 |
-| always   | `schematic`, `schematic_status`          | schematic + Reader  |         402,436 |    361,472 |      265 |
+| 组       | 工具快照（host header）                  | 提示标记            | 输入 Token 合计 | 缓存读已知值之和 | 输出合计 |
+| -------- | ---------------------------------------- | ------------------- | --------------: | ---------------: | -------: |
+| idle/off | 无                                       | 无 schematic/Reader |         398,281 |          357,760 |      161 |
+| auto     | `schematic_status`, `schematic_activate` | 无 schematic/Reader |         399,443 |          359,424 |      205 |
+| always   | `schematic`, `schematic_status`          | schematic + Reader  |         402,436 |          361,472 |      265 |
 
-自动减 idle：输入 +1,162、缓存读 +1,664、输出 +44；always 减 idle：+4,155 / +3,712 / +104。原始合计随会话历史增长，差值只作描述，不归因为工具 schema/prompt 的因果开销。
+auto 减 idle 的完整十轮输入／输出差为 +1,162／+44；always 减 idle 为 +4,155／+104。缓存列仅为各组**已知值**之和（idle 9/10、auto 10/10、always 9/10）；原归档核验中的 `+1,664`、`+3,712` 只是部分总和相减，不是十轮缓存差值。用[新版对照器](../../TOKEN-BASELINE.md#三组脱敏记录的对照检查)重算时，该两项为 `null`。保留原始记录不变。原始合计随会话历史增长，差值只作描述，不归因为工具 schema/prompt 的因果开销。
 
 ## 文件与复跑
 

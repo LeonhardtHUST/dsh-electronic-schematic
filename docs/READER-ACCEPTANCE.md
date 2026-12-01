@@ -2,6 +2,41 @@
 
 本规程对应 [PRD §7、§13.3、§15](../spec/delivery-v1.0/DSH-Schematic-PRD.md#7-读图流水线与视觉模型) 与 [T03、T07、T12、T14、T17](ACCEPTANCE.md)。已取得固定 RLC 的真实 PNG → Reader 候选 IR → 本地 Default SVG 证据，以及非电路图（T11）与恶意文字（T14）两个真实负例；实际路由均为 OpenCode Go / `deepseek-v4.1-flash`。T03 已有[合成混合图的真实模型与离线重绘](evidence/reader-mixed/README.md)，T07 已有[真实低清照片裁片的歧义保留](evidence/reader-photo/README.md)，T12 已用真实 text-only 模型验证 fail-closed。还缺同一次工作流内的真实识读结果人工复核和安装后重绘；不能拼接不同样本的局部证据充当完整 E2E。
 
+## 读取子会话的最小工具权限（可选、失败关闭）
+
+包现在导出 [`src/policies/child-policy.js`](../src/policies/child-policy.js)：在 Agent Preset 内挂载后，子会话不能调用任何工具（`tools.restrict({ allow: [] })`）。把它登记为 preset，并在 Host 路由中把 Reader 指向它，即可让识图子会话只读图片、只产出临时 IR：
+
+```yaml
+# cordis.patch.yml（示意；id 与角色名以你安装的版本为准）
+- id: preset-schematic-sandboxed-reader
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: schematic-sandboxed-reader
+    plugins:
+      - id: child-policy
+        name: dsh-electronic-schematic/policies/child-policy
+```
+
+```json
+{
+  "reader": {
+    "subagents": { "roles": { "reader": { "preset_id": "schematic-sandboxed-reader" } } }
+  }
+}
+```
+
+配置了 `preset_id` 之后，`runSpawn` 在启动前要求 Host 的 preset 注册表里存在该未故障定义，启动后再核对子 Agent 实际绑定，任一不符都以 `SPAWN_PRESET_UNAVAILABLE` 拒绝并释放子会话，不回退到继承父权限。未配置 preset 的默认路径不变。
+
+[rc.5 原生回执](evidence/native-spawn-policy/rc5-child-preset.json)在真实 AgentLoop 与进程内 Spawn 上验证：子请求工具声明为空、子会话绑定该 preset；换成未注册 id 时直接拒绝且没有适配器请求。两次运行结果一致。
+
+同一原生探针再以该 preset 跑完整 Reader：[回执](evidence/native-spawn-policy/rc5-reader-preset.json)显示子会话仍收到真实本地图片附件、工具声明为空、无法看到全局 canary，11 对命令、临时 IR、合成复核与取消路径全部通过，两次运行一致。说明限制工具不会切断图片派发。
+
+同一机制也适用于可选角色：[角色回执](evidence/native-spawn-policy/rc5-role-preset.json)显示配置 `subagents.roles.topology_auditor.preset_id` 后，拓扑审计子会话看不到全局 canary、零工具声明，且仍返回未合并提案；未配置 preset 的对照子会话仍看得到 canary。
+
+安装后复验：归档 `6cfec26b…` 经官方 CLI 装入隔离 profile 并通过 5/5 检查；`dsh-electronic-schematic/policies/child-policy` 从 profile 的 `node_modules` 解析到实际文件，探针在该安装上仍得到空工具声明与正确 preset 绑定，卸载后组合逐字节恢复（[回执](evidence/native-spawn-policy/installed-child-preset.json)）。
+
+边界：preset 不是文件或进程沙箱，模块仍由 Host 加载；工具限制只覆盖本次会话绑定，`delivery: caller` 会话冷恢复会按 preset 的**当前**定义重新挂载（见[冷恢复反例](HOST-ACCEPTANCE.md#delivery-caller-冷恢复反例)），因此必须保护该 preset 的定义不被替换——[同名替换探针](HOST-ACCEPTANCE.md#同名-preset-替换时拒绝冷恢复)说明可用独立门禁检查活动模块。未验证真实模型、图片派发或跨进程恢复；生产默认仍未开启此 preset。
+
 ## 准备样本与路由
 
 1. 先完成[宿主安装验收](HOST-ACCEPTANCE.md)中的加载和入口检查。用专用测试会话，核对候选包摘要、DSH 版本、激活模式和生效配置。未经用户授权，不安装或转发图片；换 provider、model 或回退目标时重新确认该接收方及图片范围。拒绝使用任意 URL、凭据或未注册路由。
@@ -17,15 +52,19 @@
 
 ## 本地复核回放与安装后取证
 
-`vp exec node --test tests/client/crossing-review.test.js tests/client/workbench-crossing.test.js` 使用 Workbench 事件处理器、测试用 React 绑定及实际 Host 操作层，不启动浏览器、DSH 或模型。归档照片的 X1/X2 应出现在待定列表，**均不可按现有裁片确认**；网表因两个未决点拒绝，Default SVG 可显示两个明确标为打开的 SPST 候选及四个原有端子网标，仍在单独区域标出两个交点待定。预览重排不是照片几何重建，不会把潜在机械联动解释成电气连接。归档 RLC 无观测交点，可重绘带未决警告的 Default SVG，不能确认虚构交点。另用合成示例测试明确选择、工作台草稿重置、审计修订与重绘；合成确认不能替代照片人工确认。新增回放用真实 PNG 字节验证本地对照图仅产生 `data:image/png` 视图、更换缩放不改 IR、复核不携带图片、Reader 不能使用该图；无效 PNG 和迟到读取不回填。回放没有运行浏览器图像解码或作人工像素判断。
+`vp exec node --test tests/client/crossing-review.test.js tests/client/workbench-crossing.test.js` 使用 Workbench 事件处理器、测试用 React 绑定及实际 Host 操作层，不启动浏览器、DSH 或模型。归档照片的 X1/X2 应出现在待定列表，**均不可按现有裁片确认**；网表因两个未决点拒绝，Default SVG 可显示两个明确标为打开的 SPST 候选及四个原有端子网标，仍在单独区域标出两个交点待定。预览重排不是照片几何重建，不会把潜在机械联动解释成电气连接。归档 RLC 无观测交点，可重绘带未决警告的 Default SVG，不能确认虚构交点。另用合成示例测试明确选择、工作台草稿重置、审计修订与重绘；合成确认不能替代照片人工确认。新增回放用真实 PNG 字节验证本地对照图仅产生 `data:image/png` 视图、更换缩放不改 IR、复核不携带图片、Reader 不能使用该图；无效 PNG 和迟到读取不回填。另从[已安装的 Client 与 Host 归档](evidence/installed-local-review/README.md)透过内存 Remote 回放同一套交互。两种回放均未运行浏览器图像解码或作人工像素判断。
 
 在事件回放中延迟本地文件读取和命令响应：替换草稿或原会话消失后，迟到的 Reader 响应不回填草稿；一次成功的 Host 交点确认也不能覆盖等待期间新导入的草稿。切换会话清空当前待上传图片，切换前启动的文件读取不能在新会话生效。迟到结果的门禁是 Client 归属校验，不会撤销已发往 Host 的操作、附件准入或计费。`noDiagram` 分支仅用模拟回执验证专门提示，不能替代真实非电路图或照片闭环验收。
 
 在同一已安装工作台衔接正例时，可使用[自有 RLC 打印母本](evidence/reader-review-fixture/README.md)，再采集能读出元件、但看不清一处弧桥的实拍照片。母本已核对浏览器几何，实拍和独立盲标尚未采集；如果 Reader 可访问母本或参考答案，只能作为非盲试跑。该交点应在两条可独立辨认的网络之间；先由人员基于母本盲标、锁定两份图的摘要和局部区域，仅向获准的 Reader 路由送照片。若照片不能读出必要拓扑或 Reader 未保留候选，就记录失败并换样本；不改写原始 Reader IR 以制造成功。只有比对到明晰母本后，才在工作台对该交点提交 `disconnected` 并验证原图观测、IR 状态与导出门禁仍保留。该规程未新增采样或模型派发；源码及回放测试不代表当前运行中的 DSH 已加载该版本。
 
+## 真实工作台的历史照片未决分支
+
+[已认证工作台实测](evidence/workbench-live-photo-archive/README.md)导入既有真实照片 IR 后校验、保留 X1/X2 未决、完成 Default 重绘和 SVG 下载，并拒绝断言式网表。文件选择工具拒绝打开原图对照，未尝试绕行。没有派发模型请求、提交连接决议或完成独立人工复核；此结果只覆盖下游未决分支，不替代本页的完整验收规程。
+
 ## DSH rc.5 盲读的宿主边界
 
-当前 Reader 的默认 native Spawn 不复制父会话聊天记录，但仍共享宿主，默认继承 preset、目录与可用工具；其公开启动参数没有逐次工具过滤。插件要求宿主支持 `depthLimit`，并使用绝对上限 `maxDepth: 1`；委派子会话不再启动本插件的 Reader 或角色，但这不限制宿主其他工具。等待 `startActivation()` 返回后再过滤已经太迟：首条任务已入队。`subagent/start` 通知不是可拒绝的门禁。只换目录也可能把旧目录通过宿主通知带入首步。历史真实 Reader 用过本机工具，因此这些运行不能证明最小权限。[发行版拓扑审计探针](HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)还在不同 Session 的子请求中观察到同一 Context 的全局工具。
+当前 Reader 的默认 native Spawn 不复制父会话聊天记录，但仍共享宿主，**默认**继承 preset、目录与可用工具；公开启动参数没有逐次工具过滤，需要按上文用受限 preset 显式收紧（未配置时仍是继承）。插件要求宿主支持 `depthLimit`，并使用绝对上限 `maxDepth: 1`；委派子会话不再启动本插件的 Reader 或角色，但这不限制宿主其他工具。等待 `startActivation()` 返回后再过滤已经太迟：首条任务已入队。`subagent/start` 通知不是可拒绝的门禁。只换目录也可能把旧目录通过宿主通知带入首步。历史真实 Reader 用过本机工具，因此这些运行不能证明最小权限。[发行版拓扑审计探针](HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)还在不同 Session 的子请求中观察到同一 Context 的全局工具。
 
 若要宣称盲读，先在部署方获准的专用 Host 以假模型适配器取证，再接真实图像。候选设计为固定 Reader preset、预留子会话 ID、创建时验证作用域、最终 LLM 请求在适配器前校验零工具与内容白名单，取消/卸载前不提前撤掉守卫。`restrict({allow:[]})` 只遮罩继承工具，不能代替最终检查：子会话自身注册、PTC 的 `run_code` 和 structured output 的 `structured_output` 仍需排除。验收须故意加入额外工具、上下文、父目录通知或续跑，并断言适配器调用为零。零工具模式继续走文本 JSON + Host 完整校验。此 Native Spawn 设计尚未接线、未测，不把精简归档当作隔离。
 

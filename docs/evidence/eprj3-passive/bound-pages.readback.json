@@ -1,0 +1,47 @@
+{
+  "scope": "two-sheet-sidecar-readback-no-client-union",
+  "sheets": {
+    "RootSheet": [
+      {
+        "name": "NET_1",
+        "flags": 1,
+        "pins": ["R1.1"]
+      },
+      {
+        "name": "NET_4",
+        "flags": 0,
+        "pins": ["R1.2", "R2.1"]
+      },
+      {
+        "name": "REF",
+        "flags": 1,
+        "pins": ["R2.2"]
+      }
+    ],
+    "BranchSheet": [
+      {
+        "name": "NET_1",
+        "flags": 1,
+        "pins": ["R3.1"]
+      },
+      {
+        "name": "NET_2",
+        "flags": 0,
+        "pins": ["R3.2", "R4.1"]
+      },
+      {
+        "name": "REF",
+        "flags": 1,
+        "pins": ["R4.2"]
+      }
+    ]
+  },
+  "format_errors": 0,
+  "format_warnings": 0,
+  "sha256": {
+    "dsh-flat-passive-fixture.eprj3": "caef0b8904d1881a2720301499ade7638d9cbfad47b3c170b0e99e8160ef7103",
+    "sch/Schematic1/RootSheet.esch2": "6e06da3c25d23a4762bee59933af0ccf056cfd56889e4f735ff10439650902de",
+    "sch/Schematic1/BranchSheet.esch2": "042d871bb31f2cf593beee4c8ef2d6a41bab36c471ca3722c85c77723693744f",
+    "pcb/PCB1.epcb2": "3314b364fc07c8eb3dd7d087ea059764a96e5a2e4bc2f9a1a8d95fef27ee0716"
+  }
+}

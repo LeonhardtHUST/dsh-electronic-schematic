@@ -1,0 +1,5 @@
+脚本: lint-layout.js
+退出码: 0
+--- stdout ---
+  Schematic1/P1: 4 parts, 16 wire segments, score 100
+layout score 100/100 (0 error(s), 0 warning(s))

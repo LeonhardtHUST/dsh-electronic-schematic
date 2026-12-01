@@ -46,4 +46,44 @@ vp exec node docs/evidence/eprj3-passive/verify.mjs "$scratch"
 | VIN  | R1.1、R2.1 |      0 |
 | VOUT | C1.1、L1.2 |      0 |
 
-[归约回执与摘要](readback-rlc-v0.4.4.json)保存 8/8 端子、一枚额外的 REF 标志与 16 段导线；无重复或悬空端子，无侧车网表警告。格式校验 0 错误、0 警告，布局 lint 100/100，ERC 保留 VIN/VOUT 两条 `W001`。PCB 仍是空存根。实际项目暂存于 `/tmp/schematic-eprj3-rlc.Eu5hnX/project`，与原 RC 夹具分开。没有打开 EDA 客户端或运行求解器；REF 标志不证明 SPICE 节点 0，`L0603` 也不是实际器件或生产封装验收。
+[归约回执与摘要](readback-rlc-v0.4.4.json)保存 8/8 端子、一枚额外的 REF 标志与 16 段导线；无重复或悬空端子，无侧车网表警告。格式校验 0 错误、0 警告，布局 lint 100/100，ERC 保留 VIN/VOUT 两条 `W001`。PCB 仍是空存根。本次基线项目曾暂存于 `/tmp/schematic-eprj3-rlc.Eu5hnX/project`，旧临时目录已清理；可用下方入口重建。没有打开 EDA 客户端或运行求解器；REF 标志不证明 SPICE 节点 0，`L0603` 也不是实际器件或生产封装验收。
+
+### 重建客户端专用测试工程
+
+```sh
+vp exec node scripts/rebuild-eprj3-rlc-fixture.mjs "$CLI"
+```
+
+`CLI` 指向可信且本机已安装的 `lceda-connect 0.4.4` 的 `dist/cli.mjs` 绝对路径。本脚本同时核对包清单和 `--version`，只读固定 IR 和封装表，重算设计摘要。它在新临时目录试跑、落盘、做格式检查和独立端子回读；仅当归约回执及各摘要与历史 **0.4.4** 基线一致时输出 `project_index`。失败时不替代目标产物，也不删目录，以便检查日志。2026-11-30 用固定版本实际重建通过，8/8 端子、4 网和 1 个 REF；不打开客户端或执行仿真。2026-12-01 在同一重建工程上补跑并归档[侧车门禁](gates-2026-12-01/manifest.json)：ERC 两条 `W001`（VIN/VOUT 无电源旗标，保留不改）、布局 lint 4 器件/16 线 100/100、PCB DRC 空板 placed-only 100/100。2026-12-01 复跑同一命令仍 `archive_match: true`。[原始 stdout](rebuild-2026-12-01.raw.json) 由脚本直接产生（含 `scope/version/archive_match/client_readback` 与临时路径）；[摘要](rebuild-2026-12-01.json) 是**人工转录**并标明来源、脚本摘要与读取的回执摘要，不是脚本输出格式。从该次 readback 得到 9 个含 REF 标记的引脚、16 段线、4 个网（MID/REF/VIN/VOUT）与 REF 参考地标志；工程本体仍在临时目录，未归档。
+
+客户端验收时由操作者打开输出的测试索引（Windows 从相应 WSL 发行版访问，保留同目录下的工程子目录）。先核对项目、页和图元，再按上表对照由客户端独立导出的网表；不打开、替换或保存其他工程。Windows 原生 MCP 的 `eprj3_netlist` 已通过 WSL 共享路径离线读到重建项目：`Schematic1/P1`、9 个引脚（含 REF 标志）、16 段线、4 网、0 悬空、0 警告；PCB 存根仍空。这是同版侧车跨 OS 文件访问，不是独立客户端实现。同期读探针未连接 CDP 或 bridge，客户端打开和读回仍未测。
+
+## 0.4.4 两页平面夹具
+
+在全新 `scratch` 下用 [固定两页设计](flat-two-sheet.design.json)替换原 `design.json`，按上文 `--dry-run` / `--schematic-only` 流程落盘，再输出 `validate.json` 与 `netlist.json`。2026-12-01 另做两次独立构建并归档原始输出（[两跑回执](flat-two-sheet-2026-12-01/manifest.json)）：两页各 2 器件 4 线段、lint 均 100/100，逐页 netlist 两次逐字节一致（`NET_1` 分属两页、`NET_4`/`NET_2` 隔离、`REF` 各一）。对照执行 `vp exec node docs/evidence/eprj3-passive/verify-flat-two-sheet.mjs "$scratch"`；[实际归约回执](flat-two-sheet.readback.json)含两页端子组、端口/旗标计数及项目文件摘要。只比较每页成员，不从同名标签推断客户端已合并跨页网络。该夹具手工编写，不是 v1 IR 到层次项目的适配器。
+
+## 显式绑定封套的平面投影
+
+[两个实例](bound-pages.wrapper.json)重复使用 `R1`、`R2` 与局部网名 `GND`。根 `BUS` 与子 `IN` 显式绑定，根 `REF_A` 与子 `RET` 绑定到同一个参考组；两个 `GND` 没有绑定。[封装分配](bound-pages.footprints.json)按实例和位号显式列出，不从名称猜测。导出器只写设计 JSON 与位号映射，不改输入，不能打开 EDA 或运行生成器。它重命名根页 `R1/R2`、子页 `R3/R4`，按已解析的组而不是局部网名编号。
+
+```sh
+vp exec node scripts/export-eprj3-flat-pages.mjs docs/evidence/eprj3-passive/bound-pages.wrapper.json docs/evidence/eprj3-passive/bound-pages.footprints.json > "$scratch/projection.json"
+vp exec node -e 'process.stdout.write(JSON.stringify(JSON.parse(require("node:fs").readFileSync(process.argv[1])).design,null,2)+"\n")' "$scratch/projection.json" > "$scratch/design.json"
+# 用前面的同版 --dry-run / --schematic-only 流程构建，再生成 validate.json/netlist.json。
+vp exec node docs/evidence/eprj3-passive/verify-bound-pages.mjs "$scratch"
+```
+
+0.4.4 在两个独立目录实际生成，格式 0 错误、0 警告，布局 lint 两次 100/100。对落盘后侧车回读的分组按手录预期核对，未用中间设计作答案。根和子页各有 4 个线段，实际 **8/8** 器件端子匹配；跨页信号 `NET_1` 和参考 `REF` 各有两个同名端口或旗标，两组局部 `GND` 分别回读为 `NET_4`、`NET_2`。同版侧车另经 WSL 路径读到同样的网名与导线数；**“0 悬空”没有归档回执**，已改为只描述可复核的事实——逐页 netlist 中每个器件端子都出现在某个网络下。[netcheck](flat-two-sheet-2026-12-01/manifest.json) 在本工程返回 `NO_PAD`（PCB 为空存根，预期），不能用来支持该说法。两次独立构建的 lint 与逐页 netlist 已归档且逐字节一致（同一回执）。同一 [归约回执与项目摘要](bound-pages.readback.json) 两次一致。此处是侧车回读，不是独立第二种实现或 EDA 客户端全工程合并；没有层次导航、封装多单元或仿真，PCB 仍是空存根。
+
+### Windows 客户端全工程网表验收
+
+1. 用前节在独立目录生成测试工程并核对[文件摘要](bound-pages.readback.json)。在 Windows 嘉立创 EDA 专业版仅打开该工程索引，确认项目 `dsh-flat-passive-fixture` 包含 `Schematic1` 下的 `RootSheet`、`BranchSheet`。记下实际客户端版本；不要打开、修改或保存其他工程。
+2. 从客户端导出 **嘉立创 EDA / JLCEDA 原始 `.enet`**。如果可以选范围，选择包含两页的整份原理图。原始文件保存在本地，不上传；记录导出范围，不能把逐页导出拼接或手改为全工程结果，也不能用侧车 `eprj3 netlist` 的 JSON 代替。只需导出，无需保存项目。确认工程身份与导出范围之后再运行：
+
+   ```sh
+   vp exec node scripts/verify-eprj3-bound-pages-enet.mjs "$CLIENT_ENET"
+   ```
+
+3. 预期实际全局端子组为 `NET_1 = R1.1 + R3.1`、`REF = R2.2 + R4.2`、`NET_4 = R1.2 + R2.1`、`NET_2 = R3.2 + R4.1`。只要丢页、错接、短接、悬空或有额外端子就不通过。检测到**同一器件位号**多次出现时拒绝输入（按不支持处理，不是可分类的差异），不把后项覆盖当作成功。真实导出里的端口、旗标、电源符号（无位号或 `#` 前缀）以及无引脚的标签组件会被计数后跳过，不算额外器件端子；UTF-8 BOM 会被剥离。结构支持但与命名或分组不匹配时返回 `2`（纯改名也走这一路径：拓扑正确但命名不同，自动化检查不要把 `2` 当作“接线错误”）（只展示夹具的已知端子、预期网络及差异计数）；输入不支持或读不了时返回 `1`；命名与拓扑均匹配返回 `0` 并附文件摘要。即使仅改网名不改拓扑，也单独报告而不判为完全匹配。参考网络名匹配不证明求解器把它作为节点 `0`。
+
+[验收器](../../../scripts/verify-eprj3-bound-pages-enet.mjs)只面向本夹具，读取锁定 `lceda-connect 0.4.4` 简化器所用的原始 ENET `2.0.0` 字段（`components.*.props.Designator` 和 `pinInfoMap.*.net`）；只打开所给网表，不读取其他工程文件，不输出项目 ID 或实际未知网名。还需用真实输出确认这些字段及全工程导出范围。当前 [正、反例测试](../../../scripts/verify-eprj3-bound-pages-enet.test.mjs)均为合成文件，客户端 CDP 和 bridge 未连通，**没有取得实际 `.enet`**。脚本检验内容，不认证来源、客户端版本或项目 ID。

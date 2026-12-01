@@ -1,0 +1,12 @@
+* Fixed passive RLC transient acceptance input
+V1 VIN 0 PWL(0 0 10u 0 11u 10 500u 10)
+R1 VIN VOUT 100
+L1 VOUT 0 10m
+C1 VOUT 0 100n
+.control
+set filetype=ascii
+tran 0.1u 500u 0 0.1u
+write tran.raw v(vin) v(vout)
+quit
+.endc
+.end

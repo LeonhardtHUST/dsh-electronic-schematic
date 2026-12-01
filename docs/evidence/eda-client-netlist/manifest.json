@@ -1,0 +1,61 @@
+{
+  "schema_version": "eda-client-netlist/1.0",
+  "date": "2026-12-01",
+  "scope": "real JLCEDA Pro client read of the rebuilt fixture (single schematic page)",
+  "client": {
+    "name": "嘉立创EDA(专业版)",
+    "version": "V4.1.105.0339a6cd",
+    "electron": "41.2.1-jlc-sa-win-x64.6",
+    "chrome": "146.0.7680.188",
+    "transport": "CDP 9222 (Windows-native MCP)"
+  },
+  "project": {
+    "name": "dsh-passive-fixture",
+    "boards": ["Board1"],
+    "schematics": 1,
+    "pages": ["P1"],
+    "pcb": ["PCB1"]
+  },
+  "read": {
+    "api": "A.sch_Netlist.getNetlist()",
+    "version": "2.0.0",
+    "bytes": 7658,
+    "sha256": "252e78e2b6f23f4f4a0a4426e959f9c4f1907c466759d314a174b5715ea46042"
+  },
+  "evidence": {
+    "sanitized": "enet-sanitized.json",
+    "expected": "groups.expected.json",
+    "sanitized_sha256": "a67584aaf7fa75e11e18ff691c35887b3670f963bd853283ac26d31648ce213d",
+    "expected_sha256": "92914cab8b7fa1728a1c05d7c6842544141c1b16b0d3f8fc147e87a626c49d8e"
+  },
+  "verification": {
+    "command": "vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-netlist/enet-sanitized.json docs/evidence/eda-client-netlist/groups.expected.json",
+    "matches": true,
+    "groups": {
+      "MID": ["L1.1", "R1.2"],
+      "REF": ["C1.2", "R2.2"],
+      "VIN": ["R1.1", "R2.1"],
+      "VOUT": ["C1.1", "L1.2"]
+    }
+  },
+  "limits": [
+    "Single schematic page; cross-page merge and hierarchy are not covered.",
+    "The netlist was read through the client API, not exported as a .enet file from the manufacture menu.",
+    "The PCB is an empty stub; no layout/DRC evidence is implied.",
+    "Project and component internal UUIDs were removed from the archived copy."
+  ],
+  "export_file": {
+    "api": "A.sch_ManufactureData.getNetlistFile(name, \"JLCEDA\")",
+    "name": "dsh-passive-fixture.enet",
+    "bytes": 7658,
+    "sha256": "252e78e2b6f23f4f4a0a4426e959f9c4f1907c466759d314a174b5715ea46042",
+    "matches_api_read": true,
+    "note": "导出的 .enet 与 sch_Netlist.getNetlist() 逐字节相同。"
+  },
+  "client_drc": {
+    "api": "A.sch_Drc.check(false, false, true)",
+    "issues": 0,
+    "note": "客户端自身的原理图检查返回空数组"
+  },
+  "checker_difference": "侧车 ERC 对单页夹具报 2 条 W001（VIN/VOUT 无电源旗标）；客户端 sch_Drc.check 报 0 条。两者规则集不同，不能互相替代，也不代表哪一方\"更正确\"。"
+}

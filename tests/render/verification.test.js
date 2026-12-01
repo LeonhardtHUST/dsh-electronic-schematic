@@ -39,3 +39,15 @@ test('non-strict output remains explicitly unverified and source-only', () => {
   assert.equal(result.report.claim_strict_compliance, false);
   assert.ok(result.warnings.length);
 });
+
+test('the strict rejection points at the pending audit records', () => {
+  const ir = JSON.parse(readSpec('examples/rc-verified.ir.json'));
+  try {
+    renderSchematic(ir, { backend: 'svg', preset: 'gbt-strict' });
+    assert.fail('strict preset must reject unverified glyphs');
+  } catch (error) {
+    assert.equal(error.code, 'SYMBOL_UNVERIFIED');
+    assert.equal(error.details.audit_records, 'docs/standards-audit/glyph-records.yaml');
+    assert.match(error.details.remediation, /need reviewer sign-off/u);
+  }
+});

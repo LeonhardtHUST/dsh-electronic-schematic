@@ -72,6 +72,8 @@ vp exec node --test scripts/verify-rlc-waveform.test.mjs
 
 没有用求解器做 canary；真实 ngspice 的启动依赖、行为、原始输出与异常终止仍须获授权后独立复验，不把该探针连到 `simulate_execute` 或用其声明产品 runner 通过。
 
+用户本轮另行授权后，两份已冻结输入在该类隔离下实际执行：`tran` 5,021 行与 `ac` 3 行原始 ASCII 输出经列名转换后，由 `verify-rlc-waveform.mjs` 判定 `matches: true`。工具、隔离参数与全部摘要见[波形执行证据](evidence/rlc-ngspice-waveform/README.md)。这仍不是 Host 受信 runner，也不扩大解析基准或阈值。
+
 ### 只读转换 ngspice 文本波形
 
 对授权 runner 已生成的单一 ASCII raw plot，可不经人工抄列，直接转换后调用独立解析基准：

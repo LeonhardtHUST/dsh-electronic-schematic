@@ -1,0 +1,7 @@
+schematic-passive/1
+circuit RLC_SERIES_PARALLEL
+ref GND
+V1 VIN GND 10 V
+R1 VIN VOUT 100 Ohm
+L1 VOUT GND 0.01 H
+C1 VOUT GND 1e-7 F

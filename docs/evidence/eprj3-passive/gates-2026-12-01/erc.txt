@@ -1,0 +1,7 @@
+脚本: erc.js
+退出码: 1
+--- stdout ---
+warn W001: power net "VIN" has no power flag (drawn as a plain wire)
+  fix: declare "VIN" in the design's "powers" (style "up" for supplies, "down" for ground)
+warn W001: power net "VOUT" has no power flag (drawn as a plain wire)
+  fix: declare "VOUT" in the design's "powers" (style "up" for supplies, "down" for ground)

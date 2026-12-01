@@ -219,7 +219,8 @@ test('built-in SVG is self-contained and carries the golden terminals and labels
   // Only assert the primitives the built-in renderer actually draws.
   assert.match(groups.get('V1').content, /<circle\b[^>]*r="32"/);
   assert.match(groups.get('R1').content, /<rect\b/);
-  assert.match(groups.get('L1').content, /<path\b[^>]*d="[^"]*c/);
+  // S00583 shape class is 半圆+直线: four r=15 semicircles across the 120-unit span.
+  assert.match(groups.get('L1').content, /<path\b[^>]*d="[^"]*a15 15 0 0 1 30 0/);
   const lineTags = groups.get('C1').content.matchAll(/<line x1="([\d.]+)"[^>]*x2="([\d.]+)"/g);
   const capacitorLines = [...lineTags].map((match) => ({
     x1: Number(match[1]),

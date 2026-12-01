@@ -152,7 +152,7 @@ export function registerTools(ctx, runtime) {
 
   const heavyTool = definition(
     'schematic',
-    'Run one schematic workbench action over an IR: validate, report, components_csv, erc, simulate (prepare only), preset, power, catalog, route, netlist, render, examples, reader, role, settings. Returns a JSON envelope.',
+    'Run one schematic workbench action: validate, report, components_csv, erc, simulate (prepare only), preset, power, catalog, route, netlist, render, draw_text, examples, reader, role, settings. Returns a JSON envelope.',
     HEAVY_PARAMETERS,
     async (args, exec) => {
       const current = state(exec.agent, { admittedOnly: true });
@@ -167,16 +167,8 @@ export function registerTools(ctx, runtime) {
           error: { code: error.code ?? 'INVALID_REQUEST', message: error.message },
         };
       }
-      return operate(
-        {
-          action: args.action,
-          ir: args.ir,
-          options: args.options,
-          prompt: args.prompt,
-          role: args.role,
-        },
-        { agent: exec.agent, signal: exec.signal },
-      );
+      // Preserve field presence after the tool whitelist has been checked.
+      return operate({ ...args }, { agent: exec.agent, signal: exec.signal });
     },
   );
   ctx.effect(

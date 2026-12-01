@@ -1,0 +1,45 @@
+{
+  "schema_version": "eprj3-offline-rebuild-summary/1.0",
+  "kind": "transcribed-summary-of-raw-output",
+  "raw_output": {
+    "file": "rebuild-2026-12-01.raw.json",
+    "sha256": "590e37e1a8b10f8e9901f193dc0bbeade4083e576673104c1d3db9af034e7861"
+  },
+  "command": "vp exec node scripts/rebuild-eprj3-rlc-fixture.mjs \"$CLI\"  # CLI = lceda-connect 0.4.4 dist/cli.mjs",
+  "script_sha256": "2b5958295fb8eedf3ffa04571c89cf749c94b424ba93127ea27a3ef9468df91e",
+  "connector": "lceda-connect 0.4.4 (linux)",
+  "raw_fields": {
+    "scope": "fixed-offline-project-only",
+    "version": "0.4.4",
+    "archive_match": true,
+    "client_readback": "not-performed"
+  },
+  "readback_source": {
+    "path_as_reported": "/tmp/schematic-eprj3-client-fixture-AI8OTm/readback.json",
+    "sha256": "42ee336f127f111d7d82bf6a07a7ef009800257b1c23bdc73956ff62e9946cca"
+  },
+  "derived": {
+    "schematic_pins_including_ref_marker": 9,
+    "wires": 16,
+    "groups": {
+      "MID": ["L1.1", "R1.2"],
+      "REF": ["C1.2", "R2.2"],
+      "VIN": ["R1.1", "R2.1"],
+      "VOUT": ["C1.1", "L1.2"]
+    },
+    "format_gate": true,
+    "digests": {
+      "ir": "96efa028f7f8c75e9ff58128f5b6b89c879a854856a98cd2964a4f22973279f6",
+      "footprints": "baa84571c4cc0c581b967351017f38d5ad2ce62dff2e3dd729d1f33badc077e6",
+      "design": "52210040990ea0b7a575f54cb5d793f467fb2edf517dcd9e81d6f51bc1ebc358",
+      "index": "5fbec44f835e5f44b4942e9ba982c7855025360319e8a6c639fa5c149f23ff48",
+      "schematic": "68e09914616ffc9f0a9e30ea61ab422eb6a7ae4bd97cf4a5381846ecc671f0a2",
+      "pcb_stub": "3314b364fc07c8eb3dd7d087ea059764a96e5a2e4bc2f9a1a8d95fef27ee0716"
+    }
+  },
+  "limits": [
+    "project_index/readback paths are temporary and were not archived by the script.",
+    "This file is a transcription; the raw stdout is the authoritative receipt.",
+    "Sidecar output only; no EDA client export."
+  ]
+}

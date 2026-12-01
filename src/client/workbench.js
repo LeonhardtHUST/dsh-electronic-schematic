@@ -18,6 +18,7 @@ import {
   READER_THINKING_VALUES,
   ROLE_IMAGE_ROLES,
   ROLE_NAMES,
+  authoredIrText,
   buildCrossingConfirmation,
   buildPowerOptions,
   buildPowerPresentation,
@@ -104,7 +105,11 @@ const OVERRIDE_OPTION_KEYS = {
 };
 
 const EMPTY_CROSSING_DRAFT = Object.freeze({ crossingId: '', resolution: '', note: '' });
+const TEXT_BACKENDS = ['svg', 'circuitikz', 'schemdraw'];
+const TEXT_EXAMPLE =
+  'schematic-passive/1\ncircuit RC\nref GND\nV1 VIN GND 10 V\nR1 VIN VOUT 100 Ohm\nC1 VOUT GND 1e-7 F';
 const DOCUMENT_ACTIONS = new Set([
+  'draw_text',
   'reader',
   'role',
   'validate',
@@ -236,6 +241,12 @@ export function createWorkbench({ React, commands }) {
     const rows = React.useMemo(() => pickSessionRows(listState), [listState]);
     const [sessionId, setSessionId] = React.useState('');
     const [irText, setIrText] = React.useState('');
+    const [authorText, setAuthorText] = React.useState('');
+    const [authorBackend, setAuthorBackend] = React.useState('svg');
+    const [authorReplace, setAuthorReplace] = React.useState(false);
+    const [authorAdopted, setAuthorAdopted] = React.useState(false);
+    const authorTooLarge =
+      authorText.length > 16 * 1024 || new TextEncoder().encode(authorText).length > 16 * 1024;
     const [logicInstances, setLogicInstances] = React.useState(null);
     const [examples, setExamples] = React.useState([]);
     const [result, setResult] = React.useState(null);
@@ -272,7 +283,7 @@ export function createWorkbench({ React, commands }) {
     }, []);
     // Synchronous generation changes fence already-started commands and file reads,
     // including when the same session ID or identical editor text is restored later.
-    const scope = React.useRef({ sessionId: '', session: 0, document: 0 });
+    const scope = React.useRef({ sessionId: '', session: 0, document: 0, author: 0 });
     const switchSession = React.useCallback(
       (id) => {
         if (id === scope.current.sessionId) return;
@@ -280,6 +291,10 @@ export function createWorkbench({ React, commands }) {
         scope.current.session++;
         scope.current.document++;
         setSessionId(id);
+        setAuthorText('');
+        setAuthorBackend('svg');
+        setAuthorReplace(false);
+        setAuthorAdopted(false);
         setAttachment(null);
         setResult(null);
         setSaveNote('');
@@ -364,6 +379,9 @@ export function createWorkbench({ React, commands }) {
         if (busyRef.current || sessionId !== scope.current.sessionId) return;
         const origin = { ...scope.current };
         busyRef.current = true;
+        setAuthorReplace(false);
+        setAuthorAdopted(false);
+        if (action === 'draw_text') setResult(null);
         setBusy(action);
         setCopied(false);
         if (action === 'validate') resetCrossingReview();
@@ -380,7 +398,8 @@ export function createWorkbench({ React, commands }) {
         setBusy(null);
         if (
           origin.session !== scope.current.session ||
-          (DOCUMENT_ACTIONS.has(action) && origin.document !== scope.current.document)
+          (DOCUMENT_ACTIONS.has(action) && origin.document !== scope.current.document) ||
+          (action === 'draw_text' && origin.author !== scope.current.author)
         )
           return;
         if (!response.ok) {
@@ -539,6 +558,16 @@ export function createWorkbench({ React, commands }) {
       netlist: () => runWithIr('netlist'),
       render_execute: () => runWithIr('render_execute', renderSelection()),
       render: () => runWithIr('render', renderSelection()),
+      draw_text: () => {
+        if (authorTooLarge || !authorText.trim()) return;
+        void run(
+          'draw_text',
+          buildSchematicRequest({
+            action: 'draw_text',
+            options: { text: authorText, backend: authorBackend },
+          }),
+        );
+      },
       preset: () =>
         void run('preset', {
           action: 'preset',
@@ -636,11 +665,12 @@ export function createWorkbench({ React, commands }) {
       source: 'downloadSource',
       artifact: 'downloadArtifact',
       receipt: 'downloadReceipt',
+      ir: 'downloadAuthoredIr',
       result: 'download',
     };
     const svgPreview =
       result?.ok &&
-      result.action === 'render' &&
+      (result.action === 'render' || result.action === 'draw_text') &&
       typeof result.data.svg === 'string' &&
       result.data.svg.trim() !== ''
         ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.data.svg)}`
@@ -663,6 +693,25 @@ export function createWorkbench({ React, commands }) {
       replaceIrText(text);
       setResult(null);
     };
+    const editAuthor = (value, setValue) => {
+      scope.current.author++;
+      setAuthorReplace(false);
+      setAuthorAdopted(false);
+      setValue(value);
+      setResult((current) => (current?.action === 'draw_text' ? null : current));
+    };
+    const candidateIr =
+      result?.ok && result.action === 'draw_text' ? authoredIrText(result.data) : undefined;
+    const authorFeedback =
+      busy === 'draw_text'
+        ? t('textAuthoringBusy')
+        : authorTooLarge
+          ? t('textAuthoringTooLarge')
+          : result?.action !== 'draw_text'
+            ? ''
+            : !result.ok
+              ? errorText(t, result.error)
+              : t(authorAdopted ? 'textAuthoringAdopted' : 'textAuthoringReady');
     const onImport = async (event) => {
       const file = event.target.files?.[0];
       event.target.value = '';
@@ -806,6 +855,68 @@ export function createWorkbench({ React, commands }) {
           statusLabel,
         ),
         h('span', { className: 'ses-hint' }, t('sessionHint')),
+      ),
+      h(
+        'details',
+        { className: 'ses-details' },
+        h('summary', null, t('textAuthoring')),
+        h('p', { className: 'ses-hint' }, t('textAuthoringHint')),
+        h('textarea', {
+          className: 'ses-textarea',
+          value: authorText,
+          rows: 6,
+          placeholder: TEXT_EXAMPLE,
+          spellCheck: false,
+          'aria-label': t('textAuthoringInput'),
+          readOnly: busy !== null,
+          onChange: (event) => editAuthor(event.target.value, setAuthorText),
+        }),
+        h(
+          'div',
+          { className: 'ses-row' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'ses-btn',
+              disabled: busy !== null || Boolean(authorText),
+              onClick: () => editAuthor(TEXT_EXAMPLE, setAuthorText),
+              'data-author-action': 'example',
+            },
+            t('textAuthoringExample'),
+          ),
+          h(
+            'label',
+            { className: 'ses-field' },
+            h('span', null, t('textAuthoringBackend')),
+            h(
+              'select',
+              {
+                className: 'ses-select',
+                value: authorBackend,
+                disabled: busy !== null,
+                onChange: (event) => editAuthor(event.target.value, setAuthorBackend),
+                'aria-label': t('textAuthoringBackend'),
+              },
+              TEXT_BACKENDS.map((backend) =>
+                h('option', { key: backend, value: backend }, t(`textAuthoringOutput.${backend}`)),
+              ),
+            ),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'ses-btn ses-btn--primary',
+              disabled: disabled || authorTooLarge || !authorText.trim(),
+              'aria-busy': busy === 'draw_text' ? 'true' : undefined,
+              onClick: handlers.draw_text,
+              'data-action': 'draw_text',
+            },
+            t('textAuthoringPreview'),
+          ),
+          h('span', { role: 'status', className: 'ses-hint' }, authorFeedback),
+        ),
       ),
       h(
         'div',
@@ -1067,6 +1178,7 @@ export function createWorkbench({ React, commands }) {
                     key: file.kind,
                     type: 'button',
                     className: 'ses-btn',
+                    'data-download': file.kind,
                     onClick: () => downloadResult(file),
                   },
                   t(downloadLabels[file.kind]),
@@ -1115,7 +1227,55 @@ export function createWorkbench({ React, commands }) {
               )
             : null,
           svgPreview !== undefined
-            ? h('img', { className: 'ses-preview', src: svgPreview, alt: t('render') })
+            ? h('img', { className: 'ses-preview', src: svgPreview, alt: t('drawingPreviewAlt') })
+            : null,
+          candidateIr !== undefined && !authorAdopted
+            ? h(
+                'div',
+                { className: 'ses-row' },
+                h('span', { className: 'ses-hint' }, t('textAuthoringAdoptHint')),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'ses-btn',
+                    disabled,
+                    onClick: () => {
+                      if (irText.trim() && !authorReplace) {
+                        setAuthorReplace(true);
+                        return;
+                      }
+                      replaceIrText(candidateIr);
+                      setAuthorAdopted(true);
+                      setAuthorReplace(false);
+                    },
+                    'data-author-action': 'adopt',
+                  },
+                  t(
+                    authorReplace
+                      ? 'textAuthoringConfirm'
+                      : irText.trim()
+                        ? 'textAuthoringAdopt'
+                        : 'textAuthoringUse',
+                  ),
+                ),
+                authorReplace
+                  ? h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'ses-btn',
+                        disabled,
+                        onClick: () => setAuthorReplace(false),
+                        'data-author-action': 'cancel',
+                      },
+                      t('textAuthoringCancel'),
+                    )
+                  : null,
+              )
+            : null,
+          authorAdopted && candidateIr !== undefined
+            ? h('p', { role: 'status', className: 'ses-hint' }, t('textAuthoringAdopted'))
             : null,
           result === null ? null : h('pre', { className: 'ses-result' }, resultText),
         ),

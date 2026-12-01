@@ -1,0 +1,38 @@
+{
+  "schema_version": "schematic-readback/1.0",
+  "backend": "schemdraw",
+  "source_sha256": "639b4ac22c6c9dd2e85baec7ffb55a9cd95ebc37f87b142dd8c4e5c9440efbe6",
+  "artifact_sha256": "4c76e692e5f3ce452d4b6dfd636ecdf56eebe5beb92935f3e77e7b36bac86a64",
+  "groups": [
+    {
+      "terminals": [
+        ["R1", "1"],
+        ["U2", "Y"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["R1", "2"]],
+      "referenceGround": true
+    },
+    {
+      "terminals": [["U1", "A"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U1", "B"]],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["U1", "Y"],
+        ["U2", "A"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [["U2", "B"]],
+      "referenceGround": false
+    }
+  ]
+}

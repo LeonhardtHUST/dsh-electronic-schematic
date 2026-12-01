@@ -1,0 +1,35 @@
+{
+  "dsh": "0.2.2-rc.5",
+  "scope": "actual-agent-loop-native-executor-local-fake-adapter",
+  "host_entry": "isolated-profile-installed-package",
+  "requests": [
+    {
+      "turn": "ordinary",
+      "heavy_tool": false,
+      "prompt": false
+    },
+    {
+      "turn": "direct",
+      "heavy_tool": true,
+      "prompt": true
+    },
+    {
+      "turn": "direct",
+      "heavy_tool": true,
+      "prompt": true
+    },
+    {
+      "turn": "after",
+      "heavy_tool": false,
+      "prompt": false
+    },
+    {
+      "turn": "after_rejection",
+      "heavy_tool": false,
+      "prompt": false
+    }
+  ],
+  "closed": ["completed", "completed", "completed", "blocked", "completed"],
+  "native_local_action": "command_and_native_tool_text_drawing_match",
+  "topology_fingerprint": "aa9f3d33f00b818c3765bcf384bb26564817774a403a2c08364b7a2a120dd883"
+}

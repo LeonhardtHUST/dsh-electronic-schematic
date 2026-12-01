@@ -1,0 +1,58 @@
+{
+  "dsh": "0.2.2-rc.5",
+  "scope": "actual-agent-loop-native-executor-local-fake-adapter",
+  "host_entry": "checkout-fixture",
+  "requests": [
+    {
+      "turn": "ordinary",
+      "heavy_tool": false,
+      "prompt": false
+    },
+    {
+      "turn": "direct",
+      "heavy_tool": true,
+      "prompt": true
+    },
+    {
+      "turn": "direct",
+      "heavy_tool": true,
+      "prompt": true
+    },
+    {
+      "turn": "after",
+      "heavy_tool": false,
+      "prompt": false
+    },
+    {
+      "turn": "after_rejection",
+      "heavy_tool": false,
+      "prompt": false
+    }
+  ],
+  "closed": ["completed", "completed", "completed", "blocked", "completed"],
+  "spawn": [
+    {
+      "kind": "topology_auditor",
+      "separate_session": true,
+      "parent_history_absent": true,
+      "global_canary_visible": false,
+      "heavy_tool": false,
+      "heavy_prompt": false
+    },
+    {
+      "kind": "raw_spawn_direct_prefix",
+      "separate_session": true,
+      "parent_history_absent": true,
+      "global_canary_visible": true,
+      "heavy_tool": false,
+      "heavy_prompt": false
+    }
+  ],
+  "native_local_action": "auditor_proposal_not_merged",
+  "nested_spawn": "SPAWN_DEPTH_LIMIT",
+  "child_requests": 2,
+  "role_preset": {
+    "id": "schematic-sandboxed-reader",
+    "child_tools": []
+  }
+}

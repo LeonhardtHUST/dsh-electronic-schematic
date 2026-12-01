@@ -46,16 +46,16 @@
 ## 通用电阻逐图元初核 type:progress
 
 - 核对 GB/T 4728.4—2018 现行状态以及用户提供 PDF 中的 `S00555` 条目；[审计记录](docs/SYMBOL-AUDIT.md#s00555通用电阻内置-svg待核验)绑定具体内置 SVG 候选与固定夹具，新增矩形体、引线轴与端子回读测试。
-- 仅核对基本构型，不等同于规范比例、授权或后端级验证。严格预设继续拒绝，T03/T13 与总体验收状态不变。原版文件均未入仓。
+- 对[历史实际双后端 SVG](docs/evidence/rlc-backends/README.md#通用电阻实际矢量几何)回读矩形、引线和锚点；宽高比和相对线宽均不同，不能把一种实现的审计迁移到另一种。只核对基本构型和产物读数，不等同于规范比例、授权或后端级审定。严格预设继续拒绝，T03/T13 与总体验收状态不变。标准原版文件未入仓。
 
 ## 低清照片开关候选重绘 type:progress
 
 - 增加仅内置 SVG 的通用 SPST 候选：必须有明确开/闭位置及两个已观察端子，不接收封装、供电或仿真模型；不改变端子网表，不声称标准符合性，不推断联动。以[真实照片存档 IR](docs/evidence/reader-photo/README.md#归档-ir-的本地-default-重绘)本地回放，两个开关与四个端子网标可预览，X1/X2 仍待定。
-- 产物在 Chromium 核对线段和文字，不算安装工作台测试或重新调用模型。真实同纸本人工复核、两种机械源与严格符号仍各按其验收范围处理。
+- 历史产物已在 Chromium 核对。随后[在已认证工作台](docs/evidence/workbench-live-photo-archive/README.md)导入同一历史 IR，验证原修订和两处未决保留、实际下载的 SVG 与旧预览同摘要，且拒绝网表。原图选择工具未通过，未重新调用模型或提交决议。真实同纸本人工复核、两种机械源与严格符号仍各按其验收范围处理。
 
 ## 有限 AND/OR 双后端源码 type:progress
 
-- [候选 AND/OR 源码](docs/RENDER-EXECUTION.md#二输入-andor-源码候选)使用明确的三端子与已确认/原生数字 IR；CircuiTikZ 生成特征形与矩形门，Schemdraw 生成特征形并拒绝矩形，不静默换符。
+- [候选 AND/OR 源码](docs/RENDER-EXECUTION.md#二输入-andor-源码候选)使用明确的三端子与已确认/原生数字 IR；CircuiTikZ 生成特征形与矩形门，Schemdraw 生成特征形并拒绝矩形，不静默换符。[固定清单与回读规程](docs/evidence/mixed-gates-source/README.md)冻结三份候选的源码摘要。[获授权执行](docs/evidence/mixed-gates-source/README.md#本轮获授权执行结果)：CircuiTikZ 特征形/矩形与 Schemdraw 0.23 特征形各生成实际 SVG，几何回读的六组端子、门形与体内标记全部匹配固定 IR；仍非 Host 受信 runner，标准图元仍 0 个 `verified`。
 - 本轮只验证生成文本、引脚映射和拒绝路径，未执行生成代码。固定 P0/P1 的双后端实际编译及回读仍按既有证据范围，严格式、临时照片导出和 SPICE 门禁不变。
 
 ## 工作台有限逻辑门风格覆盖 type:progress
@@ -93,9 +93,14 @@
 - [T17 探针](docs/HOST-ACCEPTANCE.md#t17发行版-loader-重载期间的-reader-作业)使用锁定 rc.5 命令服务与实际内存 Loader，配置 B 生效后新单图作业先完成、双图拒绝；已派发 A 后完成且保留原 effort 和来源、不同配置摘要。停用后新 Reader 不派发。
 - 在隔离临时 profile 与 home 通过真实 ConfigEditor 保存 B、再次停用并从磁盘重挂载读回。越界配置被拒绝且 patch 字节不变；目录/附件存储/子作业仍为替身。工作台保存、原生 Spawn 生命周期及真实模型仍待验收。
 
+## P1 Reader 子会话最小权限（可选） type:progress
+
+- 包内新增 [child-policy](src/policies/child-policy.js) 与 `./policies/child-policy` 导出；配置 `subagents.roles.reader.preset_id` 后，`runSpawn` 要求该 preset 已注册且子会话实际绑定，否则 `SPAWN_PRESET_UNAVAILABLE` 并释放子会话，不回退继承父工具权限。
+- [rc.5 原生回执](docs/evidence/native-spawn-policy/rc5-child-preset.json)：真实 AgentLoop + 进程内 Spawn + 假适配器下子请求无工具、绑定正确；未注册 id 时无适配器请求。默认配置不启用；[安装后复验](docs/evidence/native-spawn-policy/installed-child-preset.json)确认当前树归档经官方安装后导出可解析、探针结果不变、卸载逐字节复原。[Reader 全流程回执](docs/evidence/native-spawn-policy/rc5-reader-preset.json)确认受限 preset 下图片派发与 11 对命令仍通过、仍无工具与全局 canary；真实模型与跨进程恢复未验证。
+
 ## P1 原生角色宿主探针 type:progress
 
-- [可选拓扑审计](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)已由 rc.5 AgentLoop 和原生工具执行器派发到真实 Spawn，使用同路由假适配器；提案未自动合并。子 Session 不含父会话示踪文本，但实际看得到同一 Context 的全局工具。真实 Spawn 的程序化直接请求在旧版会误触发自动激活；已按宿主委派 Session 头阻止自动暴露，保留根会话、独立 fork 与显式激活。生产角色预设、最小权限与模型预算尚未验证。
+- [可选拓扑审计](docs/HOST-ACCEPTANCE.md#p1可选角色的原生-spawn)已由 rc.5 AgentLoop 和原生工具执行器派发到真实 Spawn，使用同路由假适配器；提案未自动合并。子 Session 不含父会话示踪文本，但实际看得到同一 Context 的全局工具。真实 Spawn 的程序化直接请求在旧版会误触发自动激活；已按宿主委派 Session 头阻止自动暴露，保留根会话、独立 fork 与显式激活。[原生范围限制探针](docs/HOST-ACCEPTANCE.md#rc5-原生子会话权限与逐请求上限探针)验证指定子会话的工具隐藏与执行拒绝、两步 `maxTokens` 传递，[冷恢复反例](docs/HOST-ACCEPTANCE.md#delivery-caller-冷恢复反例)证明仅靠首次 Agent 上的临时策略无法持续保护可续跑子会话，生产未接入；[受限 preset 正对照](docs/HOST-ACCEPTANCE.md#命名受限-preset冷恢复正对照)已在 rc.5 试验验证冷恢复仍限制工具及逐请求上限，注销后没有模型派发；[替换对照](docs/HOST-ACCEPTANCE.md#同名-preset-替换时拒绝冷恢复)证实独立宿主钩子可按活动模块列表拒绝同名空定义；未绑定生产代码字节或配置。尚须验证生产安装与回退行为，真实提供商执行与总预算仍未测。
 
 ## P0 原生 Reader 附件探针 type:progress
 
@@ -123,7 +128,35 @@
 
 ## P1 固定波形实验授权输入 type:progress
 
-- [固定 RLC `tran`/`ac` 输入](docs/SIMULATION-ACCEPTANCE.md#固定输入与待授权运行范围)已冻结字节、显式激励、求解行和 ASCII 输出约定，离线核对与原 IR 拓扑一致。本机只检查 ngspice 版本和二进制摘要；[Linux 无害隔离预检](docs/SIMULATION-ACCEPTANCE.md#linux-隔离预检不执行求解器)实测只读输入、独立可写目录、env、PID/net 与限额。未执行实验，待用户授权后再取得原始波形与独立数值证据。
+- [固定 RLC `tran`/`ac` 输入](docs/SIMULATION-ACCEPTANCE.md#固定输入与待授权运行范围)已冻结字节、显式激励、求解行和 ASCII 输出约定，离线核对与原 IR 拓扑一致。本机只检查 ngspice 版本和二进制摘要；[Linux 无害隔离预检](docs/SIMULATION-ACCEPTANCE.md#linux-隔离预检不执行求解器)实测只读输入、独立可写目录、env、PID/net 与限额。[本轮获授权执行](docs/evidence/rlc-ngspice-waveform/README.md)：`tran` 5,021 行、`ac` 3 行原始输出在 bubblewrap+prlimit 隔离下产生，经列名转换后均 `matches: true`；仍非 Host 受信 runner。
+
+## 标准文献补齐与条目核对 type:progress
+
+- 2026-12-01 用户补齐本地标准：GB/T 4728 第 1–13 部分、GB/T 6988 系列、IEC 60617:2025 快照、IEEE 91/315/991，复制到被 `.gitignore` 排除的 `docs/standards/`（34 MB，23 个 PDF，均含文本层；`git status` 不含这些文件）。
+- 三个子代理（`deepseek-v4.1-flash`，GB/T 与 IEC 用 high、IEEE 用 low）产出[标准核对记录](docs/standards-audit/README.md)；队长抽取复核 8 条引文，结论一致。
+- 直流电压源已定位为 GB/T 4728.2 / IEC 60617 **S00206「理想电压源」**（形状类别「圆,直线」，第 61 / IEC 194 页），A00054 说明极性等附加标记可按 IEC 60375 追加——即我们的圆+`±` 有依据，但 +/− 朝向的约定（IEC 60375）不在本机材料中，未核。
+- 可判定事实：矩形逻辑门「轮廓+内部标记」为强制、框架长宽比任意（A00269/A00270）；`≥1` 在不致混淆时可用 `1`；特征形是「不推荐」的允许替代（A00348）；S00555 电阻=矩形、S00583 电感=半圆+直线、S00200 接地=直线、S01782 运放=等边三角形；连接需接点符号、交叉互连用 S00022（GB/T 6988.1—2024 §7.1.3.1）。
+- 锯齿电阻的误判已纠正：IEEE Std 315-1975 §2.1.1 的图并列给出锯齿与矩形两种形式（PDF 第 40 页），记录改为 `aligned-with-text`，画法不变。
+- 三条实现级差异：**参考地已修**——内置 SVG 现按 S00200「直线」类画候选接地符号，并与源码后端共用同一句 `Reference ground (SPICE node 0): <网名>`，隐藏或多重显式地时不画（新增 3 项回归，全量 1,162 项通过）；**运放改为等边三角**（深度/底 = 0.8660）、**电感改为 r=15 真半圆**（幅/宽 0.5），输出引线与回归断言同步更新；全量 1,162 项通过。三者仍是候选几何，未经原图比对与独立签署。运行时仍 0 个 `verified`，严格预设继续拒绝。
+
+## 标准合规的版权与复核准备 type:progress
+
+- [版权与使用边界](docs/standards-audit/licence.md)：IEC 声明鼓励为识别/澄清符号含义而引用并要求注明来源、禁止复制或大量抽取；据此标准 PDF 保持本地忽略、不入包（`package.json` 的 `files` 已核不含），实现为独立绘制。
+- [逐图元机器记录](docs/standards-audit/glyph-records.yaml) 11 条，全部 `reviewer: pending`、`license: pending`、`runtime_release: false`；[几何读数](docs/standards-audit/geometry-audit.json) 7 项由 `scripts/audit-glyph-geometry.mjs` 从实际 SVG 复算并纳入回归，防止漂移。
+- [复核包](docs/SYMBOL-AUDIT.md#标准条目核对2026-12-01仍非运行时放行)：`scripts/export-glyph-review-pack.mjs --out <仓库外目录>` 输出四份 SVG 与签名清单，不复制标准图片、拒绝写入仓库。
+- 同时修正过期摘要：接受表与图元审计中的旧产物/源码哈希已标注为历史，并给出当前值（几何调整导致差异）。
+
+## 逐图元签署进度（2026-12-01）type:progress
+
+- 17 条记录中 **13 条已写 reviewer**（reviewer-3/4/6/7 分轮次），4 条仍 pending（OR 特征形、三条器件级预览）；三次子代理复核（reviewer-8、通用子代理、reviewer-9）均未产出，已如实记录，未擅自签署。
+- 全部 `license: pending`、`runtime_release: false`，`auditedGlyphs` 恒为 false，严格预设继续拒绝。
+- 处置与轮次见 [audits 索引](docs/audits/README.md)。
+
+## 记录驱动的严格门禁与安装后复验 type:progress
+
+- 严格预设改为读取 [glyph-records.yaml](docs/standards-audit/glyph-records.yaml)：每个元件类型都需已签署记录（`reviewer`/`license` 非 pending）且文件声明 `runtime_release: true` 才放行；当前全部未签，行为不变（正/负路径均有测试）。
+- `render` 报告按元件类型给出 `audit_records`；记录文件纳入包清单。
+- [安装后回执](docs/evidence/installed-audit-records.json)：归档 `3c090d5c…` 经官方安装 5/5，装好后记录可解析、报告仍引用记录、严格预设仍拒绝并指向该文件，卸载逐字节恢复。
 
 ## P1 AND/OR 位号级候选覆盖 type:progress
 
@@ -143,11 +176,19 @@
 
 ## P0 T16 日志复验准备 type:progress
 
-- [脱敏投影规程](docs/TOKEN-BASELINE.md#从锁定-dsh-会话日志投影脱敏记录)已修正 rc.5 空工具头和日志缺号处理。实测当前 Web 仍提示认证；未采集新版模型请求，旧版对照及合成证据不外推。
+- [脱敏投影规程](docs/TOKEN-BASELINE.md#从锁定-dsh-会话日志投影脱敏记录)已修正 rc.5 空工具头和日志缺号处理；[三组对照检查](docs/TOKEN-BASELINE.md#三组脱敏记录的对照检查)用历史脱敏记录复算输入/输出差值，明确旧归档缓存读差因缺测不可得；缺轮、重试、路由变化或缺计数不会产生貌似完整的差值。[rc.5 离线投影探针](docs/TOKEN-BASELINE.md#rc5-离线适配器入口复验)覆盖 90 个普通轮及三组 auto 轮末释放，在本地假适配器入口逐次核对工具与提示。[历史提示对照](docs/TOKEN-BASELINE.md#启用系统提示历史时的轮末边界)识别出宿主已释放后适配器仍可能收到旧提示/声明；插件已接入一次性请求序列重建；rc.5 在三种工具更新能力下复验第一次轻量续轮重建一次、下一轮不重复。[新候选](docs/evidence/t16-three-arm/installed-request-series.json)经 WSL 临时 profile 官方安装 5/5、已安装 Host 和 Client 回放、卸载恢复；未更新实际 Web。当前树归档另经[安装版可见性复核](docs/evidence/t16-three-arm/installed-visibility.json)确认九组臂与轮末重建结论不变。未采集新版真实模型请求，旧版对照及合成证据不外推。
 
 ## P2 单页无源 RLC 离线回读 type:progress
 
-- 适配器新增显式 `IND` / `L0603`，保留端子 1/2；未知封装、其他器件及多页仍拒绝。[固定样例](docs/evidence/eprj3-passive/README.md#044-单页无源-rlc-扩展)用 0.4.4 落盘并独立读取四网八端子及一个 REF，原 RC 归约回执保持一致。未打开客户端、未做复杂模型或仿真，不改变 T01–T18 判定。
+- 适配器新增显式 `IND` / `L0603`，保留端子 1/2；未知封装、其他器件及多页仍拒绝。[固定样例](docs/evidence/eprj3-passive/README.md#044-单页无源-rlc-扩展)用 0.4.4 落盘并独立读取四网八端子及一个 REF，原 RC 归约回执保持一致。旧夹具临时目录清理后，[重建入口](docs/evidence/eprj3-passive/README.md#重建客户端专用测试工程)（2026-12-01 复跑仍与归档基线一致：9 引脚/16 线/4 网/1 REF，[回执](docs/evidence/eprj3-passive/rebuild-2026-12-01.json)）用 0.4.4 复产同摘要工程；目前 EDA CDP/bridge 都未连接。未打开客户端、未做复杂模型或仿真，不改变 T01–T18 判定。
+
+## P2 显式绑定封套的两页平面导出 type:progress
+
+- [P2 两页投影](docs/P2-ACCEPTANCE.md#显式绑定封套导出为两页平面工程)按端子组编码目标网、按实例重编号重复位号，用 0.4.4 两次实际落盘，逐页回读 8/8 端子。两个未绑定的 `GND` 不合并。已补[客户端原始 ENET 核验入口](docs/evidence/eprj3-passive/README.md#windows-客户端全工程网表验收)，以合成反例验证可检出丢页、断开和局部网短接。真实客户端跨页合并与层次读取仍未测，不改变 T01–T18 判定。
+
+## WSL 回归超时复验 type:progress
+
+- [受控复跑](docs/ENVIRONMENT.md#wsl-原生依赖与-rlc-核验超时)：同一固定 RLC 回执校验，从跨挂载依赖到 WSL 原生依赖的三次中位数 5.23 秒 → 0.32 秒，回执一致；源码与依赖同在原生目录，保留所有时限，`vp check` 与全量 1,134 项通过。不是 DSH、绘图或仿真新验收。
 
 ## P0 Reader 回执歧义与本地解析边界 type:progress
 
@@ -156,6 +197,14 @@
 ## P0 本地图像对照 type:progress
 
 - [工作台交点复核](docs/READER-ACCEPTANCE.md#reader--复核--重绘)可在待定点旁本地打开限额 PNG 并切换原始大小。事件回放确认不进入 IR/命令/Reader 附件，也不生成连接决议；旧读取得不到新草稿。实际页面、源坐标配准与真图独立复核仍未验收。
+
+## P0 已安装 Client/Host 回放 type:progress
+
+- [归档证据](docs/evidence/installed-local-review/README.md)：从暂存树构建的最新候选包在 DSH rc.5 临时 profile 正式安装，实际 Client 和 Host 用内存 Remote 回放 14 项通过，原生 Reader 探针独立复验 11 对命令。卸载恢复配置。1Password 签名重试仍失败，不改为无签名；真实工作台和照片闭环仍缺。
+
+## P0 结构化文本制图 type:progress
+
+- [离线显式文本入口](docs/TEXT-AUTHORING.md)只支持带单位、编号双端子、明确参考地的 R/L/C 与直流电压源。固定 RLC 文本生成同一 IR 的 SVG 预览、CircuiTikZ 与 Schemdraw 候选，两类源码未执行。DSH rc.5 原生命令和工具执行器已用 `draw_text` 回放同一请求，返回内容相同，普通轮次仍无重工具。工作台通过同一 Host 的本地回放验证预览、下载入口和非空 IR 的二次确认；[rc.5 已安装候选](docs/evidence/installed-text-authoring/README.md)复验 16 项 Client 回放、原生命令/工具一致性和 Reader 回归，卸载后原组合一致。[已认证页面](docs/evidence/workbench-live-text/README.md)实测固定 RLC 的 SVG 预览、TeX/Python 与 IR 下载和 Host 校验；非空稿取消和非法文本拒绝后稿件摘要不变。未验证运行包与候选归档摘要一致。自然语言与新后端产物仍未验收。
 
 ## 历史状态：截至第 84 轮 type:state
 
@@ -286,14 +335,14 @@
 - [x] 完成真实 PD 照片裁片 → Reader → 两个 ambiguous 交叉 → 网表拒绝（[证据](docs/evidence/reader-photo/README.md)；对应 T07，限定）。人工确认与安装后 Default 重绘仍未完成。
 - [x] 实测非电路图片（T11，空 IR、不虚构；限定 PASS）与恶意文字（T14，指令未执行；限定 PASS）的 Reader 行为，并保留工具审计。
 - [x] 实测无 image 能力路由的 fail-closed 行为：真实目录 `dsh-opencode-go/deepseek-v4-pro` 仅 text，Reader 在派发前返回 `ROUTE_ERROR`，未创建子代理（[证据](docs/evidence/reader-unsupported-model/README.md)；对应 T12）。
-- [ ] 另行复验恶意图内文字下的 Reader 最小工具权限；现有 T14 已通过一个真实样本的行为检查，不证明最小权限或全部变体。
+- [x] 另行复验恶意图内文字下的 Reader 最小工具权限（配置受限 preset 后 Reader 零工具声明、图片派发与 11 对命令不变，见[回执](docs/evidence/native-spawn-policy/rc5-reader-preset.json)；真实模型对该样本的行为仍未重跑，其他变体未覆盖）。
 
 ### 生命周期与 Token
 
 - [x] 在真实宿主用三组各十轮会话观察 off/auto/always 的工作台工具与提示可见性：off 无、auto 轻量、always 重型；Token 合计与原始差值已记录（[证据](docs/evidence/t16-three-arm/README.md)；对应 T16，限定）。
 - [x] 从真实 DSH rc.5 测试会话日志投影首轮脱敏用量与工具快照，新增 CLI 与回归；单轮 auto 试跑，不改变 T16（[证据](docs/evidence/t16-smoke/README.md)、[检查点](docs/CHECKPOINT-85.md)）。
 - [x] 按[采集规程](docs/TOKEN-BASELINE.md)用 `--patch` 启动三实例采集 idle/auto/always 各十轮并离线汇总（[证据](docs/evidence/t16-three-arm/README.md)；对应 T16，限定）。
-- [ ] 实测原生角色预设、预算与重试统计（依赖：角色与 Spawn 授权；无直接 T 编号，属 P1-3）
+- [ ] 实测原生角色**真实模型**预设、预算与重试统计（受限 preset 的工具与绑定已有 [rc.5 回执](docs/evidence/native-spawn-policy/rc5-role-preset.json)；真实模型用量与重试仍缺）
 
 ### 仿真
 
@@ -301,7 +350,7 @@
 - [x] 受控 `op` 执行固定 RLC，保存输入、原始输出与回执，核对金标准数值（第 84 轮完成；本地 runner，非 Host 受信 runner；对应 T15）
 - [ ] 接入 Host 受控 ngspice runner 并取得逐次授权，验证 `simulate_execute` 真实宿主路径（依赖：Host runner 与授权；对应 T15）
 - [x] 评估 `tran`/`ac` 激励、执行门禁与证据，新增固定 RLC 解析波形核验与合成回归（[规程](docs/SIMULATION-ACCEPTANCE.md#固定-rlc-tranac-离线波形核验)）。
-- [ ] 在单次明确授权后以固定夹具执行 `tran`/`ac`，保存原始输出与独立核验，不把离线测试当作求解证据。
+- [x] 在单次明确授权后以固定夹具执行 `tran`/`ac`，保存原始输出与独立核验，不把离线测试当作求解证据（[波形证据](docs/evidence/rlc-ngspice-waveform/README.md)）。
 
 ### 符号与 P2
 

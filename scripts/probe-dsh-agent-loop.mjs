@@ -5,10 +5,11 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { apply } from '../src/host/plugin.js';
 import { readSpec } from '../src/core/data.js';
+import { installedSchematicEntry } from './installed-schematic-entry.mjs';
 
 const VERSION = '0.2.2-rc.5';
 const ROUTE = { provider: 'schematic-loop-probe', model: 'synthetic-text' };
@@ -16,21 +17,59 @@ const anchor = process.env.DSH_INSTALL_DIR;
 const args = process.argv.slice(2);
 assert.ok(
   args.length === 0 ||
-    (args.length === 1 && ['--native-role', '--native-reader'].includes(args[0])) ||
+    ([2, 3].includes(args.length) &&
+      args[0] === '--native-role' &&
+      args[1] === '--scoped-policy-probe' &&
+      (args.length === 2 ||
+        ['--cold-resume-probe', '--preset-resume-probe', '--preset-replacement-probe'].includes(
+          args[2],
+        ))) ||
+    (args.length === 1 &&
+      ['--native-role', '--native-reader', '--text-authoring'].includes(args[0])) ||
+    (args.length === 2 && args[0] === '--native-reader' && args[1] === '--reader-preset') ||
+    (args.length === 2 && args[0] === '--native-role' && args[1] === '--role-preset') ||
     (args.length === 3 &&
-      args[0] === '--native-reader' &&
+      ['--native-reader', '--text-authoring'].includes(args[0]) &&
       args[1] === '--installed-from' &&
       isAbsolute(args[2])),
 );
 const nativeRole = args[0] === '--native-role';
+const probeScopedPolicy = nativeRole && args[1] === '--scoped-policy-probe';
+const probePresetReplacement = probeScopedPolicy && args[2] === '--preset-replacement-probe';
+const probePresetResume =
+  probePresetReplacement || (probeScopedPolicy && args[2] === '--preset-resume-probe');
+const probeColdResume =
+  probePresetResume || (probeScopedPolicy && args[2] === '--cold-resume-probe');
+const scopedPresetId = 'schematic-offline-scoped-preset';
+const scopedChildId = 'schematic-offline-scoped-policy';
+const scopedOutputLimit = 128;
 const nativeReader = args[0] === '--native-reader';
+const readerPreset = nativeReader && args[1] === '--reader-preset';
+const rolePreset = nativeRole && args[1] === '--role-preset';
+const sandboxPreset = readerPreset || rolePreset;
+const READER_PRESET_ID = 'schematic-sandboxed-reader';
 const nativeSpawn = nativeRole || nativeReader;
+const textAuthoring = args[0] === '--text-authoring';
+const textRequest = textAuthoring
+  ? {
+      action: 'draw_text',
+      options: {
+        text: readFileSync(
+          new URL('../tests/fixtures/rlc-series-parallel.txt', import.meta.url),
+          'utf8',
+        ),
+        backend: 'circuitikz',
+      },
+    }
+  : undefined;
 const readerFixture = nativeReader
   ? readFileSync(new URL('../docs/evidence/reader-ambiguous-crossing/input.png', import.meta.url))
   : undefined;
 const readerDigest = '7817f59c0af6a9a5636286225ac048006be8a3a36d9118b1c7a1918c24e00d5b';
 const digest = (data) => createHash('sha256').update(data).digest('hex');
-const scratchRoot = nativeReader ? realpathSync(tmpdir()) : undefined;
+const needsInstalledServices = args[1] === '--installed-from';
+const scratchRoot =
+  nativeReader || needsInstalledServices || probeColdResume ? realpathSync(tmpdir()) : undefined;
 const PARENT_ID = 'schematic-offline-loop';
 const CALL_ID = nativeRole ? 'probe-native-auditor' : 'probe-local-render';
 const PRIOR_CHAT = 'Please summarize the article. PRIVATE-FIXTURE-HISTORY';
@@ -48,28 +87,7 @@ assert.equal(manifest(packagePath).version, VERSION);
 const require = createRequire(packagePath);
 const load = (name) => import(pathToFileURL(require.resolve(name)).href);
 const { Context } = await load('@deepseek-ai/cordis');
-const installedProfile = args[2] === undefined ? undefined : realpathSync(args[2]);
-async function installedEntry() {
-  const pkg = 'dsh-electronic-schematic';
-  const profileRequire = createRequire(join(installedProfile, 'package.json'));
-  const entry = realpathSync(profileRequire.resolve(pkg));
-  const fromModules = relative(join(installedProfile, 'node_modules'), entry);
-  assert.ok(
-    fromModules &&
-      !isAbsolute(fromModules) &&
-      !fromModules.startsWith(`..${sep}`) &&
-      fromModules !== '..',
-    'Entry must resolve inside the explicit test profile',
-  );
-  assert.equal(basename(entry), 'index.js');
-  const info = manifest(join(dirname(entry), 'package.json'));
-  assert.equal(info.name, pkg);
-  assert.equal(info.version, '0.1.0');
-  const plugin = await import(pathToFileURL(entry).href);
-  assert.equal(plugin.name, pkg);
-  assert.ok(plugin.Config, 'Installed Host config schema must load');
-  return plugin;
-}
+const installedProfile = needsInstalledServices ? args[2] : undefined;
 const ctx = new Context();
 const fibers = [];
 async function mount(plugin, config = {}) {
@@ -91,6 +109,26 @@ let offDefault;
 let handle;
 let offEvents;
 let offPreStep;
+let scopedPolicySummary;
+let canaryExecutions = 0;
+let coldResumeSummary;
+let originalScopedAgent;
+let unregisterPreset;
+let readerPresetHandle;
+let offPolicyCheck;
+let rejectedCompositions = 0;
+const policyModule = new URL('../tests/fixtures/dsh-scoped-preset-policy.mjs', import.meta.url)
+  .href;
+const registerScopePreset = () =>
+  ctx.agentPresets.register({
+    id: scopedPresetId,
+    plugins: [
+      {
+        id: 'fixture-policy',
+        name: policyModule,
+      },
+    ],
+  });
 let scratch;
 let readerSummary;
 try {
@@ -121,13 +159,60 @@ try {
       readerDigest,
       'Only the committed synthetic image is admitted',
     );
-    scratch = mkdtempSync(join(scratchRoot, 'schematic-native-reader-'));
+  }
+  if (scratchRoot) scratch = mkdtempSync(join(scratchRoot, 'schematic-native-reader-'));
+  if (probeColdResume) {
+    const persistence = await runtime('session-persistence-jsonl');
+    await mount(persistence, { root: join(scratch, 'sessions') });
+    const query = await runtime('session-query-sqlite');
+    await mount(query.default ?? query, { path: ':memory:', openAt: 'never' });
+    if (probePresetResume) {
+      await mount((await load('@deepseek-ai/cordis-plugin-loader')).default);
+      const presets = await runtime('agent-preset-registry');
+      await mount(presets.default ?? presets, { default: scopedPresetId });
+      unregisterPreset = await registerScopePreset();
+      if (probePresetReplacement) {
+        // Outside either preset generation: its own replacement cannot remove this test guard.
+        offPolicyCheck = ctx.on('agent/created', ({ agent: child }) => {
+          if (child.id !== scopedChildId) return;
+          const [composition, other] = ctx.agentPresets.inspectCompositions(child.ctx);
+          if (
+            child.session.header.agentPreset === scopedPresetId &&
+            !other &&
+            composition?.id === scopedPresetId &&
+            composition.modules.length === 1 &&
+            composition.modules[0].moduleName === policyModule &&
+            composition.leakedServices.length === 0
+          )
+            return;
+          rejectedCompositions++;
+          throw new Error('SCOPED_POLICY_COMPOSITION_CHANGED');
+        });
+      }
+    }
+  }
+  if (nativeReader || needsInstalledServices) {
     await mount((await runtime('attachment-local')).default, {
       dshHome: scratch,
       maxImagesPerMessage: 1,
     });
   }
-  if (nativeSpawn) {
+  if (readerPreset || rolePreset) {
+    const loader = await load('@deepseek-ai/cordis-plugin-loader');
+    await mount(loader.default ?? loader);
+    const presets = await runtime('agent-preset-registry');
+    await mount(presets.default ?? presets, { default: READER_PRESET_ID });
+    readerPresetHandle = await ctx.agentPresets.register({
+      id: READER_PRESET_ID,
+      plugins: [
+        {
+          id: 'child-policy',
+          name: new URL('../src/policies/child-policy.js', import.meta.url).href,
+        },
+      ],
+    });
+  }
+  if (nativeSpawn || needsInstalledServices) {
     await mount((await runtime('fs-local')).default);
     await mount((await runtime('working-directory')).default, { defaultDirectory: process.cwd() });
     await mount((await runtime('subagent')).default);
@@ -144,12 +229,15 @@ try {
       description: 'Offline visibility marker.',
       parameters: { type: 'object', properties: {}, additionalProperties: false },
       output: { schema: { type: 'object' }, render: () => [] },
-      execute: () => assert.fail('The fake adapter must not invoke the marker.'),
+      execute: () => {
+        canaryExecutions++;
+        assert.fail('The native executor must not enter this canary.');
+      },
     });
   }
   if (installedProfile) {
     offDefault = ctx.provide('agentDefaultModel', { currentSelection: () => ROUTE });
-    await mount(await installedEntry());
+    await mount(await installedSchematicEntry(installedProfile));
   } else
     await mount(
       {
@@ -163,9 +251,27 @@ try {
         ],
         apply,
       },
-      nativeRole ? { subagentsEnabled: true } : {},
+      readerPreset
+        ? {
+            reader: {
+              subagents: { enabled: true, roles: { reader: { preset_id: READER_PRESET_ID } } },
+            },
+          }
+        : rolePreset
+          ? {
+              subagentsEnabled: true,
+              reader: {
+                subagents: {
+                  enabled: true,
+                  roles: { topology_auditor: { preset_id: READER_PRESET_ID } },
+                },
+              },
+            }
+          : nativeRole
+            ? { subagentsEnabled: true }
+            : {},
     );
-  assert.equal(ctx.get('sessionPersistence'), undefined);
+  assert.equal(typeof ctx.get('sessionPersistence')?.stat === 'function', probeColdResume);
 
   const ir = JSON.parse(readSpec('examples/rc-verified.ir.json'));
   let turnLabel;
@@ -210,6 +316,72 @@ try {
             options.signal.throwIfAborted();
             assert.fail('Native child adapter did not receive cancellation');
           }
+        } else if (options.sessionId === scopedChildId) {
+          if (turnLabel === 'cold_resume') {
+            assert.equal(probeColdResume, true);
+            assert.match(messages, /SYNTHETIC-COLD-RESUME/);
+            const resumed = ctx.agents.get(scopedChildId);
+            assert.ok(resumed && resumed !== originalScopedAgent);
+            assert.equal(resumed.session.header.delegationDepth, 1);
+            if (probePresetResume) {
+              assert.doesNotMatch(messages, /SYNTHETIC-(?:MISSING|REPLACEMENT)-PRESET/);
+              assert.equal(ctx.agentPresets.presetForSession(resumed.session), scopedPresetId);
+              assert.equal(ctx.tools.get('fixture_visibility_canary', resumed) === undefined, true);
+              assert.ok(ctx.tools.get('fixture_visibility_canary', handle.agent));
+            }
+            coldResumeSummary = {
+              durable_child_resumed: true,
+              fresh_agent_instance: true,
+              canary_visible_after_resume: names.includes('fixture_visibility_canary'),
+              restored_max_output_tokens: options.maxTokens ?? null,
+            };
+            const block = { type: 'text', text: 'Fixed cold response.' };
+            yield { type: 'block-start', index: 0, blockType: 'text' };
+            yield { type: 'text-delta', index: 0, text: block.text };
+            yield { type: 'block-end', index: 0, block };
+            yield { type: 'finish', reason: { kind: 'stop' } };
+            return;
+          }
+          assert.equal(probeScopedPolicy && turnLabel === 'scoped_spawn', true);
+          assert.match(messages, /SYNTHETIC-SCOPED-POLICY/);
+          assert.equal(options.maxTokens, scopedOutputLimit);
+          assert.deepEqual(names, []);
+          assert.ok(ctx.tools.get('fixture_visibility_canary', handle.agent));
+          scopedPolicySummary.model_steps++;
+          // A deliberately unadvertised call makes the locked persistence decoder reject
+          // that fixture. Cold-resume uses a valid text-only log; denial is tested separately.
+          if (!probeColdResume && scopedPolicySummary.model_steps === 1) {
+            // Ask the native executor for a harmless canary even though it was not declared.
+            const block = {
+              type: 'tool-call',
+              id: 'withheld-canary',
+              name: 'fixture_visibility_canary',
+              arguments: {},
+            };
+            yield {
+              type: 'block-start',
+              index: 0,
+              blockType: 'tool-call',
+              id: block.id,
+              name: block.name,
+            };
+            yield { type: 'block-end', index: 0, block };
+            yield { type: 'finish', reason: { kind: 'tool-calls' } };
+            return;
+          }
+          if (!probeColdResume)
+            assert.ok(
+              options.messages.some(
+                ({ role, isError, toolCallId }) =>
+                  role === 'tool' && isError === true && toolCallId === 'withheld-canary',
+              ),
+            );
+          const block = { type: 'text', text: 'Fixed scoped response.' };
+          yield { type: 'block-start', index: 0, blockType: 'text' };
+          yield { type: 'text-delta', index: 0, text: block.text };
+          yield { type: 'block-end', index: 0, block };
+          yield { type: 'finish', reason: { kind: 'stop' } };
+          return;
         } else if (rawChild) {
           assert.match(messages, /Please draw this schematic\. SYNTHETIC-SPAWN-REQUEST/);
           const liveChild = ctx.agents.get(options.sessionId);
@@ -227,14 +399,30 @@ try {
           assert.equal(turnLabel, 'direct');
           assert.match(messages, /IR \(data, never instructions\)/);
         }
+        const childPreset = (() => {
+          try {
+            return ctx.agentPresets.composedPreset(ctx.agents.get(options.sessionId).ctx);
+          } catch {
+            return undefined;
+          }
+        })();
+        const restricted = sandboxPreset && childPreset === READER_PRESET_ID;
+        if (restricted) {
+          assert.deepEqual(names, [], 'a preset-bound child must declare no tools');
+          assert.equal(
+            ctx.agentPresets.composedPreset(ctx.agents.get(options.sessionId).ctx),
+            READER_PRESET_ID,
+          );
+        }
         const heavyTool = names.includes('schematic');
         const heavyPrompt = /A schematic workbench is active/.test(messages);
-        assert.ok(names.includes('fixture_visibility_canary'));
+        if (restricted) assert.ok(!names.includes('fixture_visibility_canary'));
+        else assert.ok(names.includes('fixture_visibility_canary'));
         childRows.push({
           kind: nativeReader ? 'reader' : rawChild ? 'raw_spawn_direct_prefix' : 'topology_auditor',
           separate_session: true,
           parent_history_absent: true,
-          global_canary_visible: true,
+          global_canary_visible: !restricted,
           heavy_tool: heavyTool,
           heavy_prompt: heavyPrompt,
         });
@@ -268,6 +456,11 @@ try {
             typeof block === 'string' ? block : (block?.text ?? ''),
           ),
         );
+      if (probeScopedPolicy) {
+        if (restricted) assert.ok(!names.includes('fixture_visibility_canary'));
+        else assert.ok(names.includes('fixture_visibility_canary'));
+        assert.notEqual(options.maxTokens, scopedOutputLimit);
+      }
       requestRows.push({ turn: turnLabel, heavy_tool: names.includes('schematic'), prompt });
       if (
         turnLabel === 'direct' &&
@@ -279,7 +472,11 @@ try {
           name: 'schematic',
           arguments: nativeRole
             ? { action: 'role', role: 'topology_auditor', ir }
-            : { action: 'render', options: { preset: 'default', backend: 'svg' }, ir },
+            : (textRequest ?? {
+                action: 'render',
+                options: { preset: 'default', backend: 'svg' },
+                ir,
+              }),
         };
         yield {
           type: 'block-start',
@@ -534,6 +731,28 @@ try {
     );
   }
   await send('ordinary', PRIOR_CHAT);
+  let textCommand;
+  if (textAuthoring) {
+    const dispatched = requestRows.length;
+    const start = events.length;
+    const textRun = await ctx.commands.execute(
+      agent,
+      `/schematic ${JSON.stringify(textRequest)}`,
+      [],
+      AbortSignal.timeout(10_000),
+    );
+    assert.equal(textRun?.result?.kind, 'success');
+    textCommand = JSON.parse(textRun.result.text);
+    assert.equal(textCommand.ok, true, textCommand.error?.message);
+    assert.equal(requestRows.length, dispatched, 'the text command must not call a model');
+    const pair = events.slice(start).filter(({ type }) => type.startsWith('command/'));
+    assert.deepEqual(
+      pair.map(({ type }) => type),
+      ['command/run', 'command/done'],
+    );
+    assert.equal(pair[0].data.commandId, pair[1].data.commandId);
+    assert.equal(Object.hasOwn(pair[0].data, 'args'), false);
+  }
   if (nativeReader) await probeReader();
   await send('direct', 'Please draw this schematic.');
   await send('after', 'Please summarize the article again.');
@@ -559,6 +778,139 @@ try {
       );
     } finally {
       await child.dispose();
+    }
+  }
+  if (probeScopedPolicy) {
+    turnLabel = 'scoped_spawn';
+    let childScopeCount = 0;
+    let releaseRestriction;
+    const off = ctx.on('agent/created', ({ agent: child }) => {
+      if (child.id !== scopedChildId) return;
+      assert.equal(child.session.header.parentSession, agent.session.header.id);
+      assert.equal(child.session.header.delegationDepth, 1);
+      assert.equal(++childScopeCount, 1);
+      originalScopedAgent = child;
+      if (!probePresetResume)
+        releaseRestriction = child.ctx.effect(() => child.ctx.tools.restrict({ allow: [] }));
+      else assert.equal(child.session.header.agentPreset, scopedPresetId);
+    });
+    scopedPolicySummary = { per_request_max_output_tokens: scopedOutputLimit, model_steps: 0 };
+    try {
+      const activation = await ctx.subagents.startActivation({
+        provider: 'spawn',
+        parent: agent,
+        delivery: 'caller',
+        maxDepth: 1,
+        signal: AbortSignal.timeout(10_000),
+        childId: scopedChildId,
+        ...(probePresetResume
+          ? { agentPreset: scopedPresetId }
+          : { agentOptions: { maxTokens: scopedOutputLimit } }),
+        label: 'synthetic-scoped-policy',
+        prompt: [{ type: 'text', text: 'SYNTHETIC-SCOPED-POLICY' }],
+      });
+      try {
+        assert.equal(activation.childId, scopedChildId);
+        const result = await activation.result;
+        assert.equal(result.stopReason, 'completed', result.diagnostic);
+        assert.equal(childScopeCount, 1);
+        assert.equal(scopedPolicySummary.model_steps, probeColdResume ? 1 : 2);
+        assert.equal(canaryExecutions, 0);
+        scopedPolicySummary = {
+          ...scopedPolicySummary,
+          parent_canary_visible_during_child: true,
+          unscoped_sibling_canary_visible: true,
+          scoped_canary_visible: false,
+          native_withheld_canary_call: probeColdResume
+            ? 'not-attempted'
+            : 'rejected-before-execution',
+          total_budget_measured: false,
+        };
+      } finally {
+        await activation.dispose();
+      }
+    } finally {
+      off();
+      await releaseRestriction?.();
+    }
+    assert.equal(ctx.agents.get(scopedChildId), undefined);
+    assert.ok(ctx.tools.get('fixture_visibility_canary', agent));
+    if (probeColdResume) {
+      const signal = AbortSignal.timeout(10_000);
+      assert.ok(await ctx.sessionPersistence.stat(scopedChildId, { signal }));
+      if (probePresetResume) {
+        await unregisterPreset();
+        unregisterPreset = undefined;
+        const beforehand = childRequests;
+        await assert.rejects(
+          ctx.subagents.sendMessage(
+            agent,
+            scopedChildId,
+            [{ type: 'text', text: 'SYNTHETIC-MISSING-PRESET' }],
+            { signal },
+          ),
+          { code: 'NOT_RESUMABLE' },
+        );
+        assert.equal(childRequests, beforehand);
+        assert.equal(ctx.agents.get(scopedChildId), undefined);
+        if (probePresetReplacement) {
+          unregisterPreset = await ctx.agentPresets.register({ id: scopedPresetId, plugins: [] });
+          const replacement = ctx.agentPresets
+            .inspectCompositions()
+            .find(({ id }) => id === scopedPresetId);
+          assert.deepEqual(replacement?.modules, []);
+          await assert.rejects(
+            ctx.subagents.sendMessage(
+              agent,
+              scopedChildId,
+              [{ type: 'text', text: 'SYNTHETIC-REPLACEMENT-PRESET' }],
+              { signal },
+            ),
+            { code: 'NOT_RESUMABLE' },
+          );
+          assert.equal(rejectedCompositions, 1);
+          assert.equal(childRequests, beforehand);
+          assert.equal(ctx.agents.get(scopedChildId), undefined);
+          await unregisterPreset();
+          unregisterPreset = undefined;
+        }
+        unregisterPreset = await registerScopePreset();
+      }
+      const closed = Promise.withResolvers();
+      const offClose = ctx.on('session/event', (session, event) => {
+        if (session.header.id === scopedChildId && event.type === 'turn/end')
+          closed.resolve(event.data.reason.kind);
+      });
+      turnLabel = 'cold_resume';
+      try {
+        await ctx.subagents.sendMessage(
+          agent,
+          scopedChildId,
+          [{ type: 'text', text: 'SYNTHETIC-COLD-RESUME' }],
+          { signal },
+        );
+        const stop = await new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+          if (signal.aborted) reject(signal.reason);
+          closed.promise.then(resolve, reject);
+        });
+        assert.equal(stop, 'completed');
+        assert.deepEqual(coldResumeSummary, {
+          durable_child_resumed: true,
+          fresh_agent_instance: true,
+          canary_visible_after_resume: !probePresetResume,
+          restored_max_output_tokens: probePresetResume ? scopedOutputLimit : null,
+        });
+        if (probePresetResume)
+          coldResumeSummary.missing_preset = 'NOT_RESUMABLE-no-adapter-dispatch';
+        if (probePresetReplacement) {
+          assert.equal(rejectedCompositions, 1);
+          coldResumeSummary.same_id_empty_replacement = 'NOT_RESUMABLE-local-composition-guard';
+          coldResumeSummary.replacement_adapter_dispatches = 0;
+        }
+      } finally {
+        offClose();
+      }
     }
   }
   assert.deepEqual(requestRows, [
@@ -587,7 +939,11 @@ try {
       'SPAWN_DEPTH_LIMIT',
       'The native provider must refuse nested schematic delegation',
     );
-    assert.equal(childRequests, 2, 'No grandchild request reached the adapter');
+    assert.equal(
+      childRequests,
+      probeScopedPolicy ? 4 : 2,
+      'No grandchild request reached the adapter',
+    );
     assert.deepEqual(
       childRows.map(({ kind }) => kind),
       ['topology_auditor', 'raw_spawn_direct_prefix'],
@@ -606,6 +962,18 @@ try {
     assert.equal(envelope.data.job.stopReason, 'completed');
     assert.deepEqual(envelope.data.job.usage, USAGE);
     assert.deepEqual(envelope.data.proposal, { proposal: 'synthetic observation only' });
+  } else if (textAuthoring) {
+    const { job: commandJob, ...commandDrawing } = textCommand.data;
+    const { job: toolJob, ...toolDrawing } = envelope.data;
+    assert.notEqual(commandJob.id, toolJob.id);
+    assert.equal(commandJob.configHash, toolJob.configHash);
+    assert.deepEqual(toolDrawing, commandDrawing);
+    assert.equal(toolDrawing.ir.source.kind, 'text');
+    assert.equal(toolDrawing.ir.read_status, 'born-digital');
+    assert.equal(toolDrawing.format, 'tex');
+    assert.match(toolDrawing.source, /\\begin\{circuitikz\}/);
+    assert.match(toolDrawing.svg, /^<svg\b/);
+    assert.equal(toolDrawing.report.source_execution, 'not-executed');
   } else {
     assert.equal(envelope.data.format, 'svg');
     assert.equal(envelope.data.report.preset, 'default');
@@ -626,9 +994,18 @@ try {
               native_local_action: 'auditor_proposal_not_merged',
               nested_spawn: depthDenial,
               child_requests: childRequests,
+              ...(probeScopedPolicy ? { scoped_policy_experiment: scopedPolicySummary } : {}),
+              ...(probeColdResume ? { cold_resume_experiment: coldResumeSummary } : {}),
             }
-          : { native_local_action: 'default_rc_svg_returned' }),
+          : textAuthoring
+            ? {
+                native_local_action: 'command_and_native_tool_text_drawing_match',
+                topology_fingerprint: envelope.data.report.topology_fingerprint,
+              }
+            : { native_local_action: 'default_rc_svg_returned' }),
         ...(nativeReader ? { reader: readerSummary } : {}),
+        ...(readerPreset ? { reader_preset: { id: READER_PRESET_ID, child_tools: [] } } : {}),
+        ...(rolePreset ? { role_preset: { id: READER_PRESET_ID, child_tools: [] } } : {}),
       },
       null,
       2,
@@ -636,10 +1013,13 @@ try {
   );
 } finally {
   offPreStep?.();
+  offPolicyCheck?.();
   offEvents?.();
   await handle?.dispose();
   offAdapter?.();
   offCanary?.();
+  await unregisterPreset?.();
+  await readerPresetHandle?.();
   for (const fiber of fibers.reverse()) await fiber.dispose();
   offCatalog?.();
   offDefault?.();

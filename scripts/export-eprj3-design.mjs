@@ -37,8 +37,8 @@ function fail(message) {
   throw Object.assign(new Error(message), { code: CODE });
 }
 
-/** Deliberately narrow schematic-only mapping, not a full `.eprj3` writer. */
-export function toEprj3Design(ir, footprints) {
+/** Validate and map one determinate passive IR instance, retaining its local names. */
+export function readPassiveSheet(ir, footprints) {
   let checked;
   try {
     assertSafeData(footprints);
@@ -73,7 +73,6 @@ export function toEprj3Design(ir, footprints) {
     }
     nets.set(name, 0);
   }
-  if (reference === undefined) fail('Exactly one reference net is required');
 
   const parts = ir.components.map((component) => {
     const model = MODELS.get(component.type);
@@ -95,6 +94,13 @@ export function toEprj3Design(ir, footprints) {
     for (const net of [a, b]) nets.set(net, nets.get(net) + 1);
     return { id, symbol: model.symbol, footprint: model.footprint, value, pins: { 1: a, 2: b } };
   });
+  return { parts, reference, nets };
+}
+
+/** Deliberately narrow schematic-only mapping, not a full `.eprj3` writer. */
+export function toEprj3Design(ir, footprints) {
+  const { parts, reference, nets } = readPassiveSheet(ir, footprints);
+  if (reference === undefined) fail('Exactly one reference net is required');
   if ([...nets.values()].some((count) => count < 2))
     fail('Every net needs at least two explicitly connected part pins');
 

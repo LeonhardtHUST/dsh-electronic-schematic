@@ -97,7 +97,13 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 复验命令：`vp exec node scripts/probe-dsh-agent-loop.mjs --native-reader --installed-from <明确授权的临时-profile-绝对路径>`；先确认包来源及摘要。探针从显式 profile 的 `node_modules` 解析真实 Host 入口，挂载其 schema 和依赖声明到隔离 Context，走真实 Reader 命令和原生 Spawn，模型和目录服务仍为替身。不是完整 web-template 启动，不测试真实模型、工作台或人工确认。
 
-最新[合成闭环归档复验](evidence/installed-synthetic-review/README.md)以 `e6d6dd9` 候选包完成正式安装、Host/Client 字节核对、实际原生 Reader 的同文档合成确认与重绘、取消和卸载；没有改用户 profile 或启动浏览器。
+上次[合成闭环归档复验](evidence/installed-synthetic-review/README.md)以 `e6d6dd9` 候选包完成正式安装、Host/Client 字节核对、实际原生 Reader 的同文档合成确认与重绘、取消和卸载；没有改用户 profile 或启动浏览器。
+
+[本地对照图归档复验](evidence/installed-local-review/README.md)用已安装 Client 和 Host 回放 Remote 命令信封，14 项通过。更新的[结构化文本制图候选](evidence/installed-text-authoring/README.md)独立构建打包，在临时 profile 安装并复跑 16 项 Client 回放、文本原生命令/工具一致性及 Reader 的 11 对命令；确切候选源码快照另通过 1,121 项全量测试。两次均用官方卸载恢复原组合。此处是替身浏览器、内存传输和假适配器，不是已连接页面或真实模型；候选均非签名发布。
+
+## rc.5 请求历史的释放边界
+
+[假适配器实测](TOKEN-BASELINE.md#启用系统提示历史时的轮末边界)确认：已释放且请求头已恢复轻工具时，宿主投影仍可能保留旧工作台提示和延迟工具声明。现已在插件的提示组装与准入钩子中对重工具退出请求做一次性序列重建；三种工具更新能力的 rc.5 假适配器复验通过。[新候选归档](evidence/t16-three-arm/installed-request-series.json)在独立 WSL profile 经 rc.5 通过 5/5 安装检查，归档 80 个文件与安装目录一致，按官方卸载后组合逐字节恢复。安装版的 16 项 Client 回放、文本与 Reader 原生回放及三种请求历史能力复验均通过。未启动替代 Web 服务，也未更换现有 Web；旧会话历史、真实路由与缓存成本未测。
 
 ## rc.5 有界自动激活
 
@@ -127,6 +133,44 @@ DSH_HOME=<H> dsh plugin --profile archive-e2e remove dsh-electronic-schematic
 
 同一探针还直接派发以 `Please draw this schematic.` 开头的合成 Spawn 任务。旧代码实测会暴露重工具及提示，因为 rc.5 为这类程序化请求标记 `source.kind=user`；新增 Session 元数据门禁后两者都未暴露，无操作全局标记仍可见。独立种子会话（普通 fork）及显式激活规则不受本门禁影响；该自动激活门禁本身不是所有程序化入口的身份识别、深度限制或最小权限。
 
+### rc.5 原生子会话权限与逐请求上限探针
+
+[隔离实验](evidence/native-spawn-policy/rc5-probe.json)额外启动一个原生 Spawn：预留子 ID，`agent/created` 按该 ID、父会话和深度确认目标，在 `child.ctx` 注册 `tools.restrict({ allow: [] })`。同一子会话的两次适配器请求均无工具声明；假适配器故意请求未声明的无操作标记，原生执行器返回错误，标记处理函数实际进入次数为 0。父会话在受限子会话运行期间仍可查到标记；另一个未受限原生子请求也有标记。`agentOptions.maxTokens: 128` 在两步均到达本地假适配器、未传给父请求。这只说明 **逐请求的 Host 参数传递**，不证明提供商执行上限、累计上限、重试费用或账单。
+
+```sh
+DSH_INSTALL_DIR=/absolute/path/to/installed/dsh vp exec node scripts/probe-dsh-agent-loop.mjs --native-role --scoped-policy-probe
+```
+
+实验未改生产 Reader/角色权限，也没有挂载文件、命令或网络工具。不能用限定深度、前置提示或成功后的工具统计代替限制。
+
+### `delivery: caller` 冷恢复反例
+
+在 rc.5 的临时 JSONL 存储与原生会话查询上，用合法的纯文本回复重做范围限制实验。第一次运行，无工具声明且本地假适配器收到 `maxTokens: 128`。销毁该 Agent 实例并确认日志存在后，父 Agent 通过宿主 `sendMessage` 冷恢复同一子会话；实际获得新 Agent 实例，委派深度仍为 1，但全局无操作标记重新可见，`maxTokens` 不再传递。见[脱敏回执](evidence/native-spawn-policy/rc5-cold-resume.json)。故 `delivery: caller` 只改变交付方式，**不能当成一次性、不可恢复的会话**；临时注册和逐次启动参数不能保证持久的最小权限。试验中人为请求未声明工具的变体会被 rc.5 持久日志读取器拒绝，不用于干净冷恢复对照。
+
+```sh
+DSH_INSTALL_DIR=/absolute/path/to/installed/dsh vp exec node scripts/probe-dsh-agent-loop.mjs --native-role --scoped-policy-probe --cold-resume-probe
+```
+
+### 命名受限 preset：冷恢复正对照
+
+同一个探针改用原生 AgentPresetRegistry、Loader 和仅测试用的 preset。其 scoped 插件用 `tools.restrict({ allow: [] })` 隐藏工具，由 `agent/request` 每步请求不超过 128 个输出 Token，保留更低的既有限制。**不**靠 `agent/created` 重新安装临时策略，也没有给 Spawn 传 `agentOptions.maxTokens`。首次请求和冷恢复后的请求均无工具，原生工具查找也找不到标记；父会话不受影响。注销 preset 后尝试恢复得到 `NOT_RESUMABLE`，没有新 Agent 或适配器请求；以相同定义重新注册后，恢复成功且缺 preset 时的消息未进入上下文。[脱敏回执](evidence/native-spawn-policy/rc5-preset-resume.json)
+
+```sh
+DSH_INSTALL_DIR=/absolute/path/to/installed/dsh vp exec node scripts/probe-dsh-agent-loop.mjs --native-role --scoped-policy-probe --preset-resume-probe
+```
+
+该实验使用临时原生日志和内存中的 preset 定义，不更改已安装插件或用户 profile。恢复按 preset **当前定义**而非历史代码执行。
+
+### 同名 preset 替换时拒绝冷恢复
+
+另在 preset 之外注册隔离 Host 创建门禁，检查目标子 Agent 实际绑定的活动模块，而非只检查 preset 名称。将原受限定义注销，再登记同 ID、空插件列表的可用定义：宿主确实进入创建门禁，随后 `sendMessage` 返回 `NOT_RESUMABLE`，未留下新 Agent、未派发适配器请求；重装原定义后仍能完成冷恢复，两个拒绝分支的消息均未入模。[脱敏回执](evidence/native-spawn-policy/rc5-preset-replacement.json)
+
+```sh
+DSH_INSTALL_DIR=/absolute/path/to/installed/dsh vp exec node scripts/probe-dsh-agent-loop.mjs --native-role --scoped-policy-probe --preset-replacement-probe
+```
+
+这只验证**模块列表变化**的拒绝。检查发生在 preset 代码加载之后，不是代码沙箱，也不认证同一模块 URL 下的文件字节、配置或用户是否卸载门禁。此门禁只在探针挂载；生产接入仍需绑定受信定义及后端，并验证跨进程恢复、取消／故障、实际提供商执行与作业总预算。
+
 Reader 和可选角色另向实际 Spawn 提交 `maxDepth: 1`，依赖宿主 `depthLimit` 能力。探针从实际深度为 1 的子 Session 执行 `/schematic` 拓扑审计，宿主拒绝再派发，返回 `SPAWN_DEPTH_LIMIT`，没有孙代适配器请求；根会话的 Reader 和拓扑审计照常。没有深度能力时不派发，也不换未经核验的执行路径。此限制只管本工作台的 Spawn，不能隔离其他已装工具或限制宿主自身的调用。
 
 成功的 Reader/角色作业可附 `job.usage`：启动前按新分配的子 Session ID 和父会话身份监听原生 `assistant/message`，只累计宿主回报的 `outputTokens`，并同时返回观察与回报消息数。数据缺失或不可安全累计时不返回用量，不假报零。两种原生探针均把假适配器提供的 23 个输出 Token 接到对应作业；单测覆盖子会话交错、缺失及溢出。新增候选归档 SHA-256 `9c7b29ff993e6b3a9032222fe91aaac6204cb9226f53581deed774ec72f0ac4a`；临时 profile 安装后以包入口复验 Reader 回执，卸载恢复原组合。取消早于结果交付时不返回迟到的结果或用量；这不抹除由宿主已记录的调用。此回执不是全量用量或账单（不能覆盖未产生助手消息的请求，也不统计输入、缓存或价格），不代表实际模型消耗或总预算，不替代 T16。
@@ -143,6 +187,8 @@ vp exec node scripts/probe-dsh-job-remount.mjs --scratch-profile
 - A 用两张合成图派发，来源 `main_session`，effort `high`，搁置假子作业的完成回执。
 - 用实际 Loader 把同一入口改为 B；插件重新 `apply`。新 `settings` 命令读到限制 1 张及显式 `low`；在 B 下两图被插件拒绝且不派发；单图作业使用 `dsh_catalog`/`low` 并先完成。父模型和 effort 始终不变。
 - A 延后完成，仍为 `main_session`/`high`，两个作业的 `configHash` 不同。再重载到停用配置，新 Reader 在派发前返回 `SCHEMATIC_DISABLED`。六对命令生命周期 ID 完整，两个子作业都是替身。
+
+当前树在 rc.5 上复跑同一探针，得到相同结论（6 对命令、`remounted: true`、停用后新 Reader 在派发前拒绝），[脱敏回执](evidence/t17-remount.json)。仍是内存替身，不含真实模型、真实附件存储或浏览器。
 
 `--scratch-profile` 用全新临时 profile 和 home，挂载发行版 root Include 和 ConfigEditor，通过真实 `/schematic save_settings` 保存 B 和停用状态。A 等待期间，越界上限先被拒绝，patch 字节和插件挂载次数均不变；随后 B 落盘并重载。移除根 Include 后，重新从磁盘挂载仍读到单图上限、`low` 和停用状态。实测十对命令配对；无参数原探针仍为六对。退出时清理仅本次创建并校验路径的临时目录。不启动 Web 服务或用户 profile，也不把重新挂载视为独立进程重启。
 
