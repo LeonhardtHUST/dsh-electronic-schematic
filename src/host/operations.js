@@ -713,8 +713,6 @@ export function createOperations(runtime) {
         images: options.images,
         image_paths: options.image_paths,
         sample_root: options.sample_root,
-        image_paths: options.image_paths,
-        sample_root: options.sample_root,
       });
     },
 
