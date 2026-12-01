@@ -109,8 +109,22 @@ async function admitEncodedImages(ctx, images, signal) {
   });
 }
 
-function sampleRoot() {
-  for (const candidate of SAMPLE_ROOTS) {
+function sampleRoot(explicit) {
+  const candidates = [];
+  if (explicit !== undefined) {
+    if (typeof explicit !== 'string' || explicit.length === 0)
+      throw new ProtocolError('INVALID_REQUEST', 'sample_root must be a non-empty absolute path');
+    // An explicit root must itself be named docs/evidence: the invariant is the tree,
+    // not the caller's convenience.
+    if (!isAbsolute(explicit) || /(^|[\\/])docs[\\/]evidence[\\/]?$/u.test(explicit) === false)
+      throw new ProtocolError(
+        'INVALID_REQUEST',
+        'sample_root must be an absolute docs/evidence path',
+      );
+    candidates.push(new URL(`file://${explicit.replace(/\/$/u, '')}/`));
+  }
+  candidates.push(...SAMPLE_ROOTS);
+  for (const candidate of candidates) {
     try {
       return realpathSync(fileURLToPath(candidate));
     } catch {
@@ -125,11 +139,11 @@ function sampleRoot() {
  * docs/evidence/, use a supported type, and stay under the size limit; everything else
  * fails closed. This is a Host read, not a way for a caller to reach arbitrary files.
  */
-export function readSampleImages(paths) {
+export function readSampleImages(paths, explicitRoot) {
   if (paths === undefined) return [];
   if (!Array.isArray(paths) || paths.length === 0 || paths.length > 4)
     throw new ProtocolError('INVALID_REQUEST', 'options.image_paths must list 1-4 files');
-  const root = sampleRoot();
+  const root = sampleRoot(explicitRoot);
   return paths.map((path) => {
     if (typeof path !== 'string' || path.length === 0 || path.length > 512 || path.includes('\0'))
       throw new ProtocolError('INVALID_REQUEST', 'invalid sample image path');
@@ -171,7 +185,7 @@ export async function collectImages(ctx, attachments, options, maxImages, signal
   if (submitted !== undefined && !Array.isArray(submitted))
     throw new ProtocolError('INVALID_REQUEST', 'options.images must be an array');
   // Host samples come first, then caller-encoded images; both go through admission.
-  const encoded = [...readSampleImages(options?.image_paths)];
+  const encoded = [...readSampleImages(options?.image_paths, options?.sample_root)];
   for (const item of submitted ?? []) {
     if (
       !isRecord(item) ||

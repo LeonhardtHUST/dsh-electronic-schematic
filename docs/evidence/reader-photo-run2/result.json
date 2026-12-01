@@ -1,4 +1,7 @@
 {
   "ok": false,
-  "error": { "code": "CORE_ERROR", "message": "a required specification file is missing" }
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "no docs/evidence sample directory is available"
+  }
 }

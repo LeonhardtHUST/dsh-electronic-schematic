@@ -709,6 +709,7 @@ export function createOperations(runtime) {
         ir: request.ir ?? options.ir,
         images: options.images,
         image_paths: options.image_paths,
+        sample_root: options.sample_root,
       });
     },
 

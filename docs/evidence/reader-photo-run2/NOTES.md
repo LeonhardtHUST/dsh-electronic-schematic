@@ -31,3 +31,12 @@
 - 复现：对安装副本执行 `readSampleImages(['reader-photo/input.png'])` → `ENOENT: lstat '…/dsh-electronic-schematic/docs/evidence'`；工作区源码内该文件存在，读取逻辑本身可用。
 - 建议：发布 `files` 加入 `docs/evidence`（或让样本根指向工作区并做真实路径校验），并给 `realpathSync` 加 try/catch 明确报「样本目录缺失」。
 - 原始返回（result.json 已同步为本次回执）：`{"ok":false,"error":{"code":"CORE_ERROR","message":"a required specification file is missing"}}`
+
+## 第三次运行（样本目录修复后，2026-12-02 00:43）
+
+- 路由：`dsh-opencode-go` / `deepseek-v4.1-flash`；`image_paths:["reader-photo/input.png"]`、`maxImages:1`；未用 base64、未改图、未跑 SPICE、未提交 git。
+- 耗时/token：即时失败（<1 s），未创建作业、未派发模型，token 未提供；无 IR，组件数/网数与「看到/猜的」不适用。
+- 原始返回（result.json 已同步）：`{"ok":false,"error":{"code":"INVALID_REQUEST","message":"no docs/evidence sample directory is available"}}`
+- 根因：安装副本仍无 `docs/evidence`（`docs/` 只有 `DETAIL.md` 与 `standards-audit/`）；新回退取 `process.cwd()` 而非 session/工作区，Host 进程 cwd 不是本仓库，两个候选根都不存在。
+- 证据：`SAMPLE_ROOTS = [包内 docs/evidence/, process.cwd()/docs/evidence/]`，`sampleRoot()` 对两者 `realpathSync` 均失败后抛此错；工作区 `/mnt/d/projects/github/dsh-electronic-schematic/docs/evidence/reader-photo/input.png` 存在且可读。
+- 建议：回退改用 Host Context 的工作目录或显式配置（勿用 `process.cwd()`），或把 `docs/evidence` 打进发布包。

@@ -94,3 +94,17 @@ test('a missing package sample directory falls back to the working directory', (
   assert.equal(images.length, 1);
   assert.equal(images[0].mediaType, 'image/png');
 });
+
+test('an explicit sample root must be a docs/evidence tree', () => {
+  const root = new URL('../../docs/evidence', import.meta.url).pathname;
+  assert.equal(
+    readSampleImages(['reader-photo/input.png'], root)[0].name,
+    'reader-photo/input.png',
+  );
+  for (const bad of ['/etc', '/tmp/evidence', 'docs/evidence', ''])
+    assert.throws(
+      () => readSampleImages(['reader-photo/input.png'], bad),
+      { code: 'INVALID_REQUEST' },
+      bad,
+    );
+});
