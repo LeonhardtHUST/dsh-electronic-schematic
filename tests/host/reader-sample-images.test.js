@@ -86,3 +86,11 @@ test('a sample path and encoded images are both admitted', async () => {
     ['b0', 'b1'],
   );
 });
+
+test('a missing package sample directory falls back to the working directory', () => {
+  // The repository checkout has docs/evidence; the installed bundle does not. Both
+  // roots are validated identically, so this only proves the fallback resolves.
+  const images = readSampleImages(['reader-rlc/input.png']);
+  assert.equal(images.length, 1);
+  assert.equal(images[0].mediaType, 'image/png');
+});

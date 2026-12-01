@@ -56,7 +56,12 @@ function interpolate(template, values) {
 const IMAGE_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const ENCODED_IMAGE_FIELDS = ['type', 'mediaType', 'data', 'name'];
 // Host-side sample read: only files under docs/evidence/, only these types and sizes.
-const SAMPLE_ROOT = fileURLToPath(new URL('../../docs/evidence/', import.meta.url));
+// The installed bundle does not ship docs/evidence, so accept the package copy or the
+// working directory's copy. Both are then checked the same way; anything else fails.
+const SAMPLE_ROOTS = [
+  new URL('../../docs/evidence/', import.meta.url),
+  new URL('docs/evidence/', `file://${process.cwd()}/`),
+];
 const SAMPLE_MEDIA_TYPES = new Map([
   ['.png', 'image/png'],
   ['.jpg', 'image/jpeg'],
@@ -104,6 +109,17 @@ async function admitEncodedImages(ctx, images, signal) {
   });
 }
 
+function sampleRoot() {
+  for (const candidate of SAMPLE_ROOTS) {
+    try {
+      return realpathSync(fileURLToPath(candidate));
+    } catch {
+      // try the next location
+    }
+  }
+  throw new ProtocolError('INVALID_REQUEST', 'no docs/evidence sample directory is available');
+}
+
 /**
  * Read fixed sample images the Host ships for evidence runs. Paths must resolve inside
  * docs/evidence/, use a supported type, and stay under the size limit; everything else
@@ -113,7 +129,7 @@ export function readSampleImages(paths) {
   if (paths === undefined) return [];
   if (!Array.isArray(paths) || paths.length === 0 || paths.length > 4)
     throw new ProtocolError('INVALID_REQUEST', 'options.image_paths must list 1-4 files');
-  const root = realpathSync(SAMPLE_ROOT);
+  const root = sampleRoot();
   return paths.map((path) => {
     if (typeof path !== 'string' || path.length === 0 || path.length > 512 || path.includes('\0'))
       throw new ProtocolError('INVALID_REQUEST', 'invalid sample image path');

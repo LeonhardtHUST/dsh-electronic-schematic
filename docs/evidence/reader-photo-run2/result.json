@@ -1,1 +1,4 @@
-{ "ok": false, "error": { "code": "INVALID_REQUEST", "message": "unknown option: image_paths" } }
+{
+  "ok": false,
+  "error": { "code": "CORE_ERROR", "message": "a required specification file is missing" }
+}
