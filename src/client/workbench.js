@@ -6,6 +6,7 @@
  * host theme tokens and stay inside the page (no document.body writes).
  */
 import { listCrossingReview } from './crossing-review.js';
+import { readReviewPng } from './review-image.js';
 import { LOGIC_STYLES } from '../core/logic-styles.js';
 import {
   ACTIVATION_VALUES,
@@ -76,6 +77,9 @@ const CSS = `
 .ses-observation{margin:0;padding-inline-start:18px}
 .ses-observation p{margin:0}
 .ses-preview{display:block;max-width:100%;height:auto;margin:0 auto;background:var(--dsw-alias-bg-layer-2);border-radius:var(--dsw-radius-md)}
+.ses-review-image{max-height:360px;overflow:auto;max-width:100%;border:.5px solid var(--dsw-alias-border-l2)}
+.ses-review-image>img{display:block;max-width:100%;height:auto}
+.ses-review-image>img[data-scale="native"]{max-width:none}
 .ses-empty{margin:0;color:var(--dsw-alias-label-tertiary);padding:12px 0}
 .ses-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media (max-width:960px){.ses-grid{grid-template-columns:minmax(0,1fr)}.ses-page{padding:16px}}
@@ -260,23 +264,37 @@ export function createWorkbench({ React, commands }) {
     const [saveNote, setSaveNote] = React.useState('');
     const [crossingDraft, setCrossingDraft] = React.useState(EMPTY_CROSSING_DRAFT);
     const [crossingReview, setCrossingReview] = React.useState(null);
+    const [reviewImage, setReviewImage] = React.useState(null);
+    const reviewImageGeneration = React.useRef(0);
+    const clearReviewImage = React.useCallback(() => {
+      reviewImageGeneration.current++;
+      setReviewImage(null);
+    }, []);
     // Synchronous generation changes fence already-started commands and file reads,
     // including when the same session ID or identical editor text is restored later.
     const scope = React.useRef({ sessionId: '', session: 0, document: 0 });
-    const switchSession = React.useCallback((id) => {
-      if (id === scope.current.sessionId) return;
-      scope.current.sessionId = id;
-      scope.current.session++;
-      scope.current.document++;
-      setSessionId(id);
-      setAttachment(null);
-      setResult(null);
-      setSaveNote('');
-    }, []);
-    const resetCrossingReview = React.useCallback((review = null) => {
-      setCrossingReview(review);
-      setCrossingDraft(EMPTY_CROSSING_DRAFT);
-    }, []);
+    const switchSession = React.useCallback(
+      (id) => {
+        if (id === scope.current.sessionId) return;
+        scope.current.sessionId = id;
+        scope.current.session++;
+        scope.current.document++;
+        setSessionId(id);
+        setAttachment(null);
+        setResult(null);
+        setSaveNote('');
+        clearReviewImage();
+      },
+      [clearReviewImage],
+    );
+    const resetCrossingReview = React.useCallback(
+      (review = null) => {
+        setCrossingReview(review);
+        setCrossingDraft(EMPTY_CROSSING_DRAFT);
+        clearReviewImage();
+      },
+      [clearReviewImage],
+    );
     const replaceIrText = React.useCallback(
       (text, review = null) => {
         scope.current.document++;
@@ -659,6 +677,25 @@ export function createWorkbench({ React, commands }) {
       }
     };
 
+    const onPickReviewImage = async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file || !activeReview || !selectedCrossing) return;
+      const generation = ++reviewImageGeneration.current;
+      const current = () => generation === reviewImageGeneration.current;
+      setReviewImage({ generation, status: 'loading' });
+      try {
+        const png = await readReviewPng(file);
+        if (!current()) return;
+        const url = await readFileAsDataUrl(png);
+        if (!current()) return;
+        if (!/^data:image\/png;base64,[a-zA-Z0-9+/]+={0,2}$/.test(url))
+          throw new Error('Invalid image URL');
+        setReviewImage({ generation, status: 'ready', url, nativeScale: false });
+      } catch {
+        if (current()) setReviewImage({ generation, status: 'invalid' });
+      }
+    };
     const onPickImage = async (event) => {
       const file = event.target.files?.[0];
       event.target.value = '';
@@ -884,6 +921,84 @@ export function createWorkbench({ React, commands }) {
               ? null
               : [
                   crossingObservation(h, t, selectedCrossing),
+                  h(
+                    'section',
+                    { key: 'image', 'aria-label': t('crossingReviewImageSection') },
+                    h('p', { className: 'ses-hint' }, t('crossingReviewImageHint')),
+                    h(
+                      'div',
+                      { className: 'ses-row' },
+                      h(
+                        'label',
+                        { className: 'ses-btn' },
+                        t('crossingReviewImage'),
+                        h('input', {
+                          type: 'file',
+                          className: 'ses-sr',
+                          accept: 'image/png,.png',
+                          onChange: onPickReviewImage,
+                          'aria-label': t('crossingReviewImage'),
+                        }),
+                      ),
+                      reviewImage
+                        ? h(
+                            'button',
+                            {
+                              type: 'button',
+                              className: 'ses-btn',
+                              'data-review-image-action': 'clear',
+                              onClick: clearReviewImage,
+                            },
+                            t('crossingReviewImageClear'),
+                          )
+                        : null,
+                      reviewImage?.status === 'ready'
+                        ? h(
+                            'button',
+                            {
+                              type: 'button',
+                              className: 'ses-btn',
+                              'data-review-image-action': 'scale',
+                              onClick: () =>
+                                setReviewImage((current) =>
+                                  current?.status === 'ready'
+                                    ? { ...current, nativeScale: !current.nativeScale }
+                                    : current,
+                                ),
+                            },
+                            t(
+                              reviewImage.nativeScale
+                                ? 'crossingReviewImageFit'
+                                : 'crossingReviewImageNative',
+                            ),
+                          )
+                        : null,
+                    ),
+                    reviewImage?.status === 'loading'
+                      ? h('p', { role: 'status' }, t('crossingReviewImageLoading'))
+                      : null,
+                    reviewImage?.status === 'invalid'
+                      ? h('p', { role: 'alert' }, t('crossingReviewImageInvalid'))
+                      : null,
+                    reviewImage?.status === 'ready'
+                      ? h(
+                          'div',
+                          { className: 'ses-review-image' },
+                          h('img', {
+                            src: reviewImage.url,
+                            alt: t('crossingReviewImageAlt'),
+                            'data-scale': reviewImage.nativeScale ? 'native' : 'fit',
+                            onError: () => {
+                              if (reviewImage.generation === reviewImageGeneration.current)
+                                setReviewImage({
+                                  generation: reviewImage.generation,
+                                  status: 'invalid',
+                                });
+                            },
+                          }),
+                        )
+                      : null,
+                  ),
                   h('p', { key: 'hint', className: 'ses-warn' }, t('crossingIndependentEvidence')),
                   h(
                     'label',

@@ -85,6 +85,16 @@ export const zh = {
   crossingIndependentEvidence:
     '以上是 IR 记录，不是独立证据。仅在原图、清晰母本或其他独立来源可判读时提交确认；否则保持待定。',
   crossingRecordedObservation: 'IR 中记录的观察',
+  crossingReviewImageSection: '本地图像对照',
+  crossingReviewImage: '打开本地对照图',
+  crossingReviewImageHint:
+    '仅在浏览器查看，不上传给 Reader。请自行确认图像来源及交点位置；不会自动对齐或判定连接。支持静态 PNG（≤4 MiB、每边 ≤4096、总像素 ≤8 Mi）。',
+  crossingReviewImageAlt: '用户本地选择的图像，未与 IR 对齐',
+  crossingReviewImageClear: '移除对照图',
+  crossingReviewImageNative: '原始大小',
+  crossingReviewImageFit: '适应面板',
+  crossingReviewImageLoading: '正在打开本地图像',
+  crossingReviewImageInvalid: '无法显示该图像。请选有效且符合大小限制的静态 PNG。',
   crossingCoordinates: '原始坐标 (x, y)',
   crossingWires: '线迹 ID',
   crossingGeometry: '几何形状',
@@ -292,6 +302,17 @@ export const en = {
   crossingIndependentEvidence:
     'The IR observations above are not independent evidence. Confirm only if the original image, a clear master, or another independent source resolves the crossing. Otherwise leave it unresolved.',
   crossingRecordedObservation: 'Observations recorded in the IR',
+  crossingReviewImageSection: 'Local image comparison',
+  crossingReviewImage: 'Open local comparison image',
+  crossingReviewImageHint:
+    'Browser-only preview; not uploaded to the Reader. Check the source and crossing location yourself. No automatic alignment or connectivity decision. Static PNG only (up to 4 MiB, 4096 per side, and 8 Mi pixels).',
+  crossingReviewImageAlt: 'Locally selected image, not aligned to the IR',
+  crossingReviewImageClear: 'Remove comparison image',
+  crossingReviewImageNative: 'Original size',
+  crossingReviewImageFit: 'Fit to panel',
+  crossingReviewImageLoading: 'Opening local image',
+  crossingReviewImageInvalid:
+    'Could not display the image. Choose a valid static PNG within the size limits.',
   crossingCoordinates: 'Source coordinates (x, y)',
   crossingWires: 'Trace IDs',
   crossingGeometry: 'Geometry',

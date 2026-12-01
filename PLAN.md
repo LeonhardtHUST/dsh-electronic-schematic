@@ -153,6 +153,10 @@
 
 - [原生 Reader 探针](docs/READER-ACCEPTANCE.md#发行版命令与原生-reader-联机前验证)实测重复 JSON 键不再取后值。Reader 要求单个完整对象，保留一层 JSON 围栏兼容；Reader 与可选角色限制回复块、解析字节数、JSON 深度和标记数。没有重新向模型发送图像，也没有设置生产 Token 预算。
 
+## P0 本地图像对照 type:progress
+
+- [工作台交点复核](docs/READER-ACCEPTANCE.md#reader--复核--重绘)可在待定点旁本地打开限额 PNG 并切换原始大小。事件回放确认不进入 IR/命令/Reader 附件，也不生成连接决议；旧读取得不到新草稿。实际页面、源坐标配准与真图独立复核仍未验收。
+
 ## 历史状态：截至第 84 轮 type:state
 
 - v1.0 delivery ZIP 已按 `AGENT-HANDOFF.md` → `DSH-Schematic-PRD.md` → `acceptance.yaml` 阅读并原样放入 `spec/delivery-v1.0/`。源包 bytes 由 `.gitattributes` 保持；生成的 Python bytecode 忽略。

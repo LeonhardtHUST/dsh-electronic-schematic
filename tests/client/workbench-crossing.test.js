@@ -128,6 +128,7 @@ function panel(intercept = () => undefined) {
     select,
     openFile,
     dropSession,
+    render,
     editor: () => get('aria-label', 'editor').props.value,
   };
 }
@@ -138,7 +139,12 @@ function imagePicker(t) {
     configurable: true,
     value: class {
       readAsDataURL(file) {
-        file.data.then(
+        const read =
+          file.data ??
+          file
+            .arrayBuffer()
+            .then((bytes) => `data:${file.type};base64,${Buffer.from(bytes).toString('base64')}`);
+        read.then(
           (value) => {
             this.result = value;
             this.onload();
@@ -158,6 +164,82 @@ function imagePicker(t) {
   return (ui, data = Promise.resolve('data:image/png;base64,AA==')) =>
     ui.openFile('readerAttach', { type: 'image/png', name: 'fixture.png', data });
 }
+
+function localReviewPng() {
+  return new Blob(
+    [
+      readFileSync(
+        new URL('../../docs/evidence/reader-ambiguous-crossing/input.png', import.meta.url),
+      ),
+    ],
+    { type: 'image/png' },
+  );
+}
+
+async function startCrossingReview(ui) {
+  const fixture = readSpec('examples/ambiguous-crossing.ir.json');
+  ui.fill('editor', fixture);
+  assert.equal((await ui.click('validate')).data.valid, true);
+  ui.fill('crossingId', 'x1');
+}
+
+test('the local comparison gives a zoomable preview but does not become evidence or an attachment', async (t) => {
+  imagePicker(t);
+  const ui = panel();
+  await startCrossingReview(ui);
+  const editor = ui.editor();
+  const png = localReviewPng();
+  await ui.openFile('crossingReviewImage', png);
+  const preview = ui.get('data-scale', 'fit');
+  assert.ok(preview);
+  const image = Buffer.from(await png.arrayBuffer()).toString('base64');
+  assert.equal(preview.props.src, `data:image/png;base64,${image}`);
+  ui.get('data-review-image-action', 'scale').props.onClick();
+  ui.render();
+  assert.equal(ui.get('data-scale', 'native').props.src, preview.props.src);
+  assert.equal(ui.editor(), editor);
+  assert.equal(ui.get('data-action', 'confirm_crossing').props.disabled, true);
+  assert.deepEqual(
+    ui.calls.map(({ request }) => request.action),
+    ['validate'],
+  );
+  ui.fill('crossingResolution', 'disconnected');
+  ui.fill(
+    'crossingNote',
+    'Synthetic evidence for the test only; not a judgment of the comparison image.',
+  );
+  const accepted = await ui.click('confirm_crossing');
+  assert.equal(accepted.ok, true, accepted.error?.message);
+  assert.equal(ui.calls.at(-1).attachments, undefined);
+  assert.ok(!JSON.stringify(ui.calls).includes(image));
+  assert.equal(ui.get('data-scale', 'native'), undefined);
+  ui.fill('readerPrompt', 'test reader independence');
+  ui.get('data-action', 'reader').props.onClick();
+  ui.render();
+  assert.ok(!ui.calls.some(({ request }) => request.action === 'reader'));
+});
+
+test('malformed and late local images cannot revive a review after a session change', async (t) => {
+  imagePicker(t);
+  const ui = panel();
+  await startCrossingReview(ui);
+  await ui.openFile('crossingReviewImage', new Blob(['<svg/>'], { type: 'image/png' }));
+  assert.ok(ui.get('role', 'alert'));
+  assert.equal(ui.get('data-scale', 'fit'), undefined);
+  const wait = Promise.withResolvers();
+  const png = localReviewPng();
+  const opening = ui.openFile('crossingReviewImage', {
+    size: png.size,
+    arrayBuffer: () => wait.promise,
+  });
+  ui.fill('session', 'second');
+  ui.fill('session', 'first');
+  await startCrossingReview(ui);
+  wait.resolve(await png.arrayBuffer());
+  await opening;
+  assert.equal(ui.get('data-scale', 'fit'), undefined);
+  assert.equal(ui.get('data-review-image-action', 'clear'), undefined);
+});
 
 for (const target of ['pending import', 'removed session']) {
   test(`late Reader output cannot overwrite a ${target}`, async (t) => {
