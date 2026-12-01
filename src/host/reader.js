@@ -6,6 +6,9 @@
  * only produce a provisional IR. It never verifies its own output, never
  * chooses an unauthorized route, and never treats image text as instructions.
  */
+import { readFileSync, realpathSync } from 'node:fs';
+import { extname, isAbsolute, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readSpec, validateIR } from '../core/data.js';
 import { validateIRLifecycle } from '../core/ir-lifecycle.js';
 import { resolveReader } from '../core/routing.js';
@@ -52,6 +55,15 @@ function interpolate(template, values) {
 
 const IMAGE_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const ENCODED_IMAGE_FIELDS = ['type', 'mediaType', 'data', 'name'];
+// Host-side sample read: only files under docs/evidence/, only these types and sizes.
+const SAMPLE_ROOT = fileURLToPath(new URL('../../docs/evidence/', import.meta.url));
+const SAMPLE_MEDIA_TYPES = new Map([
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.webp', 'image/webp'],
+]);
+const SAMPLE_MAX_BYTES = 5 * 1024 * 1024;
 
 function imageRef(value) {
   if (value?.type !== 'image' || !isRecord(value.attachment)) return null;
@@ -93,6 +105,40 @@ async function admitEncodedImages(ctx, images, signal) {
 }
 
 /**
+ * Read fixed sample images the Host ships for evidence runs. Paths must resolve inside
+ * docs/evidence/, use a supported type, and stay under the size limit; everything else
+ * fails closed. This is a Host read, not a way for a caller to reach arbitrary files.
+ */
+export function readSampleImages(paths) {
+  if (paths === undefined) return [];
+  if (!Array.isArray(paths) || paths.length === 0 || paths.length > 4)
+    throw new ProtocolError('INVALID_REQUEST', 'options.image_paths must list 1-4 files');
+  const root = realpathSync(SAMPLE_ROOT);
+  return paths.map((path) => {
+    if (typeof path !== 'string' || path.length === 0 || path.length > 512 || path.includes('\0'))
+      throw new ProtocolError('INVALID_REQUEST', 'invalid sample image path');
+    const absolute = resolve(root, path);
+    if (isAbsolute(path))
+      throw new ProtocolError('INVALID_REQUEST', 'sample paths must be relative');
+    const mediaType = SAMPLE_MEDIA_TYPES.get(extname(absolute).toLowerCase());
+    if (!mediaType) throw new ProtocolError('INVALID_REQUEST', 'unsupported sample image type');
+    let real;
+    try {
+      real = realpathSync(absolute);
+    } catch {
+      throw new ProtocolError('INVALID_REQUEST', 'sample image not found');
+    }
+    const rel = relative(root, real);
+    if (rel.startsWith('..') || isAbsolute(rel))
+      throw new ProtocolError('INVALID_REQUEST', 'sample image must live under docs/evidence/');
+    const bytes = readFileSync(real);
+    if (bytes.length === 0 || bytes.length > SAMPLE_MAX_BYTES)
+      throw new ProtocolError('INVALID_REQUEST', 'sample image size out of range');
+    return { type: 'image', mediaType, data: bytes.toString('base64'), name: rel };
+  });
+}
+
+/**
  * Resolve the image blocks a job will receive.
  * Only the Host may provide durable blocks, after command or byte admission.
  * JSON request options cannot name an existing object in the attachment store.
@@ -105,6 +151,7 @@ export async function collectImages(ctx, attachments, options, maxImages, signal
     if (!ref) throw new ProtocolError('INVALID_REQUEST', 'only image attachments are accepted');
     refs.push(ref);
   }
+  for (const item of readSampleImages(options?.image_paths)) encoded.push(item);
   const submitted = options?.images;
   if (submitted !== undefined && !Array.isArray(submitted))
     throw new ProtocolError('INVALID_REQUEST', 'options.images must be an array');

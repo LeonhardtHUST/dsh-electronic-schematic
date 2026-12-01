@@ -84,7 +84,9 @@ vp exec node scripts/probe-dsh-reader-egress.mjs
 
 ## 入站附件来源门禁
 
-DSH `0.2.2-rc.5` 的命令服务会把本次提交的编码图送入附件准入，生成只由宿主传入操作层的 ImageBlock。存储读取会验证附件引用与字节，但不能证明会话归属。Reader 与角色因此拒绝 `options.images` 中的裸/嵌套 durable 引用、非数组、混合非法项，并且不会对该批次做插件端字节准入或启动子代理。直接上传仍可用；工作台继续走 DSH 命令附件，`options.images` 只接收新编码图。命令若在调用插件前已完成宿主准入，插件拒绝不撤销此前入库。
+DSH `0.2.2-rc.5` 的命令服务会把本次提交的编码图送入附件准入，生成只由宿主传入操作层的 ImageBlock。
+
+**固定样本的 Host 读取（2026-12-01）**：`options.image_paths` 允许 Host 直接读**本仓库 `docs/evidence/` 下**的样本（1–4 个），支持 png/jpeg/webp、单文件 ≤5 MiB；相对路径、realpath 校验后再确认仍在 `docs/evidence/` 内，其它一律 `INVALID_REQUEST`。这条路径是为照片 Reader 与复核演示准备的，不读任意主机文件，也不改变 `options.images` 只收新编码图的契约（回归：`tests/host/reader-sample-images.test.js`）。存储读取会验证附件引用与字节，但不能证明会话归属。Reader 与角色因此拒绝 `options.images` 中的裸/嵌套 durable 引用、非数组、混合非法项，并且不会对该批次做插件端字节准入或启动子代理。直接上传仍可用；工作台继续走 DSH 命令附件，`options.images` 只接收新编码图。命令若在调用插件前已完成宿主准入，插件拒绝不撤销此前入库。
 
 复现：`vp exec node --test tests/host/reader-admission.test.js tests/host/roles.test.js`。拒绝分支使用合成引用并断言零字节准入、零 Spawn；合法路径检查已准入的原生 ImageBlock 仍可传入。该回归不读取真实存储图片，也不替代视觉角色最小工具权限或运行中宿主验收。
 

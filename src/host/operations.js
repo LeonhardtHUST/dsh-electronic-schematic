@@ -648,7 +648,13 @@ export function createOperations(runtime) {
 
     async reader(request, env) {
       const agent = requireAgent(env);
-      const options = actionOptions(request, ['config', 'goal', 'images', 'maxImages']);
+      const options = actionOptions(request, [
+        'config',
+        'goal',
+        'images',
+        'image_paths',
+        'maxImages',
+      ]);
       const config = readConfig();
       const routing = routingConfig(config, adaptReaderConfig(options.config));
       const job = startJob(config, { action: 'reader' });
@@ -702,6 +708,7 @@ export function createOperations(runtime) {
         goal: request.prompt ?? options.goal,
         ir: request.ir ?? options.ir,
         images: options.images,
+        image_paths: options.image_paths,
       });
     },
 
