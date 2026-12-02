@@ -1,0 +1,30 @@
+{
+  "schema_version": "reader-photo-run2-check/1.0",
+  "input_sha256": "6d10b53f779ebc7c5d4955033041d270ea6073c668fab84c3d5f4c06dabd81e5",
+  "schema_valid": true,
+  "lifecycle_valid": true,
+  "read_status": "provisional",
+  "topology_fingerprint": "dce245297f4b299141f7b2f36944d146ea48062e8514f7cd0ba779b82b0a34ae",
+  "visible_candidate_terminals": [
+    ["TERM_TL", "N_TOP_LEFT"],
+    ["TERM_TC", "N_TOP_RIGHT"],
+    ["TERM_BL", "N_BOT_LEFT"],
+    ["TERM_BC", "N_BOT_RIGHT"]
+  ],
+  "unresolved_crossings": ["X1", "X2"],
+  "assertive_spice_export": "refused",
+  "mechanical_source_export": "refused",
+  "strict_preset_preview": "refused",
+  "route": {
+    "provider": "dsh-opencode-go",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "max"
+  },
+  "observed_usage": {
+    "source": "child_assistant_messages",
+    "output_tokens_observed": 125164,
+    "assistant_messages_observed": 59,
+    "messages_reporting_output_tokens": 59
+  },
+  "independent_human_review": "not-observed"
+}

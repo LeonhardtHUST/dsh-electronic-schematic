@@ -37,7 +37,8 @@
 
 - `dsh --profile headless "…"` 返回 `MISSING_CREDENTIAL`：headless profile 没有 `deepseek-official` 的 API key。
 - 用户当前会话使用的 `dsh-opencode-go` 只安装在 `web` profile。用数组形式的 `--patch`（`- insert: [...]`）可把该行插入 headless，`--dump-config` 能看到；再把 `agent-default-model` 改为 `dsh-opencode-go / deepseek-v4.1-flash` 后运行返回 `NO_ADAPTER`——适配器未注册（其账号行含 `apiKeyEnv`/`accounts`，未随行复制）。
-- 两条已授权的真实模型任务（固定照片 Reader 闭环、新版 T16 十轮对照）因此只能由以下任一方式执行：在 headless profile 配置可用凭据；或在用户自己的 GUI 会话安装插件后执行；或提供可用的账号配置补丁。归档与判定入口已就绪，不需要再改代码。
+- 现有 Web 已在授权路由成功完成[固定照片 Reader 再运行](evidence/reader-photo-run2/NOTES.md)，并在迁移后的工作区用仅支持临时单端子的 SVG 预览重绘。与旧回执的两把开关不同，本次只有四个端子占位；两处未决都保留。独立人工盲标仍需清晰母本及标注者；不把同一自动化会话的分析当作人签。
+- 新版 T16 的三臂仍需可运行同一候选包、可观察测试会话日志且具备获授权模型路由的采集环境。当前 Web 的工作台激活是 profile 级，单开新会话不隔离其他两臂。历史三臂数据不替代新版真实采集。
 
 ## 继续顺序（type:progress）
 

@@ -63,6 +63,10 @@ CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texliv
 
 DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发送到已授权的 OpenCode Go / `deepseek-v4.1-flash`；原生 Reader 返回可校验的 `provisional` IR（4 器件、8 端子、3 网络、6 条未决项）。原回执经本地 Default SVG 重绘，端子网标与夹具匹配，机械源码、SPICE 和严格预设仍拒绝。见[实际回执、预览与复跑命令](evidence/reader-rlc/README.md)。这不是混合标准、模糊交点或其他负例样本，未做人工确认或安装后重绘；T03/T07/T11/T12/T14 的独立后续记录见上表。作业耗时不纳入 T16。
 
+## T07 同一裁片第二份真实 Reader 回执
+
+[专用 Web 会话的成功回执及本地 Default SVG](evidence/reader-photo-run2/NOTES.md)核验了同一照片摘要、四个单端子候选和 X1/X2 未决，SPICE 与机械源码仍拒绝。与首次把四个环解释为两把开关的结果不同，分类不一致本身也是限制；不改 T07 限定 PASS，不算独立人工确认或第二份 IR 的已安装页面验收。
+
 ## T07 真照片历史 IR 的真实页面重绘
 
 [实际工作台取证](evidence/workbench-live-photo-archive/README.md)校验既有原始临时 IR、重绘并实际下载 SVG。X1/X2 和 `provisional` 保留，网表明确拒绝。未重新派发 Reader 或人工确认；不扩大 T07 的低清裁片范围。

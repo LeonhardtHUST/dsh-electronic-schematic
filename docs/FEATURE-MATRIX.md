@@ -2,6 +2,8 @@
 
 需求权威：[PRD v1.0](../spec/delivery-v1.0/DSH-Schematic-PRD.md)。[T01–T18](ACCEPTANCE.md) 当前 18 项均有范围限定的 `PASS`，不等于阶段退出或交付完成。环境、历史命令和产物见[环境记录](ENVIRONMENT.md)与[当前交接](DELIVERY-HANDOFF.md)。
 
+P0-3 增量：[第二份真实照片回执](evidence/reader-photo-run2/NOTES.md)在同一原始临时 IR 上完成本地 Default 重绘，保留四个端子候选和两个未决交叉；不改变同纸本独立人工复核、已安装工作台重绘的退出条件。
+
 ## 阶段与退出条件
 
 | 阶段                    | 状态 | 已有证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 尚未满足的退出条件                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

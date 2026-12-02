@@ -265,6 +265,26 @@ function svgDocument(
       content += opampSvg(row, y);
       continue;
     }
+    if (row.kind === 'terminal-observation') {
+      const net = row.terminals['1'];
+      content += `<g data-component="${xml(row.component.id)}" data-terminal-observation="1" data-net-1="${xml(net)}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
+      content += line(200, y, 342, y) + `<circle cx="350" cy="${y}" r="8" fill="white"/>`;
+      content += label(190, y + 5, net, 'text-anchor="end" fill="#253447" stroke="none"');
+      content += label(
+        350,
+        y - 26,
+        row.component.id,
+        'text-anchor="middle" stroke="none" fill="#253447"',
+      );
+      content += label(
+        350,
+        y + 28,
+        'Terminal candidate — identity unconfirmed',
+        'text-anchor="middle" font-size="12" stroke="none" fill="#526174"',
+      );
+      content += '</g>';
+      continue;
+    }
     const [leftPin, rightPin] = row.svgPins ?? ['1', '2'];
     const leftNet = row.terminals[leftPin],
       rightNet = row.terminals[rightPin];
@@ -589,6 +609,23 @@ export function renderSchematic(ir, options = {}) {
     }
     const opamp = component.type === 'analog.opamp';
     const switchPreview = backend === 'svg' && component.type === 'switch_control.spst';
+    const terminalPreview =
+      backend === 'svg' &&
+      ['draft', 'provisional'].includes(ir.read_status) &&
+      component.type === 'connector.terminal';
+    if (
+      terminalPreview &&
+      (component.pins_unobserved?.length ||
+        component.required_supply_pins?.length ||
+        component.power_terminals !== undefined ||
+        component.power_unit_connections !== undefined ||
+        component.package_id !== undefined ||
+        component.spice_value !== undefined ||
+        component.model !== undefined)
+    )
+      throw unsupported(
+        `${component.id}: terminal preview requires one observed pin without package power or a device model`,
+      );
     if (
       switchPreview &&
       (!['open', 'closed'].includes(component.state) ||
@@ -605,7 +642,7 @@ export function renderSchematic(ir, options = {}) {
         `${component.id}: switch preview requires an explicit open/closed state and two observed terminals without package power or a device model`,
       );
     }
-    if (!opamp && !switchPreview && !SUPPORTED.has(component.type))
+    if (!opamp && !switchPreview && !terminalPreview && !SUPPORTED.has(component.type))
       throw unsupported(
         `unsupported render component/model: ${component.id} type=${component.type}`,
       );
@@ -622,7 +659,8 @@ export function renderSchematic(ir, options = {}) {
       hasConnectedPins(component.terminals, polarityPins)
         ? polarityPins
         : null;
-    const signalPins = svgPins ?? (opamp ? OPAMP_SIGNAL_PINS : ['1', '2']);
+    const signalPins =
+      svgPins ?? (opamp ? OPAMP_SIGNAL_PINS : terminalPreview ? ['1'] : ['1', '2']);
     if (!hasConnectedPins(component.terminals, signalPins))
       throw unsupported(
         `${component.id}: renderer requires exactly connected terminals ${signalPins.join(', ')}`,
@@ -650,10 +688,10 @@ export function renderSchematic(ir, options = {}) {
     for (const net of Object.values(component.terminals)) text(net);
     if (opamp) for (const net of Object.values(component.power_terminals)) text(net);
     const origin =
-      opamp || switchPreview || component.type === 'energy.dc_current_source'
+      opamp || switchPreview || terminalPreview || component.type === 'energy.dc_current_source'
         ? {
             element: component.type,
-            system: opamp || switchPreview ? null : 'GB/T',
+            system: opamp || switchPreview || terminalPreview ? null : 'GB/T',
             standard: null,
             style: 'generic-unregistered',
             audit: 'not-registered',
@@ -694,7 +732,13 @@ export function renderSchematic(ir, options = {}) {
       terminals: { ...component.terminals },
       ...(svgPins ? { svgPins } : {}),
       ...(opamp ? { power_terminals: { ...component.power_terminals } } : {}),
-      kind: opamp ? 'opamp' : switchPreview ? 'switch' : SUPPORTED.get(component.type),
+      kind: opamp
+        ? 'opamp'
+        : switchPreview
+          ? 'switch'
+          : terminalPreview
+            ? 'terminal-observation'
+            : SUPPORTED.get(component.type),
       ...(switchPreview ? { switch_state: component.state } : {}),
       origin,
       power_presentation,
@@ -727,6 +771,10 @@ export function renderSchematic(ir, options = {}) {
     if (row.kind === 'switch')
       warnings.push(
         `${row.component.id}: generic SPST candidate depicts only the stated ${row.switch_state} position. No switching behavior, mechanical linkage, or standards mapping is verified; terminal-net assignments are unchanged.`,
+      );
+    if (row.kind === 'terminal-observation')
+      warnings.push(
+        `${row.component.id}: single observed terminal as a placeholder. Its device identity and conductivity are not verified.`,
       );
     if (row.component.type === 'energy.dc_current_source')
       warnings.push(

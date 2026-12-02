@@ -49,6 +49,22 @@
 - 根因：`reader.js` 已支持 `options.sample_root`（`collectImages` 会传入），但 `operations.reader` 的 `actionOptions` 白名单仍是 `config/goal/images/image_paths/maxImages`，未加 `sample_root`，参数校验阶段即拒绝；`role` 分支会传 `sample_root`/`image_paths`，其白名单同样缺这两项。
 - 修复：在 `operations.reader` 白名单加 `sample_root`（`role` 白名单同步补 `image_paths`、`sample_root`），重装重载后即可用显式样本根。
 
+## 第五次运行（白名单修复后，2026-12-02 01:03–01:37）
+
+- provider/model：`dsh-opencode-go` / `deepseek-v4.1-flash`，`reasoning_effort=max`；`stop_reason=completed`，`route_authorization=parent_route`。
+- 耗时：33 分 51 秒（17:03:44.558Z → 17:37:35.974Z）。
+- token：输出 125,164（59 条 assistant 消息全部上报，`usage.source=child_assistant_messages`）；输入 token 未提供。
+- 结果：4 组件（TERM_TL/TC/BL/BC）、4 网 + W7 独立组、7 条线、2 处交叉（X1/X2 均 ambiguous）、8 条 uncertainty；schema 与 topology 校验通过，`safe_for_full_netlist=false`，网表/SPICE 应继续拒绝。
+- 模型声明的不确定性：X1（虚线四段与 W2 是分离墨迹，间隙 8/11 px，是否电气连接取决于 W7 角色）；X2（第 5 段短划与 W5 合并成一连通块，有接触但电气状态未知）；四个环的器件身份（分类 0.4，H1/H2/H3=0.4/0.4/0.2）；环内是否单一节点（若分离则 4 网变 6 网）；W7 电气角色（导体置信度仅 0.2）；数字 3/5 含义；裁剪边界外延续。
+- 同一自动化会话的复查（看到的 / 猜的 / 无法判定；非独立人工标注）：
+  1. 看到：四个空心环、六条实线、一条虚线、数字 3/5；W1–LOOP_TL、W2–LOOP_TC–W3、W4–LOOP_BL、W5–LOOP_BC–W6 各为同一 8 连通墨迹块（有 bbox/像素数），这些墨迹连接是直接观测。
+  2. 看到：X1 处虚线四段与 W2 墨迹不接触；X2 处第 5 段短划与 W5 墨迹合并——"接触/不接触"有像素证据。
+  3. 猜的：把每个环当作"单一导电节点"才得到 4 个网；若环内实为两个分离触点，N_TOP_RIGHT、N_BOT_RIGHT 会各拆两个网（4→6），模型已列为 uncertainty。
+  4. 猜的：`connector.terminal` 只是占位分类（0.4），图上无器件本体/位号/数值；开关触点假设 H1 也只是 0.4，不能据此合并网络。
+  5. 无法判定：X1/X2 的电气状态；"接触"≠"连接"，W7 是虚线且角色未知，保留 ambiguous 正确。
+  6. 数字 3/5 与导线间隙 19 px/4 px、无墨迹接触，只记 candidate_label 未入网——正确；若为网标，命名需改。
+- 备注：子会话自述用本地 PNG 解码/连通域/像素剖面分析（继承本机工具，非盲读），"看到"的像素证据来自这些分析；落盘时仅将回执 JSON 压缩为单行，字段值未改。
+
 ## 五次尝试的共同结论（2026-12-02 01:07）
 
 前四次失败都不是模型或图片问题，而是**运行中的 Host 仍加载旧模块**：安装副本已包含 `image_paths`/`sample_root`，但 DSH 进程对同一路径的 ESM 模块有进程内缓存，`plugin_manager` 的 disable→enable 只重建 Cordis 树、不会重新导入磁盘上的新文件。
@@ -56,3 +72,19 @@
 - 需要一次**服务器重启**才能让新模块生效；重启后用同一条 options 调用即可。
 - 已具备的条件：安装副本 `src/host/reader.js`、`src/host/operations.js` 都含样本根支持（`grep -c sample_root` = 3），回归 7 项通过，`image_paths` 校验只允许 `docs/evidence/` 下的 png/jpeg/webp。
 - 未发生的事：没有任何模型调用，因此**没有** Reader 视觉能力的结论，也没有 token 用量。
+
+## 更正（2026-12-02 01:37）
+
+上节写于第五次运行进行中，其结论已被推翻：同一条 `sample_root` 调用在 01:02 的重装+重载后成功派发模型并返回 IR（4 组件/4 网/2 处 ambiguous，见「第五次运行」一节与 result.json）。
+
+- 前四次失败是逐轮缺件：安装包缺 `docs/evidence`（CORE_ERROR）→ 回退用 `process.cwd()` 而非工作区（INVALID_REQUEST）→ `sample_root` 未进 reader 白名单（unknown option）。
+- 重载确实生效：00:36 的 CORE_ERROR 已证明新代码被加载，因此不是 ESM 模块缓存，也不需要重启服务器；缺的是代码/包内容本身。
+- 本文件与 [result.json](result.json) 为第五次的真实回执；前四次的失败记录保留在上面各节。
+
+## 迁移后复验（2026-12-02）
+
+- 成功回执在 Web 的原专用会话及迁移后的工作区均已找到，未重复派发。落库 JSON 只对 `data.job.id`、`data.ir.provenance.reader.job_id`、`data.ir.document_id` 使用本地样本代号，并重新排版；未改元件、网、观测、不确定性、路由或用量。脱敏前落盘文件 SHA-256：`4dfa92450ebecedb671cb05bb19108d53cbb98bf6175abeeaa2d2b3e686e60f9`。
+- 原样本 SHA-256 与回执一致，schema 和生命周期复算均通过；四个 `connector.terminal` 分别只有一个已观察端子，身份仍未经确认。W7 不计作第五个正式网。
+- 对照照片可区分环状墨迹、实线和中间虚线，但不能据此判定环的电气角色，也不能把虚线与实线墨迹接触等同电气连接。此为助手复查，不是独立人工盲标，无须也不得替用户提交连接决议。
+- 原渲染器对该回执报 `RENDER_UNSUPPORTED`。补入仅针对临时/草稿 IR 的 Default SVG 单端子占位后，[重绘](preview.svg)保留四组原端子网标和两处 `ambiguous`；不是照片几何重建。双机械源码、两种严格预设及断言式 SPICE 网表仍拒绝；未运行仿真。[核验结果](verify.json)只代表本地重绘，不代表已安装工作台实测或独立人工确认。
+- 复跑：`vp exec node docs/evidence/reader-photo-run2/verify.mjs`；加 `--preview` 输出 SVG。

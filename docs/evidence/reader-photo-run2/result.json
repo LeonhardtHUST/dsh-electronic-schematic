@@ -1,1 +1,802 @@
-{ "ok": false, "error": { "code": "INVALID_REQUEST", "message": "unknown option: sample_root" } }
+{
+  "ok": true,
+  "data": {
+    "ir": {
+      "ir_version": "schematic-ir/1.0",
+      "document_id": "reader-photo-run2",
+      "read_status": "provisional",
+      "source": {
+        "kind": "photo",
+        "file": "input.png",
+        "image_width": 500,
+        "image_height": 350,
+        "page": 1,
+        "sha256": "6d10b53f779ebc7c5d4955033041d270ea6073c668fab84c3d5f4c06dabd81e5",
+        "region": [0, 0, 500, 350],
+        "transform": {
+          "rotation_deg": 0,
+          "scale": 1,
+          "mirror": false,
+          "note": "No geometric transform applied. A slight hand/page tilt of about 3 degrees is part of the drawing itself."
+        },
+        "provenance_note": "Host-supplied normalized copy (500x350 PNG, sha256 as given) of a low-resolution photo crop. Hand-inked sketch on paper; the strokes are cut by the top and left crop borders. The lower part of the frame is the paper edge and a wooden table surface, not circuit content. The host reported source_kind=image; kind=photo is the closest schema value to the visible paper/ink texture and is not independently confirmed."
+      },
+      "interpretation": {
+        "detected_families": ["custom", "unknown"],
+        "crossing_convention": "unknown",
+        "convention_verified": false,
+        "per_region": [
+          {
+            "region": "region-1",
+            "bbox": [0, 0, 445, 190],
+            "convention": "unknown",
+            "evidence": "The only candidate intersections involve the single dashed vertical stroke W7. No filled junction dot and no bridge arc appears anywhere in the drawing region, and no second junction or crossover exists in the image to demonstrate a convention. Therefore dot_plain, dot_bridge and plain_bridge cannot be distinguished; the region convention is recorded as unknown rather than guessed."
+          }
+        ],
+        "notes": [
+          "Only the upper part of the frame contains drawing ink (approximately y=0-188). The paper edge is near y=266 and the wood texture below is background, not circuit content.",
+          "No filled junction dot and no bridge arc occurs anywhere in the drawing. Upscaled (10x) views of both candidate intersections show only plain 3 px strokes: no disk-like swelling, and no semicircular deflection. At X1 the strokes do not touch at all (separate ink components), so a dot there is moot; at X2 the dash simply merges with the lead.",
+          "Eight-connected component analysis at threshold L<130 separates the four upper dashes of W7 from the W2/W3/TERM_TC ink structure, so W2 and W7 do not touch at X1. At X2 the fifth, short dash of W7 merges with the ink of W5, so a visible contact exists there.",
+          "The two rows are geometrically similar: each has a lead ending in a hollow loop on the left and a diagonal lead ending in a hollow loop on the right, the diagonal rising at about 21-23 degrees. This is consistent with two open switch-like contact pairs, but no switch body, actuator, reference designator or value is drawn, so that reading remains a hypothesis (see diagram_hypotheses).",
+          "Strokes cut by the crop border: W1 at x=0, W2 at y=0, W3 at y=0, and possibly W7 at y=2. No off-image connection is inferred. A separate 10 px ink fragment lies on the top border at x=184-193 and belongs to an unmodelled mark above the crop.",
+          "Numerals '3' and '5' are free-standing near the right-hand leads (gaps about 19 px and about 4 px) and are recorded as text with unresolved referent; they were not used as net names and did not merge anything.",
+          "No ERC, netlist, SPICE, standards-compliance or simulation claim is made. read_status stays provisional."
+        ],
+        "diagram_hypotheses": [
+          {
+            "id": "H1",
+            "description": "Two open single-pole switch-like contact pairs: the left loop is the fixed contact of each pole, the right loop is the pivot/contact from which the diagonal blade is drawn open; the dashed vertical stroke is the mechanical link between the two poles. Support: matching row geometry, diagonals roughly comparable in length to the spacing between the two loops, and a dashed line running between the rows.",
+            "confidence": 0.4
+          },
+          {
+            "id": "H2",
+            "description": "A wiring-harness fragment: four independent hand-drawn terminal/connection loops on leads; the diagonals are ordinary leads and the dashed vertical stroke is a boundary or annotation line that ends on the lower lead.",
+            "confidence": 0.4
+          },
+          {
+            "id": "H3",
+            "description": "The hollow loops are drawn connection/junction nodes rather than device contacts, so each loop simply joins the strokes that meet it. This gives the same four net groups as H1 and H2.",
+            "confidence": 0.2
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "TERM_TL",
+          "type": "connector.terminal",
+          "terminals": {
+            "1": "N_TOP_LEFT"
+          },
+          "pins_unobserved": [],
+          "symbol_observation": "Hand-drawn hollow loop, about 38x26 px, stroke about 3 px: an oval nearly closed at the top with a small pen gap and a short tick on the inside; the left lead W1 ends on the loop's left side. No filled dot, no pin number, no reference designator.",
+          "symbol_origin": {
+            "candidate_families": ["custom", "unknown"],
+            "reference": null,
+            "confidence": 0.35
+          },
+          "classification_confidence": 0.4,
+          "classification_alternatives": [
+            "fixed contact of an open single-pole switch (plausible; geometry of the row supports it)",
+            "test point or solder lug",
+            "drawn junction/connection node"
+          ]
+        },
+        {
+          "id": "TERM_TC",
+          "type": "connector.terminal",
+          "terminals": {
+            "1": "N_TOP_RIGHT"
+          },
+          "pins_unobserved": [],
+          "symbol_observation": "Hand-drawn hollow loop, about 29x27 px, stroke about 3 px; the diagonal W2 ends on its left side and the lead W3 leaves its right side, so the loop sits in series between them. No filled dot, no pin number, no reference designator.",
+          "symbol_origin": {
+            "candidate_families": ["custom", "unknown"],
+            "reference": null,
+            "confidence": 0.35
+          },
+          "classification_confidence": 0.4,
+          "classification_alternatives": [
+            "pivot/moving contact of an open single-pole switch with the blade drawn as W2",
+            "terminal/connection loop joining W2 and W3",
+            "drawn junction/connection node"
+          ]
+        },
+        {
+          "id": "TERM_BL",
+          "type": "connector.terminal",
+          "terminals": {
+            "1": "N_BOT_LEFT"
+          },
+          "pins_unobserved": [],
+          "symbol_observation": "Hand-drawn hollow loop, about 38x26 px, stroke about 3 px, oval and nearly closed; the left lead W4 ends on its left side. No filled dot, no pin number, no reference designator.",
+          "symbol_origin": {
+            "candidate_families": ["custom", "unknown"],
+            "reference": null,
+            "confidence": 0.35
+          },
+          "classification_confidence": 0.4,
+          "classification_alternatives": [
+            "fixed contact of an open single-pole switch",
+            "test point or solder lug",
+            "drawn junction/connection node"
+          ]
+        },
+        {
+          "id": "TERM_BC",
+          "type": "connector.terminal",
+          "terminals": {
+            "1": "N_BOT_RIGHT"
+          },
+          "pins_unobserved": [],
+          "symbol_observation": "Hand-drawn hollow loop, about 34x28 px, stroke about 3 px, drawn as a rounded teardrop whose pointed apex is at the top; the diagonal W5 merges into its upper-left and the lead W6 leaves its right side. No filled dot, no pin number, no reference designator.",
+          "symbol_origin": {
+            "candidate_families": ["custom", "unknown"],
+            "reference": null,
+            "confidence": 0.35
+          },
+          "classification_confidence": 0.4,
+          "classification_alternatives": [
+            "pivot/moving contact of an open single-pole switch with the blade drawn as W5",
+            "terminal/connection loop joining W5 and W6",
+            "drawn junction/connection node"
+          ]
+        }
+      ],
+      "nets": {
+        "N_TOP_LEFT": {
+          "origin": "observed",
+          "confidence": 0.8,
+          "spice_ground": false,
+          "wires": ["W1"],
+          "pins": ["TERM_TL.1"],
+          "members": ["W1", "TERM_TL"],
+          "off_image": ["left crop border at x=0"],
+          "note": "One observed lead from the left crop border to loop TERM_TL. No other wire provably joins it; no dot or label. The net continues off-image."
+        },
+        "N_TOP_RIGHT": {
+          "origin": "observed",
+          "confidence": 0.75,
+          "spice_ground": false,
+          "wires": ["W2", "W3"],
+          "pins": ["TERM_TC.1"],
+          "members": ["W2", "W3", "TERM_TC"],
+          "off_image": ["top crop border at x=122 (W2)", "top crop border at x=405 (W3)"],
+          "candidate_labels": ["3"],
+          "note": "W2 and W3 meet on the same hollow loop TERM_TC and are one 8-connected ink component with it, so the join is a visible contact. Whether that loop is a terminal post or a switch pivot is unresolved, but both readings make the loop a single conductive node. The blade/lead W2 and the lead W3 leave the top of the crop."
+        },
+        "N_BOT_LEFT": {
+          "origin": "observed",
+          "confidence": 0.8,
+          "spice_ground": false,
+          "wires": ["W4"],
+          "pins": ["TERM_BL.1"],
+          "members": ["W4", "TERM_BL"],
+          "note": "One observed lead from a free end at x about 8-9 (about 8 px inside the left crop border) to loop TERM_BL. No other wire provably joins it; no dot or label."
+        },
+        "N_BOT_RIGHT": {
+          "origin": "observed",
+          "confidence": 0.75,
+          "spice_ground": false,
+          "wires": ["W5", "W6"],
+          "pins": ["TERM_BC.1"],
+          "members": ["W5", "W6", "TERM_BC"],
+          "candidate_labels": ["5"],
+          "note": "W5 and W6 meet on the same hollow teardrop loop TERM_BC and are one 8-connected ink component with it, so the join is a visible contact. W5's other end is a free tip inside the image at (88,114); W6's other end is a free end at x about 409 near numeral '5'. The dashed stroke W7 touches W5 at about (164,147), but that contact is unresolved (crossing X2), so W7 is not part of this net."
+        }
+      },
+      "observations": {
+        "coordinate_system": "Pixel coordinates of the 500x350 attached PNG: origin at the top-left, x to the right, y downward. bbox arrays are [x_min, y_min, x_max, y_max]. All positions are approximate to about 1-2 px because the strokes are hand-drawn, about 3 px wide, and the photo is slightly soft.",
+        "regions": [
+          {
+            "id": "region-1",
+            "bbox": [0, 0, 445, 190],
+            "description": "The circuit-like content: four hollow loops, six conductor strokes (W1, W2 and W3 are cut by a crop border at one end; W4, W5 and W6 end free at one end), one dashed vertical stroke, and two numerals. It touches the top and left crop borders; the right and lower sides fade into blank paper."
+          },
+          {
+            "id": "region-2",
+            "bbox": [0, 190, 500, 350],
+            "description": "Non-circuit background: blank paper from y about 190 to the paper edge at about y=266, then a wooden table surface. The paper tone is bluish-white (mean RGB about 183,183,191) through y=265 and shifts to tan below that. Excluded from the schematic."
+          }
+        ],
+        "symbols": [
+          {
+            "id": "LOOP_TL",
+            "bbox": [83, 33, 121, 58],
+            "glyph": "hollow hand-drawn loop (oval), small pen gap at the top-left and a short tick inside the upper-left; no fill",
+            "role": "unknown_terminal_or_contact_loop",
+            "source_fragment": "region-1"
+          },
+          {
+            "id": "LOOP_TC",
+            "bbox": [233, 32, 261, 58],
+            "glyph": "hollow hand-drawn loop, slightly oval; the diagonal stroke joins it at the left and a lead at the right; no fill",
+            "role": "unknown_terminal_or_contact_loop",
+            "source_fragment": "region-1"
+          },
+          {
+            "id": "LOOP_BL",
+            "bbox": [86, 162, 124, 187],
+            "glyph": "hollow hand-drawn loop (oval), nearly closed; no fill",
+            "role": "unknown_terminal_or_contact_loop",
+            "source_fragment": "region-1"
+          },
+          {
+            "id": "LOOP_BC",
+            "bbox": [219, 158, 253, 186],
+            "glyph": "hollow hand-drawn loop drawn as a rounded teardrop with the pointed apex at the top; the diagonal merges into the upper-left, a lead leaves the right; no fill",
+            "role": "unknown_terminal_or_contact_loop",
+            "source_fragment": "region-1"
+          }
+        ],
+        "text_elements": [
+          {
+            "id": "T3",
+            "bbox": [426, 21, 444, 49],
+            "text_as_seen": "3",
+            "orientation": "upright with a slight clockwise slant; tall, narrow form with a long lower tail",
+            "role": "unknown_numeric_label",
+            "association": "stands to the right of the vertical riser of W3; gap about 19 px; no ink contact",
+            "source_fragment": "region-1"
+          },
+          {
+            "id": "T5",
+            "bbox": [413, 158, 437, 176],
+            "text_as_seen": "5",
+            "orientation": "upright, slightly italic, long top bar and a bowl sweeping to the lower-left",
+            "role": "unknown_numeric_label",
+            "association": "just beyond the free end of W6; gap about 4 px; no ink contact",
+            "source_fragment": "region-1"
+          }
+        ],
+        "wires": [
+          {
+            "id": "W1",
+            "points": [
+              [0, 50],
+              [20, 48],
+              [45, 47],
+              [70, 46],
+              [85, 45]
+            ],
+            "stroke_width_px": 3,
+            "pins": ["TERM_TL.1"],
+            "net_labels": [],
+            "end_conditions": [
+              "p1 cut by left crop border (ink reaches x=0)",
+              "p2 ends on the outer edge of LOOP_TL"
+            ],
+            "confidence": 0.95,
+            "note": "Slightly rising lead. The stroke and LOOP_TL are one 8-connected ink component."
+          },
+          {
+            "id": "W2",
+            "points": [
+              [122, 0],
+              [145, 10],
+              [170, 22],
+              [195, 33],
+              [215, 39],
+              [231, 43]
+            ],
+            "stroke_width_px": 3,
+            "pins": ["TERM_TC.1"],
+            "net_labels": [],
+            "end_conditions": [
+              "p1 cut by top crop border (ink reaches y=0)",
+              "p2 ends on the left side of LOOP_TC"
+            ],
+            "stroke_role_candidates": ["lead (H2/H3)", "switch blade drawn open (H1)"],
+            "confidence": 0.95,
+            "note": "About 21-23 degrees above horizontal. One 8-connected ink component with LOOP_TC and W3. Its far end is cut by the top border, so it may continue above the crop; it is not a confirmed floating blade tip."
+          },
+          {
+            "id": "W3",
+            "points": [
+              [262, 44],
+              [300, 41],
+              [340, 37],
+              [380, 34],
+              [400, 32],
+              [403, 22],
+              [405, 0]
+            ],
+            "stroke_width_px": 3,
+            "pins": ["TERM_TC.1"],
+            "net_labels": [],
+            "endpoint_label_candidates": [
+              {
+                "end": "vertical segment",
+                "label": "3",
+                "gap_px": 19,
+                "association": "proximity_only"
+              }
+            ],
+            "end_conditions": [
+              "p1 leaves the right side of LOOP_TC",
+              "p2 cut by top crop border at x about 405"
+            ],
+            "confidence": 0.95,
+            "note": "Nearly horizontal run with a short vertical riser at the right. The numeral '3' was not used as a net label."
+          },
+          {
+            "id": "W4",
+            "points": [
+              [9, 174],
+              [35, 174],
+              [60, 173],
+              [85, 171]
+            ],
+            "stroke_width_px": 3,
+            "pins": ["TERM_BL.1"],
+            "net_labels": [],
+            "end_conditions": [
+              "p1 free pen end at x about 8-9, about 8 px inside the left crop border",
+              "p2 ends on the left side of LOOP_BL"
+            ],
+            "confidence": 0.95,
+            "note": "The stroke and LOOP_BL are one 8-connected ink component. No ink exists at x=0-7 in this row, so p1 is a free end rather than a border cut."
+          },
+          {
+            "id": "W5",
+            "points": [
+              [88, 114],
+              [110, 122],
+              [140, 133],
+              [170, 146],
+              [200, 158],
+              [219, 165]
+            ],
+            "stroke_width_px": 3,
+            "pins": ["TERM_BC.1"],
+            "net_labels": [],
+            "end_conditions": [
+              "p1 free pen tip inside the image with a small upward hook",
+              "p2 merges into the upper-left of LOOP_BC"
+            ],
+            "stroke_role_candidates": ["lead ending free (H2/H3)", "switch blade drawn open (H1)"],
+            "confidence": 0.95,
+            "note": "About 21 degrees below horizontal, bowing slightly. One 8-connected ink component with LOOP_BC and W6. The fifth short dash of W7 touches this stroke at about (164,147)."
+          },
+          {
+            "id": "W6",
+            "points": [
+              [253, 171],
+              [290, 171],
+              [330, 171],
+              [370, 171],
+              [409, 171]
+            ],
+            "stroke_width_px": 3,
+            "pins": ["TERM_BC.1"],
+            "net_labels": [],
+            "endpoint_label_candidates": [
+              {
+                "end": "p2",
+                "label": "5",
+                "gap_px": 4,
+                "association": "proximity_only"
+              }
+            ],
+            "end_conditions": [
+              "p1 leaves the right side of LOOP_BC",
+              "p2 free end at x about 409, with no terminal glyph"
+            ],
+            "confidence": 0.95,
+            "note": "Horizontal lead. The numeral '5' was not used as a net label; it begins about 4 px beyond the free end."
+          },
+          {
+            "id": "W7",
+            "points": [
+              [171, 2],
+              [163, 127],
+              [164, 148]
+            ],
+            "stroke_width_px": 3,
+            "style": "dashed",
+            "segments": [
+              [
+                [171, 2],
+                [169, 14]
+              ],
+              [
+                [170, 33],
+                [166, 53]
+              ],
+              [
+                [166, 69],
+                [164, 86]
+              ],
+              [
+                [165, 100],
+                [163, 127]
+              ],
+              [
+                [164, 141],
+                [164, 148]
+              ]
+            ],
+            "pins": [],
+            "net_labels": [],
+            "electrical_role": "unknown",
+            "conductor_confidence": 0.2,
+            "role_candidates": [
+              "annotation/boundary line",
+              "mechanical link between switch actuators",
+              "hidden or alternative conductor",
+              "fold or guide mark"
+            ],
+            "end_conditions": [
+              "top end at y about 2, within 2 px of the top crop border (may continue above)",
+              "bottom end merges with the ink of W5 at about (164,147)"
+            ],
+            "confidence": 0.9,
+            "note": "Not a physically continuous stroke: five separate dashes. The four upper dashes are separate 8-connected ink components; the fifth, short dash touches W5. It leans about 2.7 degrees left over its length. Its top may be cut by the crop, so it cannot be assumed to be a self-contained annotation."
+          }
+        ],
+        "crossings": [
+          {
+            "id": "X1",
+            "wire_a": "W2",
+            "wire_b": "W7",
+            "xy": [169, 22],
+            "geometry": "X",
+            "dot": "absent",
+            "bridge": "absent",
+            "endpoint_touches_other_wire": false,
+            "resolution": "ambiguous",
+            "reason": "Projection crossing only. The blade/lead W2 passes x about 169 at y about 22. The nearest ink of the dashed stroke is 8 px above (dash 1 ends at y=14) and 11 px below (dash 2 starts at y=33), inside a 19 px dash interval. Eight-connected component analysis at L<130 keeps W7's dashes and the W2/W3/LOOP_TC structure as separate components, so the strokes do not touch. The 10x view shows no dot disk and no semicircular bridge deflection. Because W7's electrical role (annotation vs conductor vs mechanical link) is unverified and the document has no other junction example to establish a convention, an undotted, bridgeless X cannot be resolved; kept ambiguous.",
+            "evidence_strength": "Pixel-level gap measurement, 8-connected component separation and ink-thickness scan on a 500x350 photo with 3 px strokes. Adequate to show that no dot/bridge is drawn and no ink joins the strokes; not adequate to establish the intent of the dashed stroke.",
+            "confidence": 0.7
+          },
+          {
+            "id": "X2",
+            "wire_a": "W5",
+            "wire_b": "W7",
+            "xy": [164, 147],
+            "geometry": "other",
+            "dot": "absent",
+            "bridge": "absent",
+            "endpoint_touches_other_wire": true,
+            "resolution": "ambiguous",
+            "reason": "T-like contact, but not between two continuous wires. The fifth, short dash of W7 runs from about (164,141) to (164,148) and its ink merges with the lower lead W5 at about (164,147); the ink of both strokes is one 8-connected component there. No filled junction dot and no bridge arc is drawn. However W7 is dashed, not a continuous conductor, and its electrical role is unresolved; the contact could be a junction, an annotation line merely ending on the wire, or a dash clipped by the wire. Geometry is recorded as 'other' rather than 'T' because one member is a dashed, non-continuous stroke. With no dot or bridge and no document convention, the electrical status is kept ambiguous.",
+            "evidence_strength": "Pixel-level contact at 3 px stroke width (column profiles show the dash merging with the lead); the existence of contact is well evidenced, its electrical meaning is not.",
+            "confidence": 0.6
+          }
+        ],
+        "ink_components": [
+          {
+            "id": "IC_TOP",
+            "bbox": [122, 0, 408, 59],
+            "pixels": 1026,
+            "threshold": "L<130",
+            "contains": ["W2", "LOOP_TC", "W3"],
+            "note": "One 8-connected component: W2, the top-centre loop and W3 are physically joined."
+          },
+          {
+            "id": "IC_BOTTOM",
+            "bbox": [88, 114, 409, 188],
+            "pixels": 919,
+            "threshold": "L<130",
+            "contains": ["W5", "LOOP_BC", "W6", "W7 dash 5"],
+            "note": "One 8-connected component: W5, the bottom-centre loop, W6 and the final short dash of W7 are physically joined."
+          },
+          {
+            "id": "IC_TL",
+            "bbox": [0, 34, 111, 58],
+            "pixels": 420,
+            "threshold": "L<130",
+            "contains": ["W1", "LOOP_TL"],
+            "note": "W1 and the top-left loop are physically joined; the stroke is cut at x=0."
+          },
+          {
+            "id": "IC_BL",
+            "bbox": [8, 162, 123, 187],
+            "pixels": 437,
+            "threshold": "L<130",
+            "contains": ["W4", "LOOP_BL"],
+            "note": "W4 and the bottom-left loop are physically joined; the stroke starts free at x about 8."
+          },
+          {
+            "id": "IC_DASH_1",
+            "bbox": [169, 2, 172, 14],
+            "pixels": 34,
+            "threshold": "L<130",
+            "contains": ["W7 dash 1"]
+          },
+          {
+            "id": "IC_DASH_2",
+            "bbox": [166, 33, 170, 53],
+            "pixels": 54,
+            "threshold": "L<130",
+            "contains": ["W7 dash 2"]
+          },
+          {
+            "id": "IC_DASH_3",
+            "bbox": [164, 69, 167, 86],
+            "pixels": 45,
+            "threshold": "L<130",
+            "contains": ["W7 dash 3"]
+          },
+          {
+            "id": "IC_DASH_4",
+            "bbox": [163, 100, 165, 127],
+            "pixels": 73,
+            "threshold": "L<130",
+            "contains": ["W7 dash 4"]
+          },
+          {
+            "id": "IC_TEXT_3",
+            "bbox": [426, 21, 444, 49],
+            "pixels": 153,
+            "threshold": "L<130",
+            "contains": ["T3"]
+          },
+          {
+            "id": "IC_TEXT_5",
+            "bbox": [413, 158, 437, 176],
+            "pixels": 120,
+            "threshold": "L<130",
+            "contains": ["T5"]
+          },
+          {
+            "id": "IC_TOP_EDGE_FRAGMENT",
+            "bbox": [184, 0, 193, 1],
+            "pixels": 16,
+            "threshold": "L<130",
+            "note": "A 10 px ink fragment lying exactly on the top border, not joined to any stroke. Probably the clipped bottom of a mark above the crop. Not modelled as a wire or component."
+          }
+        ]
+      },
+      "uncertainties": [
+        {
+          "target": "observations.crossings.X1",
+          "question": "At the projection crossing near (169,22), does the dashed stroke W7 connect to the top lead W2, or is it a non-conducting annotation? The strokes do not touch (8 px and 11 px ink gaps inside a dash interval) and there is no dot or bridge.",
+          "alternatives": [
+            "disconnected: a plain crossover with no contact",
+            "connected: W7 is a conductor and the dash gap hides a junction",
+            "undefined: W7 is a dashed annotation or mechanical link, not a conductor"
+          ],
+          "smallest_resolving_evidence": "A crop of the full dashed stroke at higher resolution together with its top end (which is cut by this crop), or any legend/label on W7.",
+          "impact": "If connected, N_TOP_RIGHT would merge with whatever W7 reaches."
+        },
+        {
+          "target": "observations.crossings.X2",
+          "question": "The final short dash of W7 touches the lower lead W5 at about (164,147). Is that an electrical junction? There is no dot and no bridge, and W7 is dashed rather than continuous.",
+          "alternatives": [
+            "connected: the dash is a conductor and the contact is a junction",
+            "disconnected: W7 is an annotation or mechanical link that merely ends on the wire",
+            "undefined: a dash clipped by the wire with no electrical intent"
+          ],
+          "smallest_resolving_evidence": "A 40x40 px crop at native-or-better resolution around (164,147), plus a wider view showing where W7 comes from above and whether it carries a label.",
+          "impact": "If connected, W7 (and anything it reaches off-crop) becomes part of N_BOT_RIGHT; the observed net count would drop from four to three or fewer."
+        },
+        {
+          "target": "components.TERM_TL,components.TERM_TC,components.TERM_BL,components.TERM_BC",
+          "question": "What are the four hollow loops: terminals/connection posts, contacts of open switches, test points, or drawn junction nodes? No device body, reference designator, value or pin number is visible.",
+          "alternatives": [
+            "connector/terminal loops on a wiring fragment (H2)",
+            "contact pair of open single-pole switches, possibly ganged by W7 (H1)",
+            "test points or solder lugs",
+            "drawn junction/connection nodes (H3)"
+          ],
+          "smallest_resolving_evidence": "A wider crop showing the device bodies the loops belong to, or any designator/value printed beside them.",
+          "impact": "Changes the component types and the number of devices. It does not change the four wire-level net groups, because each loop is one continuous ink node under every listed reading."
+        },
+        {
+          "target": "components.TERM_TC,components.TERM_BC",
+          "question": "Do the two strokes meeting the top-centre and bottom-centre loops share one conductive node at each loop, or are they separate contacts merely drawn in contact? The nets assume a single node.",
+          "alternatives": [
+            "single node (terminal post or switch pivot) - the modelled reading",
+            "two separate contacts inside one drawn loop (would split N_TOP_RIGHT and N_BOT_RIGHT)"
+          ],
+          "smallest_resolving_evidence": "A sharper crop of each loop showing whether the loop is one continuous contact with no internal break.",
+          "impact": "If separate, N_TOP_RIGHT splits into two nets and N_BOT_RIGHT splits into two nets; the net count rises from four to six."
+        },
+        {
+          "target": "observations.wires.W7",
+          "question": "What is the dashed vertical stroke? It is not a continuous conductor, it is cut by the top crop border, and it ends on the lower lead.",
+          "alternatives": [
+            "annotation/boundary line",
+            "mechanical link between two switch actuators",
+            "hidden or alternative conductor",
+            "fold or guide mark"
+          ],
+          "smallest_resolving_evidence": "A wider crop showing where the dashed line starts above the crop and whether it is attached to an actuator or labelled.",
+          "impact": "Determines whether X1 and X2 are electrical events at all."
+        },
+        {
+          "target": "observations.text_elements.T3",
+          "question": "Does the numeral '3' (bbox 426,21-444,49) name net 3, label a pin of a device above the crop, or number the wire?",
+          "alternatives": [
+            "net label",
+            "pin number of an off-crop device",
+            "wire number",
+            "unrelated annotation"
+          ],
+          "smallest_resolving_evidence": "A crop including the top ends of W2/W3 and any device pin numbering, or another part of the drawing using matching numbers.",
+          "impact": "If '3' is a net label, W3's net should carry the name 3; if a pin number, it belongs to an off-crop device. It was not used to merge anything here."
+        },
+        {
+          "target": "observations.text_elements.T5",
+          "question": "Does the numeral '5' (bbox 413,158-437,176) name net 5, label a pin or terminal that W6 is meant to reach, or number the wire?",
+          "alternatives": [
+            "net label",
+            "pin/terminal number",
+            "wire number",
+            "unrelated annotation"
+          ],
+          "smallest_resolving_evidence": "A wider crop showing what lies to the right of the '5', or another part of the drawing using matching numbers.",
+          "impact": "If '5' is a net label, W6's net should carry the name 5; if a terminal number, W6's free end may be intended for an off-crop terminal. It was not used to merge anything here."
+        },
+        {
+          "target": "source.bounds",
+          "question": "W1 is cut at x=0, W2 and W3 at y=0, and W7 may be cut at y=2; what do they connect to outside the crop? The 10 px ink fragment at x=184-193 on the top border also belongs to an unmodelled mark above the crop.",
+          "alternatives": [
+            "off-image continuation to devices not shown",
+            "crop artefact, with the stroke actually ending at the border"
+          ],
+          "smallest_resolving_evidence": "The uncropped original photograph or a wider crop including the missing top and left content.",
+          "impact": "Would add components and nets outside this fragment; it would not alter the four observed nets internally."
+        }
+      ],
+      "validation": {
+        "schema": {
+          "validator": "ajv 2020-12 via src/core/data.js validateIR against spec/dsh-schematic-spec/schema/schematic-ir.schema.json",
+          "valid": true,
+          "errors": []
+        },
+        "topology": {
+          "checker": "src/core/topology.js analyzeIR / extractTopology / validateTerminalNets (local, deterministic)",
+          "valid": true,
+          "errors": [],
+          "groups": [
+            {
+              "wires": ["W1"],
+              "pins": ["TERM_TL.1"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W2", "W3"],
+              "pins": ["TERM_TC.1"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W4"],
+              "pins": ["TERM_BL.1"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W5", "W6"],
+              "pins": ["TERM_BC.1"],
+              "net_labels": []
+            },
+            {
+              "wires": ["W7"],
+              "pins": [],
+              "net_labels": []
+            }
+          ],
+          "ambiguous_crossings": ["X1", "X2"],
+          "issues": [],
+          "safe_for_full_netlist": false
+        },
+        "note": "These checks confirm only that this is a well-formed provisional IR with both intersections preserved as ambiguous. They do not verify the connections; read_status stays provisional and a full netlist is not claimed."
+      },
+      "provenance": {
+        "reader": {
+          "job_id": "reader-photo-run2-job",
+          "mode": "native-spawn",
+          "provider": "dsh-opencode-go",
+          "model": "deepseek-v4.1-flash",
+          "reasoning_effort": "max",
+          "selection_source": "custom_registered_route",
+          "route_authorization": "parent_route",
+          "started_at": "2026-12-01T17:03:44.558Z",
+          "completed_at": "2026-12-01T17:37:35.974Z",
+          "stop_reason": "completed",
+          "provisional": true
+        },
+        "image_analysis": {
+          "decoder": "local Node PNG decoder (zlib inflate, unfiltering, crop/scale)",
+          "ink_threshold": "L<130 on 8-bit RGB luminance; Otsu threshold 160 used only as a cross-check",
+          "operations": [
+            "2x, 4x and 10x crops of the four loops, the two numerals and both candidate intersections",
+            "8-connected component labelling of the ink mask with bounding boxes and pixel counts",
+            "ink distance-transform maxima scan for dot-like thickenings",
+            "least-squares centreline fits for W2 and W7 to locate X1 and measure the dash gaps",
+            "column/row ink profiles to measure contact, gaps and stroke width"
+          ]
+        },
+        "source_sha256": "6d10b53f779ebc7c5d4955033041d270ea6073c668fab84c3d5f4c06dabd81e5"
+      }
+    },
+    "provisional": true,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "crossings": [
+        {
+          "id": "X1",
+          "wire_a": "W2",
+          "wire_b": "W7",
+          "xy": [169, 22],
+          "geometry": "X",
+          "dot": "absent",
+          "bridge": "absent",
+          "endpoint_touches_other_wire": false,
+          "resolution": "ambiguous",
+          "reason": "bare X may be connected or unconnected; convention unverified",
+          "evidence_strength": "insufficient",
+          "confidence": 0.7
+        },
+        {
+          "id": "X2",
+          "wire_a": "W5",
+          "wire_b": "W7",
+          "xy": [164, 147],
+          "geometry": "other",
+          "dot": "absent",
+          "bridge": "absent",
+          "endpoint_touches_other_wire": true,
+          "resolution": "ambiguous",
+          "reason": "insufficient geometry and connection evidence",
+          "evidence_strength": "insufficient",
+          "confidence": 0.6
+        }
+      ],
+      "topology": {
+        "groups": [
+          {
+            "wires": ["W1"],
+            "pins": ["TERM_TL.1"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W2", "W3"],
+            "pins": ["TERM_TC.1"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W4"],
+            "pins": ["TERM_BL.1"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W5", "W6"],
+            "pins": ["TERM_BC.1"],
+            "net_labels": []
+          },
+          {
+            "wires": ["W7"],
+            "pins": [],
+            "net_labels": []
+          }
+        ],
+        "ambiguous_crossings": ["X1", "X2"],
+        "issues": [],
+        "safe_for_full_netlist": false
+      }
+    },
+    "warnings": [
+      "Reader output is provisional; it is not verified and must not be exported as a verified netlist."
+    ],
+    "job": {
+      "id": "reader-photo-run2-job",
+      "startedAt": "2026-12-01T17:03:44.558Z",
+      "completedAt": "2026-12-01T17:37:35.974Z",
+      "configHash": "3e0151f507952e15",
+      "usage": {
+        "source": "child_assistant_messages",
+        "output_tokens_observed": 125164,
+        "assistant_messages_observed": 59,
+        "messages_reporting_output_tokens": 59
+      },
+      "route": {
+        "provider": "dsh-opencode-go",
+        "model": "deepseek-v4.1-flash",
+        "reasoning_effort": "max"
+      },
+      "stopReason": "completed"
+    }
+  }
+}
