@@ -65,6 +65,7 @@ fix(reader): 拒绝未授权的模型路由
 
 - [实施计划](PLAN.md)
 - [实现约定与 DSH 接口](docs/ARCHITECTURE.md)
+- [子智能体模型路由名录](docs/MODEL-ROUTING.md)
 - [项目开发约束](AGENTS.md)
 - [原始规范](spec/dsh-schematic-spec/README.md)
 
