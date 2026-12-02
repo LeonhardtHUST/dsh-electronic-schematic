@@ -654,7 +654,6 @@ export function createOperations(runtime) {
         'images',
         'image_paths',
         'maxImages',
-        'sample_root',
       ]);
       const config = readConfig();
       const routing = routingConfig(config, adaptReaderConfig(options.config));
@@ -683,10 +682,8 @@ export function createOperations(runtime) {
         'role',
         'goal',
         'images',
-        'image_paths',
         'ir',
         'maxImages',
-        'sample_root',
       ]);
       const roleName = typeof request.role === 'string' ? request.role : options.role;
       if (typeof roleName !== 'string')
@@ -711,8 +708,6 @@ export function createOperations(runtime) {
         goal: request.prompt ?? options.goal,
         ir: request.ir ?? options.ir,
         images: options.images,
-        image_paths: options.image_paths,
-        sample_root: options.sample_root,
       });
     },
 

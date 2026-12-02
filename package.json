@@ -17,7 +17,9 @@
     "docs/DETAIL.md",
     "README.md",
     "LICENSE",
-    "docs/standards-audit/glyph-records.yaml"
+    "docs/standards-audit/glyph-records.yaml",
+    "assets/reader-samples/reader-photo.png",
+    "assets/reader-samples/SOURCE.md"
   ],
   "type": "module",
   "exports": {

@@ -1365,6 +1365,33 @@ test('render either returns an artifact or a typed render error', async () => {
   }
 });
 
+test('Reader admits the bundled photo but refuses caller-selected Host roots', async () => {
+  const { ctx, startCalls } = makeContext();
+  const original = ctx.attachments.admitPromptContent;
+  let admissions = 0;
+  ctx.attachments.admitPromptContent = async (parts) => {
+    admissions++;
+    assert.equal(parts.length, 1);
+    assert.equal(parts[0].name, 'reader-photo/input.png');
+    assert.equal(Buffer.from(parts[0].data, 'base64').length, 261637);
+    return original(parts);
+  };
+  const operations = apply(ctx, {});
+  const agent = makeAgent();
+  const options = { image_paths: ['reader-photo/input.png'] };
+  const denied = await operations.operate(
+    { action: 'reader', options: { ...options, sample_root: '/other/docs/evidence' } },
+    { agent },
+  );
+  assert.equal(denied.error.code, 'INVALID_REQUEST');
+  assert.equal(admissions, 0);
+  assert.equal(startCalls.length, 0);
+  const ok = await operations.operate({ action: 'reader', options }, { agent });
+  assert.equal(ok.ok, true, ok.error?.message);
+  assert.equal(admissions, 1);
+  assert.equal(startCalls.length, 1);
+});
+
 test('reader accepts the Client simple selection shape', async () => {
   const { ctx, startCalls } = makeContext();
   const operations = apply(ctx, {});

@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { collectImages, readSampleImages } from '../../src/host/reader.js';
 
-test('the Host reads a fixed sample image from docs/evidence', () => {
+test('the Host serves the exact bundled byte copy of the evidence photo', () => {
   const images = readSampleImages(['reader-photo/input.png']);
   assert.equal(images.length, 1);
   assert.equal(images[0].type, 'image');
   assert.equal(images[0].mediaType, 'image/png');
   assert.equal(images[0].name, 'reader-photo/input.png');
-  assert.ok(images[0].data.length > 1000);
-  assert.equal(images[0].data, Buffer.from(images[0].data, 'base64').toString('base64'));
+  assert.deepEqual(
+    Buffer.from(images[0].data, 'base64'),
+    readFileSync(new URL('../../docs/evidence/reader-photo/input.png', import.meta.url)),
+  );
 });
 
 test('sample paths cannot escape docs/evidence or smuggle another type', () => {
@@ -87,24 +90,13 @@ test('a sample path and encoded images are both admitted', async () => {
   );
 });
 
-test('a missing package sample directory falls back to the working directory', () => {
-  // The repository checkout has docs/evidence; the installed bundle does not. Both
-  // roots are validated identically, so this only proves the fallback resolves.
-  const images = readSampleImages(['reader-rlc/input.png']);
-  assert.equal(images.length, 1);
-  assert.equal(images[0].mediaType, 'image/png');
-});
-
-test('an explicit sample root must be a docs/evidence tree', () => {
-  const root = new URL('../../docs/evidence', import.meta.url).pathname;
-  assert.equal(
-    readSampleImages(['reader-photo/input.png'], root)[0].name,
-    'reader-photo/input.png',
-  );
-  for (const bad of ['/etc', '/tmp/evidence', 'docs/evidence', ''])
-    assert.throws(
-      () => readSampleImages(['reader-photo/input.png'], bad),
-      { code: 'INVALID_REQUEST' },
-      bad,
-    );
+test('only the exact public photo ID is accepted, not another existing PNG, a path alias, or duplicates', () => {
+  for (const bad of [
+    ['reader-rlc/input.png'],
+    ['./reader-photo/input.png'],
+    ['reader-photo/../reader-photo/input.png'],
+    ['reader-photo/input.png', 'reader-photo/input.png'],
+  ]) {
+    assert.throws(() => readSampleImages(bad), { code: 'INVALID_REQUEST' });
+  }
 });

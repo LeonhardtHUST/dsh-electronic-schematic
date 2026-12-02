@@ -52,7 +52,7 @@ test('manifest：client 段与打包文件清单', () => {
   assert.ok(manifest.files.includes('dist/client.js'));
 });
 
-test('manifest：归档包含运行资产和插件详情，不发布验收数据或旧执行样例', () => {
+test('manifest：只发布运行资产、插件详情和一张已许可的 Reader 样本', () => {
   assert.deepEqual(
     new Set(manifest.files),
     new Set([
@@ -68,6 +68,8 @@ test('manifest：归档包含运行资产和插件详情，不发布验收数据
       'spec/dsh-schematic-spec/schema',
       'docs/DETAIL.md',
       'docs/standards-audit/glyph-records.yaml',
+      'assets/reader-samples/reader-photo.png',
+      'assets/reader-samples/SOURCE.md',
       'README.md',
       'LICENSE',
     ]),
