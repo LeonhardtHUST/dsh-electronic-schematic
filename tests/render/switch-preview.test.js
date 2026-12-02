@@ -91,7 +91,8 @@ test('an explicit open or closed switch draws the blade clear of or touching the
     assert.ok(group);
     assert.ok(group[1].includes(`data-switch-state="${state}"`));
     assert.match(group[1], /data-net-1="GND" data-net-2="OUT"/);
-    // Read back the actual blade endpoints relative to the two contact rings.
+    // The two interior rings are generic preview geometry, not S00227 strokes.
+    // Read back the actual blade endpoints relative to those contact rings.
     const rings = [...group[2].matchAll(/<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/g)]
       .map((match) => match.slice(1).map(Number))
       .sort(([left], [right]) => left - right);
