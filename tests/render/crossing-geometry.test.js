@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { topologyFingerprint, validateIRLifecycle } from '../../src/core/index.js';
+import { exportSpice, topologyFingerprint, validateIRLifecycle } from '../../src/core/index.js';
 import { renderSchematic } from '../../src/render/index.js';
 
 // The archived fixture is a bare X crossing. Cloning it into the T touch a photo
@@ -174,6 +174,41 @@ test('an unresolved T keeps its ? marker and still blocks mechanical source expo
       code: 'RENDER_UNSUPPORTED',
       message: /unresolved/,
     });
+});
+
+test('an uncertain harness entry recorded as other does not join either wire', () => {
+  const ir = tJunction({
+    geometry: 'other',
+    resolution: 'ambiguous',
+    reason: 'Ink touches the harness entry mark, but a through conductor is not established.',
+  });
+  ir.uncertainties = [
+    {
+      target: 'observations.crossings.x1',
+      question: 'Is this a T junction or only a harness entry mark?',
+      alternatives: ['connected', 'disconnected'],
+    },
+  ];
+  const analysis = validateIRLifecycle(ir);
+  assert.equal(analysis.valid, true);
+  assert.equal(analysis.crossings[0].evidence_strength, 'insufficient');
+  assert.deepEqual(
+    analysis.topology.groups.map(({ wires }) => wires),
+    [['w1'], ['w2']],
+  );
+  assert.equal(analysis.topology.safe_for_full_netlist, false);
+  const preview = renderWithoutMutation(ir, { backend: 'svg' });
+  const mark = markSvg(preview.svg, 'x1');
+  assert.equal(mark.label, 'x1: ambiguous');
+  assert.match(mark.body, />\?<\/text>/);
+  assert.doesNotMatch(mark.body, />junction_dot<\/text>/);
+  assert.deepEqual(preview.report.unresolved_crossings, ['x1']);
+  for (const backend of ['schemdraw', 'circuitikz'])
+    assert.throws(() => renderSchematic(ir, { backend }), {
+      code: 'RENDER_UNSUPPORTED',
+      message: /unresolved/,
+    });
+  assert.throws(() => exportSpice(ir), /unresolved crossings: x1/);
 });
 
 test('the legacy crossing display keeps the single T arm and its dot policy', () => {
