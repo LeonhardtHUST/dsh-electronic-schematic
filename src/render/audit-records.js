@@ -40,38 +40,3 @@ export function auditRecordIds(type, records = loadRecords()) {
     .sort();
   return ids.length ? ids : null;
 }
-
-/**
- * True only when every record for the type names a reviewer and settles its licence,
- * and the file itself does not declare the release closed.
- */
-export function auditedGlyphs(type, records = loadRecords(), release = loadRelease()) {
-  if (records === null || release !== true) return false;
-  if (typeof type !== 'string') return false;
-  const own = records.filter((record) => record.our_element === canonical(type));
-  return (
-    own.length > 0 &&
-    own.every((record) => record.reviewer !== 'pending' && record.license !== 'pending')
-  );
-}
-
-function loadRelease() {
-  try {
-    const text = readFileSync(
-      new URL('../../docs/standards-audit/glyph-records.yaml', import.meta.url),
-      'utf8',
-    );
-    return YAML.parse(text)?.runtime_release === true;
-  } catch {
-    return false;
-  }
-}
-
-/** Whether one IR is fully covered by released records. */
-export function irAudited(ir, records = loadRecords(), release = loadRelease()) {
-  return (
-    Array.isArray(ir?.components) &&
-    ir.components.length > 0 &&
-    ir.components.every((component) => auditedGlyphs(component?.type, records, release))
-  );
-}

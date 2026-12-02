@@ -612,14 +612,11 @@ for (const context of [
 test('T09 fixture does not imply mechanical backend, strict glyph or SPICE model support', () => {
   const ir = fixture();
   for (const backend of ['svg', 'schemdraw', 'circuitikz']) {
-    if (backend !== 'svg') {
+    if (backend !== 'svg')
       assert.throws(() => renderSchematic(ir, { backend }), { code: 'RENDER_UNSUPPORTED' });
-      assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
-        code: 'RENDER_UNSUPPORTED',
-      });
-      continue;
-    }
-    assert.doesNotThrow(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }));
+    assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
+      code: 'SYMBOL_UNVERIFIED',
+    });
   }
   assert.throws(() => exportSpice(ir), /unsupported component\/model: U1 type=analog\.comparator/);
 });

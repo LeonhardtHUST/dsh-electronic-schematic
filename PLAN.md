@@ -149,12 +149,12 @@
 ## 逐图元签署进度（2026-12-01）type:progress
 
 - **17 条记录全部已写 reviewer**：子代理轮次 reviewer-3/4/6/7 覆盖 13 条；最后 4 条由 GUI 会话的 `gui-reviewer/DeepSeek-V4.1-Flash` 在第 8 轮指出缺陷、第 9 轮全部可签。
-- 许可结论：独立实现、注明来源、不复制标准图（`cleared-independent-implementation`）；`runtime_release: true`，已登记类型在严格预设下放行并标注 `signed-independent-review`，未登记类型仍拒绝；`claim_strict_compliance` 保持 false。
+- 独立绘制、注明来源、不复制标准图是当前做法，并非发布许可。撤销按元件类型的运行时放行：17 条保留技术复核注释，`license: pending`、`runtime_release: false`，严格预设对未核验实现继续拒绝。
 - 处置与轮次见 [audits 索引](docs/audits/README.md)。
 
 ## 记录驱动的严格门禁与安装后复验 type:progress
 
-- 严格预设改为读取 [glyph-records.yaml](docs/standards-audit/glyph-records.yaml)：每个元件类型都需已签署记录（`reviewer`/`license` 非 pending）且文件声明 `runtime_release: true` 才放行；当前全部未签，行为不变（正/负路径均有测试）。
+- [glyph-records.yaml](docs/standards-audit/glyph-records.yaml) 仅供报告引用。严格预设恢复 fail-closed；接下来需要独立受信的批准记录，绑定实际后端、标准版次、变体、实现摘要、复核与许可范围，不能用类型笔记代替。
 - `render` 报告按元件类型给出 `audit_records`；记录文件纳入包清单。
 - [安装后回执](docs/evidence/installed-audit-records.json)：归档 `3c090d5c…` 经官方安装 5/5，装好后记录可解析、报告仍引用记录、严格预设仍拒绝并指向该文件，卸载逐字节恢复。
 

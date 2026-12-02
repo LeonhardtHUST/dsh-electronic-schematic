@@ -32,10 +32,9 @@ const CONFORMANCE = new Set([
 test('every glyph record is reviewable and none claims release', () => {
   const doc = load();
   assert.equal(doc.schema_version, 'glyph-audit/1.0');
-  // The runtime stays closed until an independent reviewer and licence conclusion exist.
-  assert.equal(doc.runtime_release, true);
+  assert.equal(doc.runtime_release, false);
   assert.equal(doc.reviewer_default, 'pending');
-  assert.equal(doc.license_default, 'cleared-independent-implementation');
+  assert.equal(doc.license_default, 'pending');
   const ids = new Set();
   for (const record of doc.records) {
     for (const field of REQUIRED) assert.ok(field in record, `${record.id}: ${field}`);
@@ -48,7 +47,7 @@ test('every glyph record is reviewable and none claims release', () => {
       `${record.id}: reviewer must name a person/agent or stay pending`,
     );
     assert.ok(record.reviewer.length > 0, `${record.id}: empty reviewer`);
-    assert.notEqual(record.license, 'pending', `${record.id}: licence must be concluded`);
+    assert.equal(record.license, 'pending', `${record.id}: licence remains unconfirmed`);
   }
 });
 

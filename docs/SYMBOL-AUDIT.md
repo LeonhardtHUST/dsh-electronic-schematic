@@ -32,7 +32,7 @@
 
 [照片回放的 SPST 候选](evidence/reader-photo/README.md#归档-ir-的本地-default-重绘)使用独立实现的通用刀片和触点，未映射标准号（`not-registered`）。当前仅有开/闭位置几何与端子回归，未与开关分册逐图元核对，不能作为标准实现资产。
 
-**2026-12-01 起，17 条记录全部完成独立技术签署与许可结论，`runtime_release: true`。** `gbt-strict` / `iec-standard` 对**已登记类型**放行，并在 `render` 报告中把该元件的 `symbol_origin.audit` 标为 `signed-independent-review`；未登记类型仍以 `SYMBOL_UNVERIFIED` 拒绝。放行不等于 IEC/GB/T 认证：`claim_strict_compliance` 仍为 false，也不得对外宣称"符合标准"。
+**当前运行时已核验实现为 0。** 17 条笔记留有技术复核记录，但既没有绑定实际后端、版次、实现摘要与变体的批准记录，也没有发布许可结论。`runtime_release: false`，`gbt-strict` / `iec-standard` 继续返回 `SYMBOL_UNVERIFIED`。
 
 ## 标准条目核对（2026-12-01，仍非运行时放行）
 
@@ -53,17 +53,17 @@
 
 **三条实现级差异均已按文本描述修正**：参考地补画四段线候选符号（`data-reference-ground`，`tests/render/ground-legend.test.js`）；运放改为等边三角（0.8660）；电感改为 r=15 半圆（幅/宽 0.5）。三者仍是**候选几何**，未经原图比对与独立签署，不等于标准放行。
 
-逐图元的机器可读记录在 [glyph-records.yaml](standards-audit/glyph-records.yaml)：17 条覆盖内置渲染器可画的图元，**全部已签署**（`reviewer` 记名）且 `license: cleared-independent-implementation`，顶层 `runtime_release: true`；`tests/render/glyph-records.test.js` 阻止记录自称已放行；`render` 报告现在按元件类型附带 `audit_records`（如 `R1 → passive.resistor.rect / .zigzag`），记录文件随包分发（只含我们自己的核对笔记，不含标准正文）；[安装后回执](evidence/installed-audit-records.json)确认归档 `3c090d5c…` 装好后该文件可解析、报告仍给出 `audit_records`、严格预设仍以 `SYMBOL_UNVERIFIED` 拒绝并指向该文件。几何读数由 [audit-glyph-geometry.mjs](../scripts/audit-glyph-geometry.mjs) 从实际 SVG 复算（[读数](standards-audit/geometry-audit.json)，10 项全部匹配，含供电引线是否贴到轮廓、开关刀片与端子圆点），并由 `tests/render/glyph-geometry.test.js` 防止渲染改动悄悄漂移。
+逐图元的机器可读记录在 [glyph-records.yaml](standards-audit/glyph-records.yaml)：17 条技术笔记保留 `reviewer`，`license: pending`。非严格 `render` 报告按元件类型附带 `audit_records`（如 `R1 → passive.resistor.rect / .zigzag`），不把引用升级为批准。记录文件随包分发，不含标准正文；[历史安装后回执](evidence/installed-audit-records.json)验证了该文件的打包与报告引用；[十项候选几何读数](standards-audit/geometry-audit.json)可用 [audit-glyph-geometry.mjs](../scripts/audit-glyph-geometry.mjs) 从输出 SVG 复算。
 
 版权与使用边界按标准自身声明处理：[IEC 鼓励引用并要求注明来源、禁止复制或大量抽取](standards-audit/licence.md)；本地文件已被忽略、不入包，实现为独立绘制。
 
 独立复核可用 `vp exec node scripts/export-glyph-review-pack.mjs --out <仓库外目录>` 生成复核包（四份 SVG + 标准条目清单 + 签名表；脚本拒绝写入仓库，也不复制标准图片）。
 
-严格门禁是记录驱动的：`assertRenderVerification` 要求**每个元件类型**都有已签署记录且 `runtime_release: true` 才放行；任一记录 `reviewer`/`license` 为 `pending`，或文件声明关闭，都按 `SYMBOL_UNVERIFIED` 拒绝。当前 17/17 已签、许可结论已写、release 打开，因此已登记类型放行；未知类型（如 `passive.memristor`）仍拒绝，有回归覆盖两条路径。
+严格门禁现不再消费类型级笔记或其布尔开关。后续核验须绑定**所选标准家族与版次、实际变体、输出后端与版本、实现摘要、签署和许可范围**，包括附带 SVG、接地和接点/交叉，不能只看 `ir.components`。
 
-独立复核共 9 轮（[索引](audits/README.md)）：子代理轮次 1–7 逐步收敛，最后 4 条（OR 特征形与三条器件级预览）在 GUI 会话内由 `gui-reviewer/DeepSeek-V4.1-Flash` [第 8 轮指出 4 处缺陷](audits/glyph-signoff-round8.md)、[第 9 轮全部可签](audits/glyph-signoff-round9.md)。据此写入 `reviewer`，许可结论为独立实现、注明来源、不复制标准图，`runtime_release` 打开。
+最后四条由独立 GUI 子会话[第 8 轮指出缺陷](audits/glyph-signoff-round8.md)、[第 9 轮完成技术复核](audits/glyph-signoff-round9.md)，只覆盖引文与表述；第 9 轮明确不建议运行时放行。历史按类型放行的决定已撤销，技术记录保留（[索引](audits/README.md)）。
 
-运行时状态：**已登记 17 条全部签署并放行**；`claim_strict_compliance` 仍为 false，仍需在公开发布前取得法务确认与逐图元原图比对（见[版权边界](standards-audit/licence.md)）。
+独立绘制、注明来源、不复制标准图是现行做法，不代替[法务确认](standards-audit/licence.md)或逐实现复核。
 
 ## AND/OR 实际矢量几何（测量，不构成核验）
 

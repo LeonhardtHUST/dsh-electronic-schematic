@@ -362,7 +362,9 @@ for (const [name, expected] of Object.entries(circuits)) {
   test(`T02 ${name} does not substitute an unsupported glyph or SPICE model`, () => {
     const ir = load(name);
     for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
-      assert.doesNotThrow(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }));
+      assert.throws(() => renderSchematic(ir, { backend, preset: 'gbt-strict' }), {
+        code: 'SYMBOL_UNVERIFIED',
+      });
     }
     assert.throws(() => exportSpice(ir), /unsupported component\/model: U1 type=analog\.opamp/);
   });

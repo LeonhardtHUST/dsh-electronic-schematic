@@ -258,11 +258,13 @@ test('candidate resistor audit binds SVG body, leads and terminal axes without s
   assert.doesNotMatch(content, /<path\b|marker-(start|mid|end)=/);
   assert.equal(
     report.components.find(({ id }) => id === 'R1').symbol_origin.audit,
-    'signed-independent-review',
+    'pending-per-symbol',
   );
   assert.equal(report.claim_strict_compliance, false);
   for (const preset of ['gbt-strict', 'iec-standard']) {
-    assert.doesNotThrow(() => renderSchematic(clone(), { backend: 'svg', preset }));
+    assert.throws(() => renderSchematic(clone(), { backend: 'svg', preset }), {
+      code: 'SYMBOL_UNVERIFIED',
+    });
   }
 });
 

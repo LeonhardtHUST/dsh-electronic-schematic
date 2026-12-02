@@ -71,9 +71,7 @@ test('CircuiTikZ source uses the exact instance style; Schemdraw refuses missing
   assert.equal(unsupported.ok, false);
   assert.equal(unsupported.error.code, 'RENDER_UNSUPPORTED');
   const strict = await run(ir, { backend: 'svg', preset: 'gbt-strict', symbol_instance_overrides });
-  assert.equal(strict.ok, true, strict.error?.message);
-  for (const component of strict.data.report.components)
-    assert.equal(component.symbol_origin.audit, 'signed-independent-review');
+  assert.equal(strict.error.code, 'SYMBOL_UNVERIFIED');
 });
 
 test('external execution would require authorization for the exact per-instance source, not its prior shape', async () => {
