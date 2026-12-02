@@ -46,6 +46,12 @@ GB/T 4728.4—2018 PDF 12（印刷 8）和 IEC 60617:2025-06-03 快照 PDF 519 �
 
 [固定 RLC 回归](../tests/render/rlc-golden.test.js)回读内置 SVG 全部四段半圆、两个引线接点与网标；`r=15` 是实现尺寸。[两份机械后端归档](evidence/rlc-backends/README.md#通用线圈实际矢量几何)分别采用 Bézier 回绕与半圆弧，并保有相同网标，不能用一个后端的构型证明另一个。未执行机械后端，不改候选图形、端子或严格放行状态。
 
+## 仿真参考不等同于接地
+
+GB/T 4728.2—2018 PDF 59（印刷 55）和 IEC 60617:2025-06-03 快照 PDF 190 的 S00200 是接地一般符号；IEC 快照 PDF 191、1121 的 S00202（保护接地，外圆）与 S01408（功能接地，半圆）也不是仿真参考点。图样不能证明任何名为 `GND` 的网络或声明为 SPICE 节点 0 的网络接到大地。现有 IR 的 `spice_ground` 仅决定仿真节点编号，不能证明保护或功能接地。
+
+内置 SVG 不再为此仿真声明加接地图形，与两个机械源码后端一样仅保留 `Reference ground (SPICE node 0): <net>` 文字。用仍有 `GND` 网名、却显式选择 `VOUT` 为参考的夹具，[回归](../tests/render/ground-legend.test.js)验证图例指向 `VOUT`，并核对拓扑、IR、SPICE 和隐藏策略。未增加或修改物理地符号、IR 字段或严格放行权限。
+
 ## 标准条目核对（2026-12-01，仍非运行时放行）
 
 三份[核对记录](standards-audit/README.md)覆盖 11 个图元与 22 条 IEEE 条款，队长已独立抽查 8 条引文。可获得的事实与仍缺的条件分开记：
@@ -63,7 +69,7 @@ GB/T 4728.4—2018 PDF 12（印刷 8）和 IEC 60617:2025-06-03 快照 PDF 519 �
 
 另有一处**由图上证据纠正的误判**：`ieee-classic` 的锯齿电阻此前只因正文没提锯齿而被记为 `differs-from-text`；查 IEEE Std 315-1975 §2.1.1 的实际图（PDF 第 40 页）可见**锯齿与「矩形+星号」并列**，是可替换的两种形式，NOTE 2.1A 只约束矩形的标识写法。记录已改为 `aligned-with-text`，画法无需更改。
 
-**三条实现级差异均已按文本描述修正**：参考地补画四段线候选符号（`data-reference-ground`，`tests/render/ground-legend.test.js`）；运放改为等边三角（0.8660）；电感改为 r=15 半圆（幅/宽 0.5）。三者仍是**候选几何**，未经原图比对与独立签署，不等于标准放行。
+**历史修订**：内置参考地曾补画四段线；现已按[接地与仿真参考的区别](#仿真参考不等同于接地)撤回该符号。运放等边三角和电感半圆保留为候选，不等于标准放行。
 
 逐图元的机器可读记录在 [glyph-records.yaml](standards-audit/glyph-records.yaml)：17 条技术笔记保留 `reviewer`，`license: pending`。非严格 `render` 报告按元件类型附带 `audit_records`（如 `R1 → passive.resistor.rect / .zigzag`），不把引用升级为批准。记录文件随包分发，不含标准正文；[历史安装后回执](evidence/installed-audit-records.json)验证了该文件的打包与报告引用；[十项候选几何读数](standards-audit/geometry-audit.json)可用 [audit-glyph-geometry.mjs](../scripts/audit-glyph-geometry.mjs) 从输出 SVG 复算。
 

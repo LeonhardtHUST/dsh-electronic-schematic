@@ -141,14 +141,14 @@ records:
   - id: power.reference-ground.lines
     our_element: reference-ground（渲染标记）
     our_backend: builtin-svg
-    our_geometry: '一段竖直 stem + 三条递减横线（44/30/16，间距 6），data-reference-ground 标记'
+    our_geometry: '历史候选为一段竖线与三条递减横线；当前 SPICE 参考地只显示文字，无地符号'
     standard: 'GB/T 4728.2—2018'
     symbol: S00200
-    page: '59（图与属性同页）'
-    clause_or_shape: '形状类别：直线'
-    normative: '接地一般符号由线条构成；未量化段长'
-    conformance: aligned-with-text
-    notes: '图已确认：竖直引线 + 三条递减横线（PDF 第 59 页第二图），与我们的 1 竖 + 3 横一致；段长比例仍非规范要求。机械后端由库绘制。'
+    page: 'GB/T PDF 59（印刷 55）；IEC 2025-06-03 快照 PDF 190'
+    clause_or_shape: '物理接地的一般图样；竖线与三条递减横线'
+    normative: 'S00200 不为 SPICE 节点 0 提供物理接地依据；S00202 与 S01408 另有用法'
+    conformance: not-standardized
+    notes: '保留旧记录 ID 以追溯。当前三个后端都只以文字披露 SPICE 参考；不从网名或 spice_ground 推断物理、保护或功能接地。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
     license: pending
   - id: switch.spst.blade

@@ -351,16 +351,10 @@ function svgDocument(
     content += '</g>';
   }
   if (referenceLegend) {
-    // Earth, general symbol (GB/T 4728.2 S00200 shape class: lines). Geometry here is a
-    // candidate rendering, not a certified glyph; the text keeps the SPICE mapping explicit.
-    const gy = height - 34;
-    content += `<g data-reference-ground="${xml(referenceLegend)}" fill="none" stroke="${COLORS.line}" stroke-width="2">`;
-    content += line(40, gy - 18, 40, gy - 6);
-    content += line(18, gy - 6, 62, gy - 6);
-    content += line(25, gy, 55, gy);
-    content += line(32, gy + 6, 48, gy + 6);
+    // A simulator reference does not establish an earth connection.
+    content += `<g data-reference-ground="${xml(referenceLegend)}">`;
+    content += label(24, height - 32, referenceLegend, 'font-size="12" fill="#526174"');
     content += '</g>';
-    content += label(74, gy + 2, referenceLegend, 'font-size="12" fill="#526174"');
   }
   if (crossings.length) {
     content += label(

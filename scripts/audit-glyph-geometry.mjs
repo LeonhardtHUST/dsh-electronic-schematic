@@ -106,16 +106,6 @@ export function measureGeometry() {
     0.02,
   );
 
-  const groundStart = rlc.indexOf('data-reference-ground=');
-  const ground =
-    groundStart < 0 ? null : [null, rlc.slice(groundStart, rlc.indexOf('</g>', groundStart))];
-  record(
-    'power.reference-ground.lines',
-    ground ? (ground[1].match(/<line\b/gu) ?? []).length : null,
-    4,
-    '接地符号线段数（stem + 三条横线）',
-  );
-
   const gate = renderSchematic(fixture('mixed-gates.ir.json'), {
     backend: 'svg',
     preset: 'default',

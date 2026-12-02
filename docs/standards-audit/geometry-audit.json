@@ -47,13 +47,6 @@
       "note": "供电引线与轮廓间隙"
     },
     {
-      "id": "power.reference-ground.lines",
-      "actual": 4,
-      "expected": 4,
-      "matches": true,
-      "note": "接地符号线段数（stem + 三条横线）"
-    },
-    {
       "id": "logic.and.distinctive",
       "actual": 72,
       "expected": 72,

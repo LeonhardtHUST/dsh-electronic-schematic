@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { exportSpice, topologyFingerprint } from '../../src/core/index.js';
 import { renderSchematic } from '../../src/render/index.js';
 
 const fixture = () =>
@@ -8,19 +9,36 @@ const fixture = () =>
     readFileSync(new URL('../fixtures/rlc-series-parallel.ir.json', import.meta.url), 'utf8'),
   );
 
-// The built-in preview is a candidate rendering: this pins what we draw, not standard compliance.
-test('the SVG preview marks SPICE node 0 with an earth glyph and the same wording as source backends', () => {
+test('a simulator reference uses a text-only legend, without asserting physical earthing', () => {
   const ir = fixture();
-  const svg = renderSchematic(ir, { backend: 'svg', preset: 'default' });
-  const tex = renderSchematic(ir, { backend: 'circuitikz', preset: 'default' });
-  const marker = /data-reference-ground="([^"]*)"/u.exec(svg.svg);
-  assert.ok(marker, 'SVG carries a reference-ground marker');
-  assert.equal(marker[1], 'Reference ground (SPICE node 0): GND');
-  assert.match(tex.source, /Reference ground \(SPICE node 0\): GND/u);
-  const start = svg.svg.indexOf('data-reference-ground=');
-  const glyph = svg.svg.slice(start, svg.svg.indexOf('</g>', start));
-  assert.equal((glyph.match(/<line\b/gu) ?? []).length, 4, 'stem plus three plates');
-  assert.equal(svg.report.electrical_netlist_unchanged, true);
+  // Keep a net named GND, but explicitly designate a different reference.
+  delete ir.nets.GND.spice_ground;
+  ir.nets.VOUT.spice_ground = true;
+  const before = structuredClone(ir);
+  const netlist = exportSpice(ir);
+  const preview = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  const marker = /<g data-reference-ground="([^"]*)">([^]*?)<\/g>/u.exec(preview.svg);
+  assert.ok(marker, 'SVG carries a reference legend');
+  assert.equal(marker[1], 'Reference ground (SPICE node 0): VOUT');
+  assert.match(marker[2], /^<text\b[^>]*>Reference ground \(SPICE node 0\): VOUT<\/text>$/u);
+  for (const backend of ['circuitikz', 'schemdraw']) {
+    const result = renderSchematic(ir, { backend, preset: 'default' });
+    assert.equal(result.svg, preview.svg);
+    assert.match(result.source, /Reference ground \(SPICE node 0\): VOUT/u);
+  }
+  assert.equal(preview.report.electrical_netlist_unchanged, true);
+  assert.equal(preview.report.topology_fingerprint, topologyFingerprint(ir));
+  assert.deepEqual(ir, before);
+  assert.equal(exportSpice(ir), netlist);
+  assert.match(netlist, /^C1 0 GND /m);
+});
+
+test('a net named GND without a simulator reference has no reference legend', () => {
+  const ir = fixture();
+  delete ir.nets.GND.spice_ground;
+  const result = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  assert.doesNotMatch(result.svg, /data-reference-ground/u);
+  assert.match(result.svg, />GND<\/text>/u);
 });
 
 test('two explicit reference grounds keep the legend out and warn instead', () => {

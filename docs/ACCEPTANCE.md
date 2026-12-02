@@ -203,7 +203,7 @@ ADS8681W 专用 ERC 核对七个供电、回流和基准角色及其端子归属
 | L1   | VOUT | GND  | 10 mH  |
 | C1   | VOUT | GND  | 100 nF |
 
-该轮归档产物的 SHA-256 为 `965bd796f5deaa8150c0a639a2ec4f305033da0adc3d92e1e2685b4888a25ddb`（历史字节，保留不改写）。电压源修订前的同夹具输出为 `fbf2ba4f5f124e91434a1eea66732236fc3d68cf44d0aa9ae86809b1a077fd9f`（4,330 字节）；接手后补画 [S00206 同轴笔画](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)，本地生成的 SVG 为 `3911530ac38db4c595d8636baa21318a6eb684ebe92bc3df4ca0c230e7032411`（4,286 字节），未重做浏览器冒烟。归档旧哈希不能用于验收新版产物；以下 PowerShell 命令生成并检查当前版本：
+该轮归档产物的 SHA-256 为 `965bd796f5deaa8150c0a639a2ec4f305033da0adc3d92e1e2685b4888a25ddb`（历史字节，保留不改写）。电压源修订前的同夹具输出为 `fbf2ba4f5f124e91434a1eea66732236fc3d68cf44d0aa9ae86809b1a077fd9f`（4,330 字节）；接手后补画 [S00206 同轴笔画](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)，本地生成的旧 SVG 为 `3911530ac38db4c595d8636baa21318a6eb684ebe92bc3df4ca0c230e7032411`（4,286 字节）。将 [SPICE 参考改为纯文字](SYMBOL-AUDIT.md#仿真参考不等同于接地)后，同一夹具的当前 SVG 为 `a9df225cdb734021f7212f35f611ae94eb63da9660aac77dfe6b8dea959beddc`（4,072 字节），未重做浏览器冒烟。归档旧哈希不能用于验收新版产物；以下 PowerShell 命令生成并检查当前版本：
 
 ```powershell
 $artifact = vp exec node scripts/export-rlc-preview.mjs | ConvertFrom-Json
