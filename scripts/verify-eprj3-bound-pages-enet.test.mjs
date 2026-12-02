@@ -135,7 +135,7 @@ test('CLI binds raw bytes and returns distinct exit codes for mismatch and unrea
   assert.equal(rejected.stderr, 'BOUND_PAGES_ENET_UNSUPPORTED\n');
 });
 
-test('real-export extras are counted, not treated as device terminals', () => {
+test('fixture annotation shapes are counted, not treated as device terminals', () => {
   const input = fixture();
   input.components.port = { props: {}, pinInfoMap: { 1: { net: 'NET_1' } } };
   input.components.power = { props: { Designator: '#PWR01' }, pinInfoMap: { 1: { net: 'NET_4' } } };
@@ -145,4 +145,43 @@ test('real-export extras are counted, not treated as device terminals', () => {
   assert.equal(r.ignored_components, 3, 'port, #PWR symbol, and the pinless REF flag');
   assert.equal(r.ignored_terminals, 2);
   assert.equal(r.extra_designator_count, 0, 'pinless flags are not device designators');
+  assert.equal(r.pinless_devices, 0);
+});
+
+test('an extra pinless named part or a pinless expected resistor cannot pass', () => {
+  const input = fixture();
+  input.components.extra = { props: { Designator: 'R5' }, pinInfoMap: {} };
+  let result = verifyBoundPagesEnet(input);
+  assert.equal(result.names_and_topology_match, false);
+  assert.equal(result.extra_designator_count, 1);
+  assert.equal(result.pinless_devices, 1);
+  assert.equal(result.ignored_components, 0);
+  input.components.two.pinInfoMap = {};
+  result = verifyBoundPagesEnet(input);
+  assert.deepEqual(result.missing, ['R2.1', 'R2.2']);
+  assert.equal(result.pinless_devices, 2);
+});
+
+test('rejects pinless duplicate device identities in either order', () => {
+  const input = fixture();
+  const duplicate = { props: { Designator: 'R1' }, pinInfoMap: {} };
+  for (const components of [
+    { duplicate, ...input.components },
+    { ...input.components, duplicate },
+  ])
+    assert.throws(
+      () => verifyBoundPagesEnet({ ...input, components }),
+      /BOUND_PAGES_ENET_UNSUPPORTED/,
+    );
+});
+
+test('records with malformed pins cannot be hidden by an annotation identity', () => {
+  for (const ref of [undefined, '#PWR01']) {
+    const input = fixture();
+    input.components.bad = {
+      props: ref === undefined ? {} : { Designator: ref },
+      pinInfoMap: { 1: { net: false } },
+    };
+    assert.throws(() => verifyBoundPagesEnet(input), /BOUND_PAGES_ENET_UNSUPPORTED/);
+  }
 });

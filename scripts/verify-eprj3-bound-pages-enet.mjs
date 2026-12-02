@@ -47,6 +47,7 @@ export function verifyBoundPagesEnet(document) {
   const seen = new Set();
   let ignoredComponents = 0;
   let ignoredTerminals = 0;
+  let pinlessDevices = 0;
   for (const component of components) {
     if (
       !isRecord(component) ||
@@ -56,24 +57,7 @@ export function verifyBoundPagesEnet(document) {
       invalid();
     const ref = component.props?.Designator;
     const pins = Object.entries(component.pinInfoMap ?? {});
-    // Ports, flags, and power symbols are not device pins. A real export carries them
-    // without a device designator or with a '#'-prefixed one; they are counted, never
-    // treated as unexpected device terminals.
-    // A component without pins carries no terminal evidence (flags, labels, symbols).
-    if (
-      ref === undefined ||
-      ref === null ||
-      ref === '' ||
-      (typeof ref === 'string' && ref.startsWith('#')) ||
-      pins.length === 0
-    ) {
-      ignoredComponents += 1;
-      ignoredTerminals += pins.length;
-      continue;
-    }
-    if (!isName(ref) || !/^[A-Z][A-Z0-9_-]{0,31}$/u.test(ref) || seen.has(ref) || pins.length > 16)
-      invalid();
-    seen.add(ref);
+    if (pins.length > 16) invalid();
     for (const [pin, data] of pins) {
       if (
         !/^\d{1,6}$/u.test(pin) ||
@@ -81,8 +65,24 @@ export function verifyBoundPagesEnet(document) {
         (data.net != null && data.net !== '' && !isName(data.net))
       )
         invalid();
-      actual.set(`${ref}.${pin}`, data.net || null);
     }
+    // Fixture conventions, not a general ENET component classifier. A pinless
+    // named device is still a device, except for the fixture's explicit REF flag.
+    if (
+      ref === undefined ||
+      ref === null ||
+      ref === '' ||
+      (isName(ref) && ref.startsWith('#') && ref.length > 1) ||
+      (ref === 'REF' && pins.length === 0)
+    ) {
+      ignoredComponents += 1;
+      ignoredTerminals += pins.length;
+      continue;
+    }
+    if (!isName(ref) || !/^[A-Z][A-Z0-9_-]{0,31}$/u.test(ref) || seen.has(ref)) invalid();
+    seen.add(ref);
+    if (!pins.length) pinlessDevices++;
+    for (const [pin, data] of pins) actual.set(`${ref}.${pin}`, data.net || null);
   }
 
   const missing = [...expected.keys()].filter((pin) => !actual.has(pin)).sort();
@@ -119,6 +119,7 @@ export function verifyBoundPagesEnet(document) {
     scope: 'fixed-two-sheet-enet-content-only',
     ignored_components: ignoredComponents,
     ignored_terminals: ignoredTerminals,
+    pinless_devices: pinlessDevices,
     topology_matches: topologyMatches,
     names_and_topology_match: topologyMatches && labelsDiffer.length === 0,
     observed_terminals: actual.size,
