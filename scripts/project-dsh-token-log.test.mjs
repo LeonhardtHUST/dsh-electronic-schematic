@@ -157,6 +157,32 @@ test('rc.5 headers distinguish an omitted empty tool set from no observed header
   );
 });
 
+test('checks each settled attempt against the requested route without disclosing providers or models', () => {
+  const target = ['open-provider', 'open-model', 'max'];
+  const header = (provider, model, reasoningEffort) =>
+    event('request/header', { header: { config: { provider, model, reasoningEffort } } });
+  const result = project(
+    bytes([
+      ...cycle(1, [completion(1, 1)]),
+      ...cycle(2, [header(...target), completion(2, 1)]),
+      ...cycle(3, [completion(3, 1)]),
+      ...cycle(4, [header(privateMarker, target[1], target[2]), completion(4, 1)]),
+      ...cycle(5, [header(target[0], privateMarker, target[2]), completion(5, 1)]),
+      ...cycle(6, [header(target[0], target[1], 'high'), completion(6, 1)]),
+      ...cycle(7, [header(...target), completion(7, 1)]),
+    ]),
+    'auto',
+    target,
+  );
+  assert.deepEqual(
+    result.host_header_tools.map(({ expected_route_match }) => expected_route_match),
+    [null, true, true, false, false, false, true],
+  );
+  assert.equal(result.observations.requests[6].outcome, 'route-changed');
+  for (const secret of [privateMarker, ...target])
+    assert.ok(!JSON.stringify(result).includes(secret));
+});
+
 test('rejects a nonzero initial sequence and an interior omission even if turns still close', () => {
   const rows = bytes(cycle(1, [requestHeader('fixture'), completion(1, 1)]))
     .toString()
@@ -225,6 +251,27 @@ test('compressed CLI feeds the existing summarizer and refuses input without lea
   const observed = run('./project-dsh-token-log.mjs', ['idle', fn, '--observations-only']);
   assert.equal(observed.status, 0, observed.stderr);
   assert.ok(!observed.stdout.includes(privateMarker));
+  const checked = run('./project-dsh-token-log.mjs', [
+    'idle',
+    fn,
+    '--expect-route',
+    'some-provider',
+    'some-model',
+    'max',
+  ]);
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.ok(
+    JSON.parse(checked.stdout).host_header_tools.every((row) => row.expected_route_match === null),
+  );
+  const incomplete = run('./project-dsh-token-log.mjs', [
+    'idle',
+    fn,
+    '--expect-route',
+    privateMarker,
+  ]);
+  assert.equal(incomplete.status, 1);
+  assert.equal(incomplete.stderr, 'DSH_TOKEN_LOG_INVALID\n');
+  assert.equal(incomplete.stdout, '');
   const output = join(dir, 'observations.json');
   writeFileSync(output, observed.stdout);
   const summary = run('./summarize-token-baseline.mjs', [output]);

@@ -49,7 +49,10 @@
 ```sh
 vp exec node scripts/project-dsh-token-log.mjs auto <session.v4.jsonl.zstd>
 vp exec node scripts/project-dsh-token-log.mjs auto <session.v4.jsonl.zstd> --observations-only
+vp exec node scripts/project-dsh-token-log.mjs auto <session.v4.jsonl.zstd> --expect-route dsh-opencode-go deepseek-v4.1-flash max
 ```
+
+新版采集用 `--expect-route` 对每个 settled attempt 单独记录 `expected_route_match`（`true` 一致、`false` 不一致、`null` 未见请求头），不在报告输出实际路由或覆盖异常请求；若不预期任何推理档，最后一项用 `-`。即使十轮始终走同一错误路由、没有 `route_changed`，也不得纳入目标路由的三臂对照。该字段核对 Host 请求头，不证明 provider 最终 wire；未启用本选项时保留原输出形状。
 
 脚本只接受未 seeded、非 delegated、以换行结尾且事件序号连续的 v4 日志；按 `turn/step` 内 settled attempt 顺序编号，失败/中断记为 `error`，工具调用、压缩与路由变化分别标记。它读取 `assistant/message.data.usage`，缺省时读取该事件内最后一个原始 `usage` chunk；DSH 的 `inputTokens` 是未缓存输入，脚本用 `totalTokens - outputTokens` 得到聚合提示输入，缓存读写单列，不重复计入。只输出白名单字段，不保留提示、schema、会话 ID、附件；遇到截断、重试缺口或用量矛盾时只返回固定错误码。
 

@@ -49,8 +49,25 @@ function counts(usage) {
   return { input_tokens: aggregate, cached_input_tokens: read, output_tokens: output };
 }
 
+const ROUTE_ID = /^[a-z0-9][a-z0-9._:/-]{0,127}$/i;
+
+function routeExpectation(expected) {
+  if (expected === undefined) return null;
+  if (
+    !Array.isArray(expected) ||
+    expected.length !== 3 ||
+    ![expected[0], expected[1]].every(
+      (value) => typeof value === 'string' && ROUTE_ID.test(value),
+    ) ||
+    !(expected[2] === null || (typeof expected[2] === 'string' && ROUTE_ID.test(expected[2])))
+  )
+    invalid();
+  return JSON.stringify(expected);
+}
+
 /** A projection of settled Host events, not the final provider request shape. */
-export function project(bytes, mode) {
+export function project(bytes, mode, expectedRoute) {
+  const expectation = routeExpectation(expectedRoute);
   if (!MODES.includes(mode) || bytes.length > BYTES || bytes[0] === 0xef) invalid();
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   if (!text.endsWith('\n')) invalid();
@@ -180,6 +197,9 @@ export function project(bytes, mode) {
         attempt,
         tools: toolNames,
         route_changed: routeChanged,
+        ...(expectation !== null
+          ? { expected_route_match: route === null ? null : route === expectation }
+          : {}),
         compacted,
       });
       routeChanged = false;
@@ -196,17 +216,22 @@ export function project(bytes, mode) {
 }
 
 function main(args) {
-  const [mode, file, format] = args;
-  if (
-    !MODES.includes(mode) ||
-    !file ||
-    args.length > 3 ||
-    (format !== undefined && format !== '--observations-only')
-  )
+  const [mode, file, format, ...route] = args;
+  if (!MODES.includes(mode) || !file) invalid();
+  let expectation;
+  if (format === '--expect-route') {
+    expectation = route.map((part, index) => (index === 2 && part === '-' ? null : part));
+    routeExpectation(expectation);
+  } else if (route.length || (format !== undefined && format !== '--observations-only')) {
     invalid();
+  }
   const compressed = readBounded(file, BYTES, 'session log');
-  const report = project(zstdDecompressSync(compressed, { maxOutputLength: BYTES }), mode);
-  return format === undefined ? report : report.observations;
+  const report = project(
+    zstdDecompressSync(compressed, { maxOutputLength: BYTES }),
+    mode,
+    expectation,
+  );
+  return format === '--observations-only' ? report.observations : report;
 }
 
 function direct() {
