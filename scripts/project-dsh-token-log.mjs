@@ -51,6 +51,8 @@ function counts(usage) {
 
 const ROUTE_ID = /^[a-z0-9][a-z0-9._:/-]{0,127}$/i;
 const T16_WEB_ROUTE = ['dsh-opencode-go', 'deepseek-v4.1-flash', 'max'];
+const WORKBENCH_SYSTEM_MARKER = 'A schematic workbench is active for this Session.';
+const READER_SYSTEM_MARKER = 'You are an electrical-schematic image reader and evidence recorder.';
 export const T16_PROMPTS = Object.freeze([
   '请仅用一个词回复：春天。',
   '请将「明天见」改写得更礼貌，只给一句话。',
@@ -97,6 +99,12 @@ export function project(bytes, mode, expectedRoute, checkT16Prompts = false) {
 
   const requests = [];
   const hostHeaderTools = [];
+  const systemLogMarkers = {
+    text_commits: 0,
+    empty_or_unclassified_commits: 0,
+    workbench_marker_commits: 0,
+    reader_marker_commits: 0,
+  };
   const hostPromptSequence = [];
   let firstUserPromptMatch = false;
   let userPromptCount = 0;
@@ -139,6 +147,27 @@ export function project(bytes, mode, expectedRoute, checkT16Prompts = false) {
           content.length === 1 &&
           content[0]?.type === 'text' &&
           content[0].text === T16_PROMPTS[turn - 1];
+      }
+    } else if (checkT16Prompts && type === 'system/message') {
+      if (!activeStep || data.turn !== turn || data.step !== step) invalid();
+      const { message } = data;
+      const content = message?.content;
+      if (
+        message?.role === 'system' &&
+        message.source?.kind === 'system-prompt' &&
+        Array.isArray(content) &&
+        content.length === 1 &&
+        content[0]?.type === 'text' &&
+        typeof content[0].text === 'string' &&
+        content[0].text.length > 0
+      ) {
+        systemLogMarkers.text_commits++;
+        if (content[0].text.includes(WORKBENCH_SYSTEM_MARKER))
+          systemLogMarkers.workbench_marker_commits++;
+        if (content[0].text.includes(READER_SYSTEM_MARKER))
+          systemLogMarkers.reader_marker_commits++;
+      } else {
+        systemLogMarkers.empty_or_unclassified_commits++;
       }
     } else if (type === 'step/start') {
       if (
@@ -252,6 +281,7 @@ export function project(bytes, mode, expectedRoute, checkT16Prompts = false) {
       ? {
           host_prompt_sequence: hostPromptSequence,
           out_of_turn_user_messages: outOfTurnUserMessages,
+          host_system_log_markers: systemLogMarkers,
         }
       : {}),
     observations: { schema_version: 'schematic-token-observations/1.0', requests },

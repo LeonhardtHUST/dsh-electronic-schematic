@@ -220,6 +220,48 @@ test('T16 checks the documented prompt sequence without exporting another sessio
   assert.equal(Object.hasOwn(project(log, 'auto'), 'host_prompt_sequence'), false);
 });
 
+test('Web diagnostics count persisted system marker commits without inventing request visibility', () => {
+  const workbench = 'A schematic workbench is active for this Session.';
+  const reader = 'You are an electrical-schematic image reader and evidence recorder.';
+  const system = (turn, text, kind = 'system-prompt') =>
+    event('system/message', {
+      turn,
+      step: 1,
+      message: {
+        role: 'system',
+        source: { kind },
+        content: text === null ? [] : [{ type: 'text', text }],
+      },
+    });
+  const log = bytes([
+    ...cycle(1, [system(1, `${privateMarker}\n${workbench}`), completion(1, 1)]),
+    ...cycle(2, [completion(2, 1)]),
+    ...cycle(3, [system(3, null), system(3, reader), completion(3, 1)]),
+    ...cycle(4, [system(4, workbench, 'other'), completion(4, 1)]),
+  ]);
+  const result = project(log, 'always', undefined, true);
+  assert.deepEqual(result.host_system_log_markers, {
+    text_commits: 2,
+    empty_or_unclassified_commits: 2,
+    workbench_marker_commits: 1,
+    reader_marker_commits: 1,
+  });
+  assert.ok(
+    result.observations.requests.every(
+      ({ schematic_prompt_present, reader_prompt_present }) =>
+        schematic_prompt_present === null && reader_prompt_present === null,
+    ),
+  );
+  const receipt = JSON.stringify(result);
+  for (const text of [privateMarker, workbench, reader]) assert.ok(!receipt.includes(text));
+  assert.equal(Object.hasOwn(project(log, 'always'), 'host_system_log_markers'), false);
+  assert.throws(
+    () =>
+      project(bytes(cycle(1, [system(2, workbench), completion(1, 1)])), 'auto', undefined, true),
+    /DSH_TOKEN_LOG_INVALID/,
+  );
+});
+
 test('rejects a nonzero initial sequence and an interior omission even if turns still close', () => {
   const rows = bytes(cycle(1, [requestHeader('fixture'), completion(1, 1)]))
     .toString()

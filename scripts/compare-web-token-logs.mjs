@@ -53,6 +53,7 @@ export function compareWebLogs(logs) {
           target_prompt_matches: prompts.filter((turn) => turn.expected_prompt_match === true)
             .length,
           out_of_turn_user_messages: projection.out_of_turn_user_messages,
+          host_system_log_markers: projection.host_system_log_markers,
           expected_host_tool_snapshots: attempts.filter(({ tools }) => matchesMode(tools, mode))
             .length,
         },

@@ -84,7 +84,7 @@ vp exec node scripts/summarize-token-baseline.mjs observations.json
 vp exec node scripts/compare-web-token-logs.mjs <off-session.zstd> <auto-session.zstd> <always-session.zstd>
 ```
 
-只对三份授权专用会话的 settled 日志运行。脚本先核对不同会话、相同记录目录与 preset、目标路由、十条规定文本、每轮单步成功及三组 Host 工具快照，再计算用量原始差值。条件不符则保留各组脱敏诊断、差值留空（退出 2）；格式不可信只返回错误码（退出 1）。缓存缺测依旧不补零。报告不输出路径、会话 ID、正文或工具定义；它不证明实际配置、完整提示历史或最终 provider wire，也不单独判定 T16 通过。
+只对三份授权专用会话的 settled 日志运行。脚本先核对不同会话、相同记录目录与 preset、目标路由、十条规定文本、每轮单步成功及三组 Host 工具快照，再计算用量原始差值。条件不符则保留各组脱敏诊断、差值留空（退出 2）；格式不可信只返回错误码（退出 1）。缓存缺测依旧不补零。`host_system_log_markers` 仅统计持久化的 `system/message` 事件中两段固定标记的命中；相同提示可跨轮复用而不产生新事件，替换旧提示也可产生多个事件。因此计数不是逐请求可见性，零不代表提示从未送达，也不作为差值门禁。报告不输出路径、会话 ID、正文或工具定义；它不证明实际配置、完整提示历史或最终 provider wire，也不单独判定 T16 通过。
 
 ## 三组脱敏记录的对照检查
 

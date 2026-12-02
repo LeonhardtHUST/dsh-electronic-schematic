@@ -23,6 +23,24 @@ function arm(
     const step = 1;
     add('turn/start', { turn });
     add('step/start', { turn, step });
+    if (turn === 1)
+      add('system/message', {
+        turn,
+        step,
+        message: {
+          role: 'system',
+          source: { kind: 'system-prompt' },
+          content: [
+            {
+              type: 'text',
+              text:
+                mode === 'always'
+                  ? 'A schematic workbench is active for this Session.'
+                  : privateValue,
+            },
+          ],
+        },
+      });
     add('user/message', {
       source: { kind: 'user' },
       content: [{ type: 'text', text: bad === 'prompt' ? privateValue : T16_PROMPTS[turn - 1] }],
@@ -68,6 +86,8 @@ test('three matched settled Host logs disclose only derived evidence and raw del
   assert.equal(result.comparable_host_logs, true);
   assert.equal(result.arms.auto.target_route_matches, 10);
   assert.equal(result.arms.always.expected_host_tool_snapshots, 10);
+  assert.equal(result.arms.always.host_system_log_markers.workbench_marker_commits, 1);
+  assert.equal(result.arms.auto.host_system_log_markers.workbench_marker_commits, 0);
   assert.equal(result.comparisons.always_minus_idle.metrics.input_tokens.ten_turn_delta, 20);
   assert.equal(result.comparisons.auto_minus_idle.metrics.cached_input_tokens.ten_turn_delta, null);
   assert.equal(result.final_adapter_tool_and_prompt_visibility, null);
