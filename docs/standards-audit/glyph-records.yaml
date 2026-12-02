@@ -154,14 +154,14 @@ records:
   - id: switch.spst.blade
     our_element: switch_control.spst
     our_backend: builtin-svg
-    our_geometry: '两端子圆点（r=5）+ 直线刀片；闭合时水平，断开时抬起约 25 单位（reader-photo 证据中的 SPST 候选）'
-    standard: 'GB/T 4728.7—2022 / IEC 60617'
+    our_geometry: '两个内侧触点圆环（r=4）与直线刀片；闭合时水平，断开时刀片末端抬升 25 SVG 单位'
+    standard: 'GB/T 4728.7—2022 / IEC 60617:2025-06-03 快照'
     symbol: S00227
-    page: 10
+    page: 'GB/T PDF 10（印刷 4）；IEC 快照 PDF 212'
     clause_or_shape: '名称「动合触点一般符号;开关一般符号」；形状类别「直线」；应用注释 A00061'
     normative: 'A00061 把其它开关表示法指向 IEC 617-12 的 12-17A/29 等旧编号，未规定刀片角度或端子圆点'
-    conformance: aligned-with-text
-    notes: '直线构成与条目一致；刀片角度与端子圆点属我们的呈现选择（4728.1 §4.6 说明一般不必加端子符号），断开/闭合的具体图示未与原图比对'
+    conformance: aligned-with-text-partial
+    notes: 'S00227 原图是断开的直线符号，无触点圆环。GB/T PDF 86（印刷 80）的旧式 S00228 仅供参考，其图有一个圆环，不能用来认证我们的双圆环。S00229 为动断触点，不等同于通用 SPST 的已知闭合位置；刀片角度、内侧圆环和位移都是实现取值。'
     reviewer: 'reviewer-6（复核 2026-12-01）'
     license: pending
   - id: energy.dc-current-source.circle-arrow

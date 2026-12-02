@@ -141,7 +141,7 @@ export function measureGeometry() {
     72,
     '矩形门体高（Custom IEC 矩形预设）',
   );
-  // Switch preview: straight blade between the two terminals (synthetic IR, closed state).
+  // Switch candidate uses explicit synthetic positions; neither implies a normal-state contact type.
   const switchIr = {
     ir_version: 'schematic-ir/1.0',
     document_id: 'synthetic-spst',
@@ -161,7 +161,13 @@ export function measureGeometry() {
     observations: { wires: [], crossings: [] },
   };
   const closed = renderSchematic(switchIr, { backend: 'svg', preset: 'default' }).svg;
-  const blade = /<line x1="294" y1="([\d.]+)" x2="406" y2="([\d.]+)"/u.exec(closed);
+  const bladePattern = /<line x1="294" y1="([\d.]+)" x2="406" y2="([\d.]+)"/u;
+  const blade = bladePattern.exec(closed);
+  const open = renderSchematic(
+    { ...switchIr, components: [{ ...switchIr.components[0], state: 'open' }] },
+    { backend: 'svg', preset: 'default' },
+  ).svg;
+  const openBlade = bladePattern.exec(open);
   record(
     'switch.spst.blade',
     blade ? Math.abs(Number(blade[1]) - Number(blade[2])) : null,
@@ -169,10 +175,16 @@ export function measureGeometry() {
     '闭合刀片两端的垂直差（应为水平直线）',
   );
   record(
+    'switch.spst.open-blade',
+    openBlade ? Number(openBlade[1]) - Number(openBlade[2]) : null,
+    25,
+    '开态刀片末端相对枢轴的抬升量（实现值，不是标准间隙）',
+  );
+  record(
     'switch.spst.terminals',
     (closed.match(/<circle cx="(?:290|410)" cy="[\d.]+" r="4"/gu) ?? []).length,
     2,
-    '两端端子圆点数',
+    '两个内侧触点圆环计数（半径 4）',
   );
 
   return measured;

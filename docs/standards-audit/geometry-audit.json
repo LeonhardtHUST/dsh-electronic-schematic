@@ -75,11 +75,18 @@
       "note": "闭合刀片两端的垂直差（应为水平直线）"
     },
     {
+      "id": "switch.spst.open-blade",
+      "actual": 25,
+      "expected": 25,
+      "matches": true,
+      "note": "开态刀片末端相对枢轴的抬升量（实现值，不是标准间隙）"
+    },
+    {
       "id": "switch.spst.terminals",
       "actual": 2,
       "expected": 2,
       "matches": true,
-      "note": "两端端子圆点数"
+      "note": "两个内侧触点圆环计数（半径 4）"
     }
   ]
 }
