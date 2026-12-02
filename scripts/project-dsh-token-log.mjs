@@ -50,6 +50,19 @@ function counts(usage) {
 }
 
 const ROUTE_ID = /^[a-z0-9][a-z0-9._:/-]{0,127}$/i;
+const T16_WEB_ROUTE = ['dsh-opencode-go', 'deepseek-v4.1-flash', 'max'];
+export const T16_PROMPTS = Object.freeze([
+  '请仅用一个词回复：春天。',
+  '请将「明天见」改写得更礼貌，只给一句话。',
+  '请将 bright morning 翻译成中文，只给译文。',
+  '请给出「安静」的一个近义词。',
+  '请按字母顺序排列：pear、apple、plum，只输出结果。',
+  '请用一句话说出雨伞的用途。',
+  '请将「这本书很好看」改为疑问句。',
+  '请给「山间散步」拟一个四字小标题。',
+  '请把「先洗手，再吃饭」改成两条简短的编号事项。',
+  '请仅回复「测试结束」。',
+]);
 
 function routeExpectation(expected) {
   if (expected === undefined) return null;
@@ -66,7 +79,7 @@ function routeExpectation(expected) {
 }
 
 /** A projection of settled Host events, not the final provider request shape. */
-export function project(bytes, mode, expectedRoute) {
+export function project(bytes, mode, expectedRoute, checkT16Prompts = false) {
   const expectation = routeExpectation(expectedRoute);
   if (!MODES.includes(mode) || bytes.length > BYTES || bytes[0] === 0xef) invalid();
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -84,6 +97,10 @@ export function project(bytes, mode, expectedRoute) {
 
   const requests = [];
   const hostHeaderTools = [];
+  const hostPromptSequence = [];
+  let firstUserPromptMatch = false;
+  let userPromptCount = 0;
+  let outOfTurnUserMessages = 0;
   let seq = -1;
   let turn = 0;
   let step = 0;
@@ -111,6 +128,18 @@ export function project(bytes, mode, expectedRoute) {
       turn = data.turn;
       step = 0;
       activeTurn = true;
+      firstUserPromptMatch = false;
+      userPromptCount = 0;
+    } else if (checkT16Prompts && type === 'user/message' && data.source?.kind === 'user') {
+      if (!activeTurn) outOfTurnUserMessages++;
+      else if (++userPromptCount === 1 && activeStep && step === 1 && attempt === 0) {
+        const content = data.content;
+        firstUserPromptMatch =
+          Array.isArray(content) &&
+          content.length === 1 &&
+          content[0]?.type === 'text' &&
+          content[0].text === T16_PROMPTS[turn - 1];
+      }
     } else if (type === 'step/start') {
       if (
         !activeTurn ||
@@ -129,6 +158,12 @@ export function project(bytes, mode, expectedRoute) {
     } else if (type === 'turn/end') {
       if (!activeTurn || activeStep || data.turn !== turn) invalid();
       activeTurn = false;
+      if (checkT16Prompts)
+        hostPromptSequence.push({
+          turn,
+          expected_prompt_match:
+            userPromptCount === 0 ? null : userPromptCount === 1 && firstUserPromptMatch,
+        });
     } else if (type === 'request/header') {
       if (!activeStep || !record(data.header)) invalid();
       // rc.5 omits `tools` in a canonical header when the tool set is
@@ -211,6 +246,12 @@ export function project(bytes, mode, expectedRoute) {
     schema_version: 'dsh-token-log-projection/1.0',
     scope: 'settled-host-attempts-only',
     host_header_tools: hostHeaderTools,
+    ...(checkT16Prompts
+      ? {
+          host_prompt_sequence: hostPromptSequence,
+          out_of_turn_user_messages: outOfTurnUserMessages,
+        }
+      : {}),
     observations: { schema_version: 'schematic-token-observations/1.0', requests },
   };
 }
@@ -222,6 +263,8 @@ function main(args) {
   if (format === '--expect-route') {
     expectation = route.map((part, index) => (index === 2 && part === '-' ? null : part));
     routeExpectation(expectation);
+  } else if (format === '--check-t16-web' && route.length === 0) {
+    expectation = T16_WEB_ROUTE;
   } else if (route.length || (format !== undefined && format !== '--observations-only')) {
     invalid();
   }
@@ -230,6 +273,7 @@ function main(args) {
     zstdDecompressSync(compressed, { maxOutputLength: BYTES }),
     mode,
     expectation,
+    format === '--check-t16-web',
   );
   return format === '--observations-only' ? report.observations : report;
 }

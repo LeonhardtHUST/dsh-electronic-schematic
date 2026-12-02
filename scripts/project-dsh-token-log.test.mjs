@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, realpathSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zstdCompressSync } from 'node:zlib';
 import test from 'node:test';
-import { project } from './project-dsh-token-log.mjs';
+import { project, T16_PROMPTS } from './project-dsh-token-log.mjs';
 
 const privateMarker = 'private-payload-never-echo';
 const session = {
@@ -183,6 +183,43 @@ test('checks each settled attempt against the requested route without disclosing
     assert.ok(!JSON.stringify(result).includes(secret));
 });
 
+test('T16 checks the documented prompt sequence without exporting another session’s text', () => {
+  const protocol = readFileSync(new URL('../docs/TOKEN-BASELINE.md', import.meta.url), 'utf8');
+  const list = [...protocol.matchAll(/^\d+\. (请[^\n]*)$/gm)].map(([, text]) =>
+    text.replaceAll('`', ''),
+  );
+  assert.deepEqual(list, T16_PROMPTS);
+  const user = (text, extra = [], kind = 'user') =>
+    event('user/message', {
+      role: 'user',
+      source: { kind },
+      content: [{ type: 'text', text }, ...extra],
+    });
+  const log = bytes([
+    user(privateMarker),
+    ...cycle(1, [
+      user(T16_PROMPTS[0]),
+      user(privateMarker, [], 'runtime-context'),
+      completion(1, 1),
+    ]),
+    ...cycle(2, [user(privateMarker), completion(2, 1)]),
+    ...cycle(3, [user(T16_PROMPTS[2], [{ type: 'image', name: privateMarker }]), completion(3, 1)]),
+    ...cycle(4, [user(T16_PROMPTS[3]), user(privateMarker), completion(4, 1)]),
+    ...cycle(5, [completion(5, 1)]),
+    ...cycle(6, [completion(6, 1), user(T16_PROMPTS[5])]),
+  ]);
+  const result = project(log, 'auto', undefined, true);
+  assert.deepEqual(
+    result.host_prompt_sequence.map((row) => row.expected_prompt_match),
+    [true, false, false, false, null, false],
+  );
+  assert.equal(result.out_of_turn_user_messages, 1);
+  const output = JSON.stringify(result);
+  assert.ok(!output.includes(privateMarker));
+  for (const prompt of T16_PROMPTS) assert.ok(!output.includes(prompt));
+  assert.equal(Object.hasOwn(project(log, 'auto'), 'host_prompt_sequence'), false);
+});
+
 test('rejects a nonzero initial sequence and an interior omission even if turns still close', () => {
   const rows = bytes(cycle(1, [requestHeader('fixture'), completion(1, 1)]))
     .toString()
@@ -262,6 +299,12 @@ test('compressed CLI feeds the existing summarizer and refuses input without lea
   assert.equal(checked.status, 0, checked.stderr);
   assert.ok(
     JSON.parse(checked.stdout).host_header_tools.every((row) => row.expected_route_match === null),
+  );
+  const web = run('./project-dsh-token-log.mjs', ['idle', fn, '--check-t16-web']);
+  assert.equal(web.status, 0, web.stderr);
+  assert.equal(JSON.parse(web.stdout).host_prompt_sequence.length, 10);
+  assert.ok(
+    JSON.parse(web.stdout).host_header_tools.every((row) => row.expected_route_match === null),
   );
   const incomplete = run('./project-dsh-token-log.mjs', [
     'idle',
