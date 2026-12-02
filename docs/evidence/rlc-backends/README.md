@@ -63,6 +63,16 @@ python3 -B docs/evidence/rlc-backends/test-capacitor-geometry.py -v
 
 [回执](capacitor-geometry.json)保留极板与端子锚点坐标及源 SVG 摘要。
 
+## 通用线圈实际矢量几何
+
+只读检查同一对历史 SVG 中的 L1，不重跑后端：
+
+- [CircuiTikZ 的 L1 路径](circuitikz.diagram.svg#L77-L85)以连续三次 Bézier 段形成带回绕的线圈轮廓，并未绘制磁芯平行线。两段引线中心线同在 `y=90.3554`，线圈路径两端均在 `y=90.5154`，相差 `0.16` SVG 用户单位；因此**不写成中心线端点精确重合**。这里比较的是路径坐标，而非笔画覆盖范围或电气断开判定。
+- [Schemdraw 的 L1 路径](schemdraw.diagram.svg#L1)在 `y=172.8` 排列四条半圆弧：半径 `4.5`，单弧跨 `9`，总跨度 `36`。左右引线在 `x=54`、`x=90` 接至弧列两端；序列化中的 `172.79999999999998` 与 `172.8` 仅相差浮点尾数。未见磁芯平行线。
+- 两份[网标回读](circuitikz.readback.json)（另见 [Schemdraw](schemdraw.readback.json)）均为左 `L1.1 → VOUT`、右 `L1.2 → GND`。这是固定夹具的端子映射，不是由路径形状证明的连通性。
+
+相同端子映射不意味着线圈构型相同，不能把 Schemdraw 或内置 SVG 的半圆系列回读用作 CircuiTikZ 的图样证据，也不能据此宣称任何后端符合严格标准。
+
 ## 边界
 
 - 两次执行都在独立隔离目录/venv 中进行，不是 Host `render_execute` 的受信 runner 授权路径；后者在真实宿主中仍返回 `SANDBOX_DENIED`。

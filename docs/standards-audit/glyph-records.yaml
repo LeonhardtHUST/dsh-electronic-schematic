@@ -51,11 +51,11 @@ records:
     our_element: passive.inductor
     our_backend: builtin-svg
     our_geometry: '四个 r=15 半圆，单弧跨 30、弧高 15（弧高/跨=0.5；对总跨 120 为 0.125）'
-    standard: 'GB/T 4728.4—2018'
+    standard: 'GB/T 4728.4—2018 / IEC 60617:2025-06-03 快照'
     symbol: S00583
-    page: '12（图与属性同页）'
+    page: 'GB/T PDF 12（印刷 8）；IEC 快照 PDF 519'
     clause_or_shape: '形状类别：半圆（S00585 才是「半圆,直线」）'
-    normative: '半圆序列；引线不在该条目形状类别内（S00585 才含直线），未规定半径绝对值'
+    normative: 'A00263 允许改变半圆数；A00127 将平行线用于需要表示磁芯时；未从原图推定半径尺寸'
     conformance: aligned-with-text
     notes: '图已确认：四个半圆鼓包、无磁芯直线（PDF 第 12 页首图）；我们画四段 r=15，数量一致。半径绝对值仍非规范要求。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
