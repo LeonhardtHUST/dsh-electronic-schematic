@@ -177,6 +177,7 @@
 ## P0 T16 日志复验准备 type:progress
 
 - [脱敏投影规程](docs/TOKEN-BASELINE.md#从锁定-dsh-会话日志投影脱敏记录)已修正 rc.5 空工具头和日志缺号处理；[三组对照检查](docs/TOKEN-BASELINE.md#三组脱敏记录的对照检查)用历史脱敏记录复算输入/输出差值，明确旧归档缓存读差因缺测不可得；缺轮、重试、路由变化或缺计数不会产生貌似完整的差值。[rc.5 离线投影探针](docs/TOKEN-BASELINE.md#rc5-离线适配器入口复验)覆盖 90 个普通轮及三组 auto 轮末释放，在本地假适配器入口逐次核对工具与提示。[历史提示对照](docs/TOKEN-BASELINE.md#启用系统提示历史时的轮末边界)识别出宿主已释放后适配器仍可能收到旧提示/声明；插件已接入一次性请求序列重建；rc.5 在三种工具更新能力下复验第一次轻量续轮重建一次、下一轮不重复。[新候选](docs/evidence/t16-three-arm/installed-request-series.json)经 WSL 临时 profile 官方安装 5/5、已安装 Host 和 Client 回放、卸载恢复；未更新实际 Web。当前树归档另经[安装版可见性复核](docs/evidence/t16-three-arm/installed-visibility.json)确认九组臂与轮末重建结论不变。未采集新版 Web 请求。此后用相同归档和已授权的 Go 路由，在[隔离 headless](docs/evidence/t16-rc5-isolated-go/README.md)补齐 Session Controller 后完成三组共 30 轮、Host 工具快照及原始 Token 对照；首采缺服务的 30 轮留作拒绝证据。不能外推到 Web 或最终 provider wire。
+- [真实自然语言绘图冒烟](docs/evidence/rc5-live-text-go/README.md)补充隔离 Host 激活、预览、两种候选源码回执及停用证据；仅归档脱敏转录，外部后端未执行。
 
 ## P2 单页无源 RLC 离线回读 type:progress
 

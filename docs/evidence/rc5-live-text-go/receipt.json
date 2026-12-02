@@ -1,0 +1,34 @@
+{
+  "scope": "transcribed-settled-host-observations",
+  "frontend": "isolated-headless",
+  "host_version": "0.2.2-rc.5",
+  "provider_plugin_version": "0.4.9",
+  "route": ["dsh-opencode-go", "deepseek-v4.1-flash", "max"],
+  "bundle_sha256": "7935455b30af32a0cd729bb1f65fb3f1ada8723d1366605c6bde2b3403d8d829",
+  "activation": "auto",
+  "completed": true,
+  "elapsed_ms": 47842,
+  "matched_route_attempts": 7,
+  "attempts_with_heavy_tool": 6,
+  "final_host_tools": ["schematic_status", "schematic_activate"],
+  "calls": [
+    { "tool": "schematic_status", "ok": true },
+    { "action": "examples", "ok": true },
+    { "action": "draw_text", "backend": "svg", "ok": true, "bytes": 9700 },
+    {
+      "action": "draw_text",
+      "backend": "svg",
+      "ok": false,
+      "code": "PASSIVE_TEXT_UNSUPPORTED",
+      "bytes": 118
+    },
+    { "action": "render", "backend": "circuitikz", "ok": true, "bytes": 9782 },
+    { "action": "render", "backend": "schemdraw", "ok": true, "bytes": 10251 },
+    { "action": "other", "ok": true },
+    { "tool": "schematic_deactivate", "ok": true }
+  ],
+  "bytes_scope": "tool-result-text-envelope-not-artifact",
+  "artifacts_archived": false,
+  "mechanical_execution_observed": false,
+  "provider_wire_observed": false
+}

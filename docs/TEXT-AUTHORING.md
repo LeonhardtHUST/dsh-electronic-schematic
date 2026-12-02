@@ -24,6 +24,10 @@ vp exec node scripts/draw-passive-text.mjs tests/fixtures/rlc-series-parallel.tx
 
 `vp exec node scripts/probe-dsh-agent-loop.mjs --text-authoring` 在 DSH rc.5 的真实命令运行时和原生工具执行器上回放同一固定 RLC 请求；两路 IR、SVG、源码与报告完全相同（不含单次作业身份），普通轮次仍无重工具或提示。假适配器只发出固定工具调用，命令本身没有触发模型；不代表自然语言生成、最新归档安装、已连接的 Web 工作台或外部后端执行。
 
+## 隔离 Host 的真实自然语言冒烟
+
+[真实模型回读](evidence/rc5-live-text-go/README.md)覆盖中文 RLC 需求触发自动激活、`draw_text` 成功、两种候选源码回执及停用后轻工具恢复。另保留一次无效文本拒绝。仅有脱敏转录，未归档原始图源，未编译或运行后端。
+
 ## 工作台
 
 展开「从结构化文本画图」，填写或插入 RC 示例，再选择「预览与源码」。工作台向同一个 Host 发出无附件的 `draw_text`，在结果区提供预览、生成的 IR 下载及所选候选源码。预览和下载均保留原编辑器内容；编辑器非空时须再确认替换，也可取消。换会话清除文本和旧结果；修改文本、输出选项或编辑器会使旧预览失效。Client 回放覆盖确认/取消替换、过大输入、错误、延迟回执和下载入口；[在 rc.5 官方安装的候选包](evidence/installed-text-authoring/README.md)上已复跑 Client 与原生命令/工具，另在[已认证的真实页面](evidence/workbench-live-text/README.md)用固定 RLC 验证内置 SVG 解码、TeX/Python 与 IR 下载、空稿显式采用及 Host 校验；非空稿的取消及无效输入都不改稿。未运行生成的源码，也未使用自然语言。
