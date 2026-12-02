@@ -292,7 +292,9 @@ test('legacy crossing styles are explicit and reject unsupported T disconnection
     crossingGlyph('custom', true, { historical_override: 'plain_bridge' }).glyph,
     'plain_cross',
   );
-  assert.throws(() => crossingGlyph('default', false, { geometry: 'T' }));
+  assert.throws(() => crossingGlyph('default', false, { geometry: 'T' }), {
+    code: 'RENDER_UNSUPPORTED',
+  });
   assert.throws(() => crossingGlyph('custom', true, { historical_override: 'constructor' }));
   assert.throws(() => crossingGlyph('custom', 'false'));
 });

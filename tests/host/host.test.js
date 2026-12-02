@@ -1156,6 +1156,57 @@ test('the render operation names unsupported disconnected T geometry instead of 
   assert.deepEqual(ir, snapshot);
 });
 
+test('a user-confirmed disconnected T remains valid IR but cannot be rendered', async () => {
+  const ir = clone(AMBIGUOUS);
+  ir.observations.wires[1].points[0] = [310, 250];
+  Object.assign(ir.observations.crossings[0], {
+    geometry: 'T',
+    endpoint_touches_other_wire: false,
+  });
+  const { operations } = makeRenderOperations();
+  const agent = makeAgent();
+  const validation = await operations.operate({ action: 'validate', ir }, { agent });
+  assert.equal(validation.ok, true);
+  assert.equal(validation.data.valid, true);
+  const state = validation.data.revision_state;
+  const confirmation = await operations.operate(
+    {
+      action: 'confirm_crossing',
+      ir: { ...ir, revision_state: state },
+      options: {
+        crossingConfirmation: {
+          crossingId: 'x1',
+          resolution: 'disconnected',
+          expectedRevision: state.revision,
+          expectedHash: state.hash,
+          note: '独立复核未发现电接触',
+          evidence: { kind: 'user-confirmation', note: '原图中端头并未接实' },
+        },
+      },
+    },
+    { agent },
+  );
+  assert.equal(confirmation.ok, true, confirmation.error?.message);
+  const next = confirmation.data.ir;
+  assert.equal(next.observations.crossings[0].resolution, 'disconnected');
+  assert.equal(next.observations.crossings[0].geometry, 'T');
+  assert.equal(next.read_status, 'provisional');
+  assert.deepEqual(next.uncertainties, [
+    { ...ir.uncertainties[0], resolution_status: 'disconnected' },
+  ]);
+  const snapshot = structuredClone(next);
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    const rendered = await operations.operate(
+      { action: 'render', ir: next, options: { backend } },
+      { agent },
+    );
+    assert.equal(rendered.ok, false);
+    assert.equal(rendered.error.code, 'RENDER_UNSUPPORTED');
+    assert.equal(rendered.data, undefined);
+  }
+  assert.deepEqual(next, snapshot);
+});
+
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
   const ir = clone(AMBIGUOUS);
   // Align the semantic claim for this positive confirmation path. The original
