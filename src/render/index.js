@@ -84,15 +84,21 @@ function symbolSvg(kind, system, y, switchState) {
       leads +
       `<path d="M290 ${y} a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0"/>`
     );
-  if (kind === 'V')
+  if (kind === 'V') {
+    const circle = `<circle cx="350" cy="${y}" r="32" fill="white"/>`;
+    // GB/T 4728.2 S00206: the diameter follows the terminal axis, unlike
+    // S00205. Keep our polarity annotations off that axis, on the same pin sides.
+    const axial = system === 'GB/T';
+    const polarityY = axial ? y - 14 : y;
     return (
-      line(200, y, 318, y) +
-      line(382, y, 500, y) +
-      `<circle cx="350" cy="${y}" r="32" fill="white"/>` +
-      line(332, y - 7, 332, y + 7) +
-      line(325, y, 339, y) +
-      line(362, y, 376, y)
+      (axial
+        ? circle + line(200, y, 500, y)
+        : line(200, y, 318, y) + line(382, y, 500, y) + circle) +
+      line(332, polarityY - 7, 332, polarityY + 7) +
+      line(325, polarityY, 339, polarityY) +
+      line(362, polarityY, 376, polarityY)
     );
+  }
   if (kind === 'I')
     return (
       line(200, y, 318, y) +
@@ -825,7 +831,12 @@ export function renderSchematic(ir, options = {}) {
         ? { package_units: row.package_units, supply_pins_rendered: row.supply_pins_rendered }
         : {}),
       ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
-      symbol_origin: row.origin,
+      // The category registry's 4728.6 entry is not the source for this
+      // particular SVG variant. Do not attribute the library-generated code to it.
+      symbol_origin:
+        backend === 'svg' && row.kind === 'V' && row.origin.system === 'GB/T'
+          ? { ...row.origin, standard: 'GB/T 4728.2-2018', symbol_identifier: 'S00206' }
+          : row.origin,
       ...(auditRecordIds(row.component.type)
         ? { audit_records: auditRecordIds(row.component.type) }
         : {}),

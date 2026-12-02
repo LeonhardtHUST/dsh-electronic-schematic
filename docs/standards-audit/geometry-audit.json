@@ -26,6 +26,13 @@
       "note": "半圆半径；记录口径为单弧跨 30、弧高 15"
     },
     {
+      "id": "power.dc-voltage-source.circle",
+      "actual": 64,
+      "expected": 64,
+      "matches": true,
+      "note": "与端子共轴、实际画在圆内的线段长度"
+    },
+    {
       "id": "analog.opamp.triangle",
       "actual": 0.866,
       "expected": 0.866,

@@ -8,7 +8,7 @@ test('built-in preview geometry still matches the recorded candidate values', ()
   const report = auditReport();
   assert.equal(report.runtime_release, false);
   assert.equal(report.matches, true, JSON.stringify(report.measured.filter((m) => !m.matches)));
-  assert.equal(report.measured.length, 10);
+  assert.equal(report.measured.length, 11);
   for (const entry of measureGeometry()) assert.ok(entry.expected !== undefined, entry.id);
 });
 

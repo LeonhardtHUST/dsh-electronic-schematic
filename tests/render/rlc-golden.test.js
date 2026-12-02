@@ -268,6 +268,58 @@ test('candidate resistor audit binds SVG body, leads and terminal axes without s
   }
 });
 
+test('GB/T voltage source preview draws an axial diameter without changing terminal polarity', () => {
+  const ir = clone();
+  const before = structuredClone(ir);
+  const fingerprint = topologyFingerprint(ir);
+  const gbt = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  const ieee = renderSchematic(ir, { backend: 'svg', preset: 'ieee-classic' });
+  const readSource = (result) => {
+    const { net1, net2, content } = componentGroups(result.svg).get('V1');
+    assert.deepEqual([net1, net2], ['VIN', 'GND']);
+    const [, cx, cy, r] = /<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/u.exec(content);
+    const lines = [...content.matchAll(/<line x1="(\d+)" y1="(\d+)" x2="(\d+)" y2="(\d+)"/gu)].map(
+      (match) => match.slice(1).map(Number),
+    );
+    return { x: Number(cx), y: Number(cy), radius: Number(r), lines };
+  };
+  const { x, y, radius, lines } = readSource(gbt);
+  assert.equal(radius, 32);
+  assert.deepEqual(lines, [
+    [200, y, 500, y], // Coaxial lead–diameter–lead, continuous through the circle.
+    [x - 18, y - 21, x - 18, y - 7],
+    [x - 25, y - 14, x - 11, y - 14], // Positive sign above the axis on the pin 1 side.
+    [x + 12, y - 14, x + 26, y - 14], // Negative sign above the axis on the pin 2 side.
+  ]);
+  assert.ok(
+    lines
+      .slice(1)
+      .every(
+        ([x1, y1, x2, y2]) =>
+          Math.hypot(x1 - x, y1 - y) < radius && Math.hypot(x2 - x, y2 - y) < radius,
+      ),
+  );
+  const classic = readSource(ieee);
+  assert.deepEqual(classic.lines.slice(0, 2), [
+    [200, classic.y, classic.x - classic.radius, classic.y],
+    [classic.x + classic.radius, classic.y, 500, classic.y],
+  ]);
+  const source = gbt.report.components.find(({ id }) => id === 'V1');
+  assert.equal(source.symbol_origin.standard, 'GB/T 4728.2-2018');
+  assert.equal(source.symbol_origin.symbol_identifier, 'S00206');
+  assert.equal(source.symbol_origin.audit, 'pending-per-symbol');
+  assert.equal(gbt.report.claim_strict_compliance, false);
+  assert.equal(
+    ieee.report.components.find(({ id }) => id === 'V1').symbol_origin.symbol_identifier,
+    undefined,
+  );
+  assert.deepEqual(source.terminals, { 1: 'VIN', 2: 'GND' });
+  assert.equal(gbt.report.topology_fingerprint, fingerprint);
+  assert.equal(ieee.report.topology_fingerprint, fingerprint);
+  assert.deepEqual(ir, before);
+  assert.equal(exportSpice(ir), EXPECTED_SPICE);
+});
+
 test('both mechanical sources keep the golden terminal labels and are not executed', () => {
   const tex = renderSchematic(clone(), { backend: 'circuitikz', preset: 'default' });
   assert.equal(tex.format, 'tex');
@@ -321,6 +373,11 @@ test('both mechanical sources keep the golden terminal labels and are not execut
   assert.equal(py.format, 'py');
   assert.equal(py.report.source_execution, 'not-executed');
   assert.equal(py.report.claim_strict_compliance, false);
+  for (const result of [tex, py]) {
+    const voltageSource = result.report.components.find(({ id }) => id === 'V1');
+    assert.equal(voltageSource.symbol_origin.symbol_identifier, undefined);
+    assert.notEqual(voltageSource.symbol_origin.standard, 'GB/T 4728.2-2018');
+  }
   assert.doesNotMatch(py.source, /<svg/);
   assert.match(py.source, /^# /m);
   assert.match(py.source, /import schemdraw/);

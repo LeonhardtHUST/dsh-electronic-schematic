@@ -1,7 +1,7 @@
 # 逐图元核对记录（机器可读，供未来的受信放行登记使用）
 #
 # 本文件只记录“我们能证明什么”。`conformance` 仅描述当前候选几何与标准文本描述的
-# 关系；`reviewer` 与 `license` 全为 pending，因此任何记录都不得用于运行时放行。
+# 关系；`reviewer` 是技术笔记，不是运行时批准。`license` 均待确认，因此记录不得用于运行时放行。
 # 生成依据见 ../standards-audit/README.md 与三份核对记录；不复制标准图形或正文。
 schema_version: 'glyph-audit/1.0'
 runtime_release: false # 技术复核不授权实际后端变体；发布许可尚待确认
@@ -127,16 +127,16 @@ records:
     license: pending
   - id: power.dc-voltage-source.circle
     our_element: energy.dc_voltage_source
-    our_backend: builtin-svg
-    our_geometry: '圆形 r=32，体内 +/− 极性标记，两端引线'
-    standard: 'GB/T 4728.2—2018 / IEC 60617:2025'
+    our_backend: 'builtin-svg（GB/T 分支）'
+    our_geometry: '圆 r=32；同轴直径与两端引线连续；+ 左、− 右，均移至轴线上方'
+    standard: 'GB/T 4728.2—2018（另对照 IEC 60617:2025 快照）'
     symbol: S00206
-    page: 'GB/T 4728.2 第 61 页；IEC 快照第 194 页'
-    clause_or_shape: '名称「理想电压源」；形状类别「圆,直线」；应用注释 A00054'
-    normative: 'A00054：S00205–S00207 可按 IEC 60375 追加补充说明（additional indications；该注未限定为极性）'
+    page: 'GB/T 4728.2 PDF 第 61 页（印刷 57）；IEC 快照 PDF 第 194 页'
+    clause_or_shape: '理想电压源；圆与沿引线轴贯穿的直径；不同于 S00205 的垂直直径'
+    normative: 'A00054（GB/T PDF 第 76 页）指向 IEC 60375；此处不规定补充标记的位置'
     conformance: aligned-with-text-partial
-    notes: '第 61 页第二图为**圆 + 穿过圆的直线**，我们只画圆未画该直线；极性符实际为 + 左 / − 右（此前误写「+ 在上」）。IEC 60375 的符号方向约定不在本机材料中'
-    reviewer: 'reviewer-4（复签 2026-12-01）'
+    notes: '队长已核原图并修正主体；圆内尺寸、极性标记位置和 IEC 60375 未审。仅指 GB/T 内置预览，不是 4728.6 的长短线直流电源功能符号，也不外推到 IEC:2026、IEEE 或机械后端。旧文字记录由 reviewer-4 于 2026-12-01 复签，新实现待独立复签。'
+    reviewer: pending
     license: pending
   - id: power.reference-ground.lines
     our_element: reference-ground（渲染标记）
@@ -173,8 +173,8 @@ records:
     page: 'GB/T 4728.2 第 61 页；IEC 快照第 193 页'
     clause_or_shape: '名称「理想电流源」；形状类别「圆,直线」；应用注释 A00054'
     normative: 'A00054（GB/T 4728.2 第 76 页）：根据 IEC 60375，补充的说明可附加在 S00205–S00207 上；该注未限定为方向或极性'
-    conformance: aligned-with-text
-    notes: '圆+直线的形状类别与追加标记有依据；箭头指向所依据的 IEC 60375 约定不在本机材料中，方向语义未核。渲染报告仍标 generic-unregistered。'
+    conformance: differs-from-text
+    notes: '历史技术复核只覆盖引文。队长复看 GB/T PDF 第 61 页（印刷 57）及 IEC 快照第 193 页：S00205 的圆内直径须与端子轴垂直，独立于补充的方向标记。现有通用箭头不贯穿圆，不能替代主体直径；实现未改，报告仍标 generic-unregistered。IEC 60375 方向约定未核。'
     reviewer: 'reviewer-6（复核 2026-12-01）'
     license: pending
   - id: device.lm393p.comparator

@@ -54,6 +54,18 @@ export function measureGeometry() {
     '半圆半径；记录口径为单弧跨 30、弧高 15',
   );
 
+  const source = /<g data-component="V1"[^>]*>([\s\S]*?)<\/g>/u.exec(rlc)?.[1] ?? '';
+  // Use only a stroke painted after the circle so the body fill cannot mask it.
+  const sourceAxis =
+    /<circle cx="(\d+)" cy="(\d+)" r="(\d+)"[^>]*\/><line x1="(\d+)" y1="\2" x2="(\d+)" y2="\2"/u.exec(
+      source,
+    );
+  const diameter = sourceAxis
+    ? Math.min(Number(sourceAxis[1]) + Number(sourceAxis[3]), Number(sourceAxis[5])) -
+      Math.max(Number(sourceAxis[1]) - Number(sourceAxis[3]), Number(sourceAxis[4]))
+    : null;
+  record('power.dc-voltage-source.circle', diameter, 64, '与端子共轴、实际画在圆内的线段长度');
+
   const opamp = renderSchematic(fixture('opamp-inverting.ir.json'), {
     backend: 'svg',
     preset: 'default',
