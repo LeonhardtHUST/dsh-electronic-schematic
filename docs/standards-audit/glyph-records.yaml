@@ -116,13 +116,13 @@ records:
     our_element: analog.opamp
     our_backend: builtin-svg
     our_geometry: '等边三角：底 90、深 77.94（0.8660）'
-    standard: 'GB/T 4728.13—2022 / IEC 60617'
+    standard: 'GB/T 4728.13—2022 / IEC 60617:2025-06-03 快照'
     symbol: S01782
-    page: 22
+    page: 'GB/T PDF 22（印刷 18）；IEC 快照 PDF 1501、1948'
     clause_or_shape: '形状类别：等边三角形,矩形'
-    normative: '等边三角形（或矩形）轮廓；A00352 §2.3（IEC 快照第 1948 页）：加权因子的符号指示 `+`/`−` 放在轮廓内、紧邻对应输入，±1 时可省略数字'
-    conformance: aligned-with-text
-    notes: '第 22 页图为矩形变体（框内含小三角+∞），确认极性符在轮廓内紧邻输入；我们的等边三角轮廓属另一允许形式，其比例依据是形状类别而非该图。字体/间距未比对。'
+    normative: 'A00352 §2.3（IEC 快照 PDF 1948）：加权因子的符号指示 `+`/`−` 放在轮廓内、紧邻对应输入，±1 时可省略数字'
+    conformance: aligned-with-text-partial
+    notes: '两版 S01782 原图均是含小三角和 ∞ 的矩形；形状类别不能单独证明整机三角轮廓获该条目许可。候选轮廓、引线、字体与包体脚号不作为该原图的等同实现。'
     reviewer: 'reviewer-3（技术核对 2026-12-01）'
     license: pending
   - id: power.dc-voltage-source.circle

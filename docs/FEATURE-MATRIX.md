@@ -4,7 +4,7 @@
 
 P0-3 增量：[第二份真实照片回执](evidence/reader-photo-run2/NOTES.md)在同一原始临时 IR 上完成本地 Default 重绘，保留四个端子候选和两个未决交叉；不改变同纸本独立人工复核、已安装工作台重绘的退出条件。
 
-P1-1 增量：[GB/T 理想电压源候选](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)补齐内置 SVG 的同轴笔画和条目出处，端子网络不变；[IEC 非严格候选](SYMBOL-AUDIT.md#理想电压源-s00206iec-非严格-svg)单独注明实际参考版次。[通用电流源预览](SYMBOL-AUDIT.md#理想电流源-s00205通用-svg)另复核主体笔画并移除无端子依据的箭头。以上电源候选不计为严格图元核验或机械后端证据。[通用电容](SYMBOL-AUDIT.md#通用电容-s00567主体与逐后端读数)已有两种机械后端的历史 SVG 几何回读，[通用线圈](SYMBOL-AUDIT.md#通用线圈-s00583区分弧列与磁芯)同样区分归档机械产物和内置几何；均不是新版后端执行或标准放行。[SPICE 节点 0](SYMBOL-AUDIT.md#仿真参考不等同于接地)以文字披露，不能用于推断物理接地。P0-1 的[交点图例](standards-audit/connection-lines.md)区分 T 和 X，不改变观察证据或网络。
+P1-1 增量：[GB/T 理想电压源候选](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)补齐内置 SVG 的同轴笔画和条目出处，端子网络不变；[IEC 非严格候选](SYMBOL-AUDIT.md#理想电压源-s00206iec-非严格-svg)单独注明实际参考版次。[通用电流源预览](SYMBOL-AUDIT.md#理想电流源-s00205通用-svg)另复核主体笔画并移除无端子依据的箭头。以上电源候选不计为严格图元核验或机械后端证据。[通用电容](SYMBOL-AUDIT.md#通用电容-s00567主体与逐后端读数)已有两种机械后端的历史 SVG 几何回读，[通用线圈](SYMBOL-AUDIT.md#通用线圈-s00583区分弧列与磁芯)同样区分归档机械产物和内置几何；均不是新版后端执行或标准放行。[SPICE 节点 0](SYMBOL-AUDIT.md#仿真参考不等同于接地)以文字披露，不能用于推断物理接地；[运放归档回读](evidence/opamp-backends/README.md#独立回读)跟随图例，不匹配固定网名。P0-1 的[交点图例](standards-audit/connection-lines.md)区分 T 和 X，不改变观察证据或网络。
 
 ## 阶段与退出条件
 

@@ -25,7 +25,7 @@
 
 - Schemdraw：输入网标坐标与 `r=2.7` 端子圆点/符号短路径；用可见 `+`/`−` 形状把上/下输入映射到 `IN_MINUS`/`IN_PLUS`。
 - CircuiTikZ：文本元素的 `matrix` 变换坐标与显式 `+`/`−` 文本，把上/下输入映射到 `IN_PLUS`/`IN_MINUS`。
-- 两者都按行/左右提取 RIN/RF/RG 的端子 1/2 与网标，并识别参考地图例。
+- 两者都按行/左右提取 RIN/RF/RG 的端子 1/2 与网标。仿真参考只取唯一的 SPICE 节点 0 文字图例，不从 `GND` 网名推定。八份历史 show/hide 回执复算完全一致；[回归](../../../scripts/readback-opamp-legend.test.mjs)另覆盖图例改指 `VOUT`、缺失、重复及无效图例，未改历史 SVG。
 
 `verify-opamp-readback.mjs` 把回读分组与固定 IR 的 `compareTerminalReadback` 比较。四个 show 产物均 `matches: true`，无缺/多端子或分组：
 

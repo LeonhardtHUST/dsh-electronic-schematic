@@ -59,6 +59,8 @@ CircuiTikZ 源码参考[公开手册的放大器锚点摘录](https://git.texliv
 
 图元未核验，严格预设仍拒绝。SPICE 仍不支持运放。实际产物与回读见[运放证据](evidence/opamp-backends/README.md)。
 
+运放[归档回读](evidence/opamp-backends/README.md#独立回读)的 SPICE 参考只取图例，而非 `GND` 网名。两后端八份旧回执可复算，另有动态图例对照；不扩大 T02，也未重跑外部绘图或仿真。
+
 ## Reader 真实 PNG 冒烟（不改变验收状态）
 
 DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发送到已授权的 OpenCode Go / `deepseek-v4.1-flash`；原生 Reader 返回可校验的 `provisional` IR（4 器件、8 端子、3 网络、6 条未决项）。原回执经本地 Default SVG 重绘，端子网标与夹具匹配，机械源码、SPICE 和严格预设仍拒绝。见[实际回执、预览与复跑命令](evidence/reader-rlc/README.md)。这不是混合标准、模糊交点或其他负例样本，未做人工确认或安装后重绘；T03/T07/T11/T12/T14 的独立后续记录见上表。作业耗时不纳入 T16。

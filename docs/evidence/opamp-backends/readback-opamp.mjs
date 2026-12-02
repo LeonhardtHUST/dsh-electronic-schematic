@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const [backend, svgPath, outPath] = process.argv.slice(2);
+const [backend, svgPath] = process.argv.slice(2);
 if (!['schemdraw', 'circuitikz'].includes(backend) || !svgPath)
-  throw new Error('usage: opamp-readback.mjs <schemdraw|circuitikz> <svg> <out.json>');
-const svg = readFileSync(svgPath, 'utf8');
-const bytes = readFileSync(svgPath);
+  throw new Error('usage: readback-opamp.mjs <schemdraw|circuitikz> <svg|->');
+const bytes = readFileSync(svgPath === '-' ? 0 : svgPath);
+const svg = bytes.toString('utf8');
 const strip = (s) =>
   s
     .replace(/<[^>]+>/g, '')
@@ -113,9 +113,17 @@ for (const label of powerLabels) {
   if (label.y < -20) byPin.V_PLUS = label.text;
   else if (label.y > 20) byPin.V_MINUS = label.text;
 }
+// CircuiTikZ lays out words across text spans without literal spaces in the SVG.
+// In either archive format only the explicit node-zero legend establishes the reference.
+const legendPattern = /^Reference\s*ground\s*\(SPICE\s*node\s*0\):\s*([A-Z]+)$/u;
+const legends = texts.filter((t) => /^Reference\s*ground/u.test(t.text));
+if (legends.length !== 1) throw new Error('expected exactly one reference ground legend');
+const [legend] = legends;
+const reference = legendPattern.exec(legend.text)?.[1];
+if (!reference || !NET.test(reference)) throw new Error('invalid SPICE node 0 legend');
 const groups = new Map();
 const add = (net, component, terminal) => {
-  if (!groups.has(net)) groups.set(net, { terminals: [], referenceGround: net === 'GND' });
+  if (!groups.has(net)) groups.set(net, { terminals: [], referenceGround: net === reference });
   groups.get(net).terminals.push([component, terminal]);
 };
 for (const [pin, net] of Object.entries(byPin)) add(net, 'U1', pin);
@@ -131,8 +139,7 @@ for (const rowLabel of resistors) {
   add(left.text, id, '1');
   add(right.text, id, '2');
 }
-const legend = texts.find((t) => /Reference\s*ground.*GND/.test(t.text));
-if (!legend) throw new Error('reference ground legend missing');
+if (!groups.has(reference)) throw new Error('reference ground net has no visible terminal');
 const evidence = {
   schema_version: 'opamp-label-observations/1.0',
   backend,
@@ -142,5 +149,4 @@ const evidence = {
   hidden_power: !byPin.V_PLUS || !byPin.V_MINUS,
   legend: legend.text,
 };
-if (outPath) console.log(JSON.stringify(evidence, null, 2));
-else console.log(JSON.stringify(evidence, null, 2));
+console.log(JSON.stringify(evidence, null, 2));
