@@ -184,7 +184,7 @@
 
 ## P2 显式绑定封套的两页平面导出 type:progress
 
-- [P2 两页投影](docs/P2-ACCEPTANCE.md#显式绑定封套导出为两页平面工程)按端子组编码目标网、按实例重编号重复位号，用 0.4.4 两次实际落盘，逐页回读 8/8 端子。两个未绑定的 `GND` 不合并。已补[客户端原始 ENET 核验入口](docs/evidence/eprj3-passive/README.md#windows-客户端全工程网表验收)，以合成反例验证可检出丢页、断开和局部网短接。真实客户端跨页合并与层次读取仍未测，不改变 T01–T18 判定。
+- [P2 两页投影](docs/P2-ACCEPTANCE.md#显式绑定封套导出为两页平面工程)按端子组编码目标网、按实例重编号重复位号，用 0.4.4 两次实际落盘，逐页回读 8/8 端子。两个未绑定的 `GND` 不合并。已补[客户端原始 ENET 核验入口](docs/evidence/eprj3-passive/README.md#windows-客户端全工程网表验收)，以合成反例验证可检出丢页、断开和局部网短接。固定两页投影现有[真实客户端整工程读数及内存 File 比对](docs/evidence/eda-client-two-page/README.md)，并从绑定封套复算同一组端子。未验证客户端独立解析绑定、菜单下载或层次读取，不改变 T01–T18 判定。
 
 ## WSL 回归超时复验 type:progress
 

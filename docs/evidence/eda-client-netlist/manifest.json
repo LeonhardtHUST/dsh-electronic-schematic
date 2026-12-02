@@ -40,7 +40,7 @@
   },
   "limits": [
     "Single schematic page; cross-page merge and hierarchy are not covered.",
-    "The netlist was read through the client API, not exported as a .enet file from the manufacture menu.",
+    "Client API read and manufacture API File export were compared in memory; no menu-driven download or filesystem export was exercised.",
     "The PCB is an empty stub; no layout/DRC evidence is implied.",
     "Project and component internal UUIDs were removed from the archived copy."
   ],

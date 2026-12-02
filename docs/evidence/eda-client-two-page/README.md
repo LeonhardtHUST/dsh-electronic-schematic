@@ -2,14 +2,16 @@
 
 2026-12-01 在 Windows 宿主用**嘉立创EDA专业版 V4.1.105**打开重建的两页绑定工程 `dsh-flat-passive-fixture`（`RootSheet` + `BranchSheet`），通过客户端 `A.sch_Netlist.getNetlist()` 读**整工程**网表（ENET 2.0.0，7,678 字节）。
 
-| 网      | 成员       | 说明                                                    |
-| ------- | ---------- | ------------------------------------------------------- |
-| `NET_1` | R1.1、R3.1 | 根页 `BUS` 与子页 `IN` 显式绑定，**客户端合并为同一网** |
-| `REF`   | R2.2、R4.2 | 根 `REF_A` 与子 `RET` 绑定为同一参考组                  |
-| `NET_4` | R1.2、R2.1 | 根页局部 `GND`，**未**与子页合并                        |
-| `NET_2` | R3.2、R4.1 | 子页局部 `GND`，**未**与根页合并                        |
+| 网      | 成员       | 说明                                                      |
+| ------- | ---------- | --------------------------------------------------------- |
+| `NET_1` | R1.1、R3.1 | 根页 `BUS` 与子页 `IN` 绑定后，在投影中预编码为同一目标网 |
+| `REF`   | R2.2、R4.2 | 根 `REF_A` 与子 `RET` 绑定为同一参考组                    |
+| `NET_4` | R1.2、R2.1 | 根页局部 `GND`，**未**与子页合并                          |
+| `NET_2` | R3.2、R4.1 | 子页局部 `GND`，**未**与根页合并                          |
 
-这回答了此前只能靠侧车推测的问题：**客户端只合并显式绑定的跨页组，未绑定的同名局部网保持独立**。
+**客户端读出的端子组与平面投影一致。** 投影器打开工程前已把绑定组分配为相同的目标网名，把两页原本同名的 `GND` 分别分配为 `NET_4`、`NET_2`。这不是客户端独立解析 IR 绑定或天然隔离同名网的证据。
+
+[回归](../../../tests/host/client-netlist.test.js)从绑定封套与封装夹具重算位号和八个端子映射，并与去标识客户端读数逐项比较；另外核对两份清单中记录的原件摘要及字节数，不声称从去标识副本重现原件摘要。
 
 - [去标识网表](enet-sanitized.json)、[预期分组](groups.expected.json)、[清单](manifest.json)
 - 复核：`vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-two-page/enet-sanitized.json docs/evidence/eda-client-two-page/groups.expected.json`

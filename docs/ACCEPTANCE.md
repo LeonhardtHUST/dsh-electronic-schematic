@@ -43,7 +43,7 @@
 此前 P2 只能给出侧车回读。本轮在 Windows 宿主的嘉立创EDA专业版 V4.1.105 上打开重建夹具，得到客户端自己的整工程网表与检查结果：
 
 - 单页 `dsh-passive-fixture`：`VIN`/`MID`/`VOUT`/`REF` 四网八端子与预期一致（[读数](evidence/eda-client-netlist/README.md)）；`getNetlistFile()` 导出的 `.enet` 与网表 API 逐字节相同（7,658 B / `252e78e2…`）。
-- 两页 `dsh-flat-passive-fixture`：**只合并显式绑定的跨页组**（`NET_1`、`REF`），未绑定的两页局部 `GND` 保持独立（`NET_4`、`NET_2`）（[读数](evidence/eda-client-two-page/README.md)）。
+- 两页 `dsh-flat-passive-fixture`：**读回了投影器编码的两个跨页组**（`NET_1`、`REF`），未绑定的两页局部 `GND` 保持独立（`NET_4`、`NET_2`）（[读数](evidence/eda-client-two-page/README.md)）。
 - 客户端 `sch_Drc.check` 对两工程均返回 0 条；侧车 ERC 对单页报 2 条 `W001`，规则集不同、不能互相替代。
 - 视觉：客户端截图存档于 [eda-client-shots](evidence/eda-client-shots/README.md)，仅证明能打开与页结构一致，不做视觉正确性判定。
 

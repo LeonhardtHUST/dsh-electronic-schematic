@@ -25,19 +25,19 @@
     "REF": ["R2.2", "R4.2"]
   },
   "interpretation": {
-    "merged_by_client": [
+    "read_as_cross_page_groups": [
       "NET_1（根 BUS 与子 IN 显式绑定）",
       "REF（根 REF_A 与子 RET 绑定到同一参考组）"
     ],
     "kept_separate": ["NET_4 与 NET_2（两页各有一个未绑定的局部 GND）"],
-    "note": "显式绑定组被客户端合并为同一网；未绑定同名局部网没有合并。"
+    "note": "导出器先根据显式绑定为端子分配目标网名，再打开平面工程。客户端读出的分组匹配该投影，不证明客户端解析原始绑定或层次语义。"
   },
   "verification": {
     "command": "vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-two-page/enet-sanitized.json docs/evidence/eda-client-two-page/groups.expected.json",
     "matches": true
   },
   "limits": [
-    "文件对象在客户端内读取（未触发浏览器下载落盘），归档的是逐字节相同的去标识副本与摘要。",
+    "文件对象在客户端内读取（未触发浏览器下载落盘）；原始文件对象和 API 读数逐字节相同，归档去标识副本不是原件。",
     "只有单个绑定子实例，未覆盖层次复用、PCB 布局与 DRC。",
     "内部 UUID 已从归档副本移除。"
   ],
