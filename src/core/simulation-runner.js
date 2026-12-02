@@ -255,7 +255,8 @@ export async function executeSimulation(request, options = {}) {
       }),
     );
   } catch (error) {
-    if (error?.name === 'AbortError' || error?.code === 'ABORT_ERR') aborted();
+    // A runner may reject with a generic child-exit error after honoring the signal.
+    if (signal?.aborted || error?.name === 'AbortError' || error?.code === 'ABORT_ERR') aborted();
     throw new SimulationRunnerError('SIMULATION_FAILED', 'simulation runner failed');
   }
   if (signal?.aborted) aborted();

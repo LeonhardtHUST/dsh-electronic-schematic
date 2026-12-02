@@ -33,7 +33,7 @@
 
 运行 `vp exec node --test scripts/verify-rlc-op.test.mjs tests/core/simulation-runner.test.js`。固定 RLC 的 `op` 请求经过执行器的内存模拟 runner 生成回执，再交给离线命令。金标准数值可通过；若 `i(v1)` 反向，即使执行器生成的网表和波形摘要均有效，离线命令仍返回 `op-value-mismatch`。测试未调用或模拟宿主授权界面，未运行 ngspice；`source_execution: executed` 来自测试回调的成功返回，不是求解器证据（真实 `op` 证据见开头）。
 
-`simulate` 仍只准备请求。只有受信 runner 和逐次授权同时具备时，`simulate_execute` 才可执行；取消或停用要在派发前生效。第 84 轮的真实 `op` 不改变 Host 执行边界，也不把 T15 或 P1-2 扩大为 `tran`/`ac`、波形或 Host runner 验收；其他图与模型仍需按本规程取证。
+`simulate` 仍只准备请求。只有受信 runner 和逐次授权同时具备时，`simulate_execute` 才可执行；取消或停用要在派发前生效。派发后由受信 runner 依据 `AbortSignal` 终止执行；若 runner 在信号取消后用普通子进程退出错误结束，Host 回报 `SIMULATION_ABORTED`，不输出成功回执或 runner 诊断。该分支通过内存 runner 回归，不证明真实进程终止或清理。第 84 轮的真实 `op` 不改变 Host 执行边界，也不把 T15 或 P1-2 扩大为 `tran`/`ac`、波形或 Host runner 验收；其他图与模型仍需按本规程取证。
 
 ## 固定 RLC tran/ac 离线波形核验
 

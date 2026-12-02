@@ -384,6 +384,30 @@ test('cancellation during authorization wins over a disabled configuration', asy
   assert.equal(state.runnerCalls, 0);
 });
 
+test('cancellation during execution remains aborted when the runner reports a generic child exit', async () => {
+  const entered = Promise.withResolvers();
+  const controller = new AbortController();
+  const { operations, state } = makeRuntime({
+    authorize: () => true,
+    runner: ({ signal }) =>
+      new Promise((_, reject) => {
+        assert.equal(signal, controller.signal);
+        signal.addEventListener('abort', () => reject(new Error('private runner diagnostics')), {
+          once: true,
+        });
+        entered.resolve();
+      }),
+  });
+  const pending = simulateExecute(operations, { agent: makeAgent(), signal: controller.signal });
+  await entered.promise;
+  controller.abort();
+  const result = await pending;
+  assert.equal(state.runnerCalls, 1);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'SIMULATION_ABORTED');
+  assert.doesNotMatch(JSON.stringify(result), /private runner diagnostics/);
+});
+
 test('a disabled configuration during authorization refuses without running', async () => {
   const entered = Promise.withResolvers();
   const gate = Promise.withResolvers();
