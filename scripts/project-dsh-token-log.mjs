@@ -161,6 +161,8 @@ export function project(bytes, mode, expectedRoute, checkT16Prompts = false) {
       if (checkT16Prompts)
         hostPromptSequence.push({
           turn,
+          host_turn_completed:
+            typeof data.reason?.kind === 'string' ? data.reason.kind === 'completed' : null,
           expected_prompt_match:
             userPromptCount === 0 ? null : userPromptCount === 1 && firstUserPromptMatch,
         });
@@ -256,6 +258,15 @@ export function project(bytes, mode, expectedRoute, checkT16Prompts = false) {
   };
 }
 
+/** The fixed Web experiment: same route and ten inputs as the published protocol. */
+export function projectT16Web(bytes, mode) {
+  return project(bytes, mode, T16_WEB_ROUTE, true);
+}
+
+export function readCompressedTokenLog(file) {
+  return zstdDecompressSync(readBounded(file, BYTES, 'session log'), { maxOutputLength: BYTES });
+}
+
 function main(args) {
   const [mode, file, format, ...route] = args;
   if (!MODES.includes(mode) || !file) invalid();
@@ -264,17 +275,11 @@ function main(args) {
     expectation = route.map((part, index) => (index === 2 && part === '-' ? null : part));
     routeExpectation(expectation);
   } else if (format === '--check-t16-web' && route.length === 0) {
-    expectation = T16_WEB_ROUTE;
+    return projectT16Web(readCompressedTokenLog(file), mode);
   } else if (route.length || (format !== undefined && format !== '--observations-only')) {
     invalid();
   }
-  const compressed = readBounded(file, BYTES, 'session log');
-  const report = project(
-    zstdDecompressSync(compressed, { maxOutputLength: BYTES }),
-    mode,
-    expectation,
-    format === '--check-t16-web',
-  );
+  const report = project(readCompressedTokenLog(file), mode, expectation);
   return format === '--observations-only' ? report.observations : report;
 }
 

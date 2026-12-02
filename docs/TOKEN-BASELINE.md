@@ -78,6 +78,14 @@ vp exec node scripts/summarize-token-baseline.mjs observations.json
 
 输出 `scope: supplied-observations-only`，按模式列出已有请求的轮次、缺轮、可见性和结果计数；分别汇总每个步骤的首请求（`attempt: 1`）与包含重试的所有请求。每项 Token 分别给出 `known`、`missing` 和 `sum`，没有任何已知计数时 `sum` 为 `null`；若有缺测，非空 `sum` 只是已知值之和。缺轮只表示没有提供该轮记录，不保证其他轮的数据齐全。脚本只读给定文件，不访问宿主或模型，不计算跨模式差值，不认证样本来源，也不输出验收结论。不合法输入退出码为 `1`，仅报告固定错误码。
 
+## 新版 Web 三组日志直接对照
+
+```sh
+vp exec node scripts/compare-web-token-logs.mjs <off-session.zstd> <auto-session.zstd> <always-session.zstd>
+```
+
+只对三份授权专用会话的 settled 日志运行。脚本先核对不同会话、相同记录目录与 preset、目标路由、十条规定文本、每轮单步成功及三组 Host 工具快照，再计算用量原始差值。条件不符则保留各组脱敏诊断、差值留空（退出 2）；格式不可信只返回错误码（退出 1）。缓存缺测依旧不补零。报告不输出路径、会话 ID、正文或工具定义；它不证明实际配置、完整提示历史或最终 provider wire，也不单独判定 T16 通过。
+
 ## 三组脱敏记录的对照检查
 
 ```sh
