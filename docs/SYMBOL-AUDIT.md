@@ -71,7 +71,8 @@
 
 - 仅 GB/T SVG 分支改为圆体和贯穿直径；左右极性不变，把 `+`/`−` 上移以免遮挡轴线。图形中的直径是电压源符号笔画，不表示 IR 两端网络相连。[图元回读测试](../tests/render/rlc-golden.test.js)从实际 SVG 检查圆、轴、极性、端子标注，并核对指纹、IR 与 SPICE 文本不变。SVG 报告将此候选的出处记为 `GB/T 4728.2-2018 / S00206`，不再用类目的 4728.6 代替；仍是 `pending-per-symbol`。
 - IEEE 与非严格 IEC 内置分支未改；CircuiTikZ `V` 和 Schemdraw `SourceV` 的源码也未改，既有机械产物不作为 S00206 证据。S00205 的通用预览仍缺垂直直径，保留待修。未审 IEC 60617:2026 或 IEC 60375 原文，也未归档标准图或重跑外部后端。
-- [候选几何读数](standards-audit/geometry-audit.json)可用 `vp exec node scripts/audit-glyph-geometry.mjs` 复算：内置 SVG 圆内同轴线长 64。修订后的图元记录待独立复签与许可证结论，仍不得用于严格出图。
+- [候选几何读数](standards-audit/geometry-audit.json)可用 `vp exec node scripts/audit-glyph-geometry.mjs` 复算：内置 SVG 圆内同轴线长 64（实现读数，不是规范尺寸）。独立审查 `glyph-voltage-audit` 在 `3b898c0` 确认 S00206 主体、端子不变、IEEE 与 IEC 覆盖分支逐字节不变，且移除该笔画会触发测试。极性标记与许可仍待核，不得用于严格出图。
+- 独立审查对 S00205 是否还有轴向内线有不同读法。对同两份 PDF 的图样在内存中放大 12 倍，并分别取避开圆心横线和圆周的上下两个轴向短区：S00205 两区都无墨，S00206 两区均有墨；横向两区相反。因此仅把 S00205 的上下线记为止于圆周的引线，不将其写成另一条贯穿直径。未保留标准原图。
 
 ## AND/OR 实际矢量几何（测量，不构成核验）
 

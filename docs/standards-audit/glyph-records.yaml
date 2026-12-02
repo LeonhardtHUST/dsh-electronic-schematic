@@ -135,8 +135,8 @@ records:
     clause_or_shape: '理想电压源；圆与沿引线轴贯穿的直径；不同于 S00205 的垂直直径'
     normative: 'A00054（GB/T PDF 第 76 页）指向 IEC 60375；此处不规定补充标记的位置'
     conformance: aligned-with-text-partial
-    notes: '队长已核原图并修正主体；圆内尺寸、极性标记位置和 IEC 60375 未审。仅指 GB/T 内置预览，不是 4728.6 的长短线直流电源功能符号，也不外推到 IEC:2026、IEEE 或机械后端。旧文字记录由 reviewer-4 于 2026-12-01 复签，新实现待独立复签。'
-    reviewer: pending
+    notes: '技术复核覆盖主体和端子，不覆盖圆内尺寸、极性标记、IEC 60375 或许可。实现证据仅指 GB/T 内置预览，不是 4728.6 的长短线直流电源功能符号，也不外推到 IEC:2026、IEEE 或机械后端。'
+    reviewer: 'glyph-voltage-audit（2026-12-02；仅 S00206 主体及端子技术复核）'
     license: pending
   - id: power.reference-ground.lines
     our_element: reference-ground（渲染标记）
@@ -170,7 +170,7 @@ records:
     our_geometry: '圆形 r=32 + 体内箭头（表示方向），两端引线'
     standard: 'GB/T 4728.2—2018 / IEC 60617:2025'
     symbol: S00205
-    page: 'GB/T 4728.2 第 61 页；IEC 快照第 193 页'
+    page: 'GB/T 4728.2 PDF 第 61 页（印刷 57）；IEC 快照 PDF 第 193 页'
     clause_or_shape: '名称「理想电流源」；形状类别「圆,直线」；应用注释 A00054'
     normative: 'A00054（GB/T 4728.2 第 76 页）：根据 IEC 60375，补充的说明可附加在 S00205–S00207 上；该注未限定为方向或极性'
     conformance: differs-from-text

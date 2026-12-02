@@ -425,8 +425,8 @@ function texSource(rows, referenceLegend) {
     const style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
     const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
     const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
-    // CircuitiTikZ's IEC voltage source is a plain circle; annotate the
-    // positive/negative terminals explicitly so the polarity is auditable.
+    // Annotate source polarity explicitly, without assuming the library glyph
+    // labels its positive and negative terminals.
     const polarity =
       row.kind === 'V'
         ? ' node[pos=0.25,above,font=\\small]{$+$} node[pos=0.75,above,font=\\small]{$-$}'

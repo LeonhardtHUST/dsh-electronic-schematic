@@ -32,6 +32,8 @@
 | [geometry-audit.json](geometry-audit.json)     | 内置预览的可复算几何读数（11 项，含供电引线间隙、开关刀片与电压源同轴笔画）                                                   | `matches: true`、`runtime_release: false`                              |
 | 复核包脚本                                     | `scripts/export-glyph-review-pack.mjs --out <仓库外目录>`：四份 SVG + 标准条目清单 + 签名表；不复制标准图片，写入仓库会被拒绝 | 复核者填写并签名                                                       |
 
+渲染报告的 `audit_records` 是按 IR 元件类型指向相关笔记的索引，不表示笔记适用于报告请求的后端或变体。`power.dc-voltage-source.circle` 的实现证据仅适用于 GB/T 内置 SVG；IEEE、IEC 内置分支与两种机械源码可能同样列出此 ID，但不能借用该证据。具体候选出处见报告的 `symbol_origin`。
+
 三者口径一致：`可判定` 仅指**该条款文本**足以判断某项约束，不代表运行时图元已 `verified`。图形本体都不在文本层，比例与字形必须比对原件；IEEE 91 本机文件只有 3 页，含封面与通知，无正文与图。相关的连接线、接点、交叉与端子规则单列在[线路标准核对](connection-lines.md)。
 
 ## 队长独立抽查（复核子代理引文）
