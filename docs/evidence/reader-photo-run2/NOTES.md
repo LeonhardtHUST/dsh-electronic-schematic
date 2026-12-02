@@ -88,3 +88,7 @@
 - 对照照片可区分环状墨迹、实线和中间虚线，但不能据此判定环的电气角色，也不能把虚线与实线墨迹接触等同电气连接。此为助手复查，不是独立人工盲标，无须也不得替用户提交连接决议。
 - 原渲染器对该回执报 `RENDER_UNSUPPORTED`。补入仅针对临时/草稿 IR 的 Default SVG 单端子占位后，[重绘](preview.svg)保留四组原端子网标和两处 `ambiguous`；不是照片几何重建。双机械源码、两种严格预设及断言式 SPICE 网表仍拒绝；未运行仿真。[核验结果](verify.json)只代表本地重绘，不代表已安装工作台实测或独立人工确认。
 - 复跑：`vp exec node docs/evidence/reader-photo-run2/verify.mjs`；加 `--preview` 输出 SVG。
+
+## 安装包与 Host 冒烟
+
+迁移后的 `web` profile 通过官方 CLI 替换为归档 SHA-256 `7935455b30af32a0cd729bb1f65fb3f1ada8723d1366605c6bde2b3403d8d829`，安装 5/5 校验通过。这个包只携带固定照片的公共领域副本及出处，不携带识读答案，也不再接受调用方指定 `sample_root`。重载后在同一 Host 的 Agent 工具用一个独立合成端子验证 Default SVG 成功，候选身份仍未确认；严格 SVG 对已收录类型的电阻以 `SYMBOL_UNVERIFIED` 拒绝。没有重新发送照片；该冒烟不等于真实照片 IR 在已安装页面重绘。
