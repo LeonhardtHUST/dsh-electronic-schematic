@@ -20,7 +20,7 @@
 
 ## 归档 IR 的本地 Default 重绘
 
-`vp exec node docs/evidence/reader-photo/verify.mjs --preview` 复验原始回执和输入摘要，输出[本地预览](preview.svg)，SHA-256 `78d217c977143736fafea417a9a66969c96febe26c5e882548c6284d10e7f19d`。在 Chromium 打开落盘 SVG，DOM 中两把开关的刀片均离开右触点，两侧网标可见且位置一致；X1/X2 仍显示 `ambiguous`，画面有未决连接警告。四个现有端子网标未变。渲染不合并网络，不画未经确认的机械联动，源图片中的线迹几何不复原。严格式、机械源码和 SPICE 保持拒绝；未执行实际后端。
+[历史落盘预览](preview.svg) SHA-256 为 `78d217c977143736fafea417a9a66969c96febe26c5e882548c6284d10e7f19d`，归档不改写。`vp exec node docs/evidence/reader-photo/verify.mjs --preview` 复验原始回执与输入摘要，并向标准输出写入当前 SVG。2026-12-02 本地回放的 SHA-256 为 `0ee34df87b9d9426703d5b3646a41c07a23ab0dfb8d0a936f473edb5d24140de`，相对于历史归档仅改变未决 X2 的 [T 形图例竖线起点](../../standards-audit/connection-lines.md#内置-svg-图例修复2026-12-02)；未打开新版预览。对历史预览的观察如下。在 Chromium 打开落盘 SVG，DOM 中两把开关的刀片均离开右触点，两侧网标可见且位置一致；X1/X2 仍显示 `ambiguous`，画面有未决连接警告。四个现有端子网标未变。渲染不合并网络，不画未经确认的机械联动，源图片中的线迹几何不复原。严格式、机械源码和 SPICE 保持拒绝；未执行实际后端。
 
 ## 边界
 

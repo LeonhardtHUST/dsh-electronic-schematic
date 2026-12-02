@@ -171,18 +171,27 @@ function opampSvg(row, y) {
 function crossingSvg(cross, index, y, preset, compatibility) {
   const x = 350,
     markY = y + index * 84;
+  // The observed geometry decides how many arms leave the junction: a T touch is
+  // one conductor ending on another, while an X crossing is two through conductors.
+  // This is a fixed-side legend, not a reconstruction of the source wire direction.
+  const geometry = cross.geometry === 'T' ? 'T' : 'X';
   const glyph =
     cross.resolution === 'ambiguous'
       ? null
       : crossingGlyph(preset, cross.resolution === 'connected', {
-          geometry: cross.geometry === 'T' ? 'T' : 'X',
+          geometry,
           historical_override: compatibility === 'standard' ? null : compatibility,
         });
   let drawing = line(x - 45, markY, x + 45, markY);
+  // Drawing both sides of a T would restate the four-arm crossing glyph. A
+  // disconnected T already fails closed in crossingGlyph, so this arm is only
+  // ever added to a connected or still-unresolved T touch.
   drawing +=
-    glyph?.glyph === 'jump_bridge'
-      ? `<path d="M${x} ${markY - 30} V${markY - 10} Q${x + 20} ${markY} ${x} ${markY + 10} V${markY + 30}"/>`
-      : line(x, markY - 30, x, markY + 30);
+    geometry === 'T'
+      ? line(x, markY, x, markY + 30)
+      : glyph?.glyph === 'jump_bridge'
+        ? `<path d="M${x} ${markY - 30} V${markY - 10} Q${x + 20} ${markY} ${x} ${markY + 10} V${markY + 30}"/>`
+        : line(x, markY - 30, x, markY + 30);
   if (glyph?.glyph === 'junction_dot')
     drawing += `<circle cx="${x}" cy="${markY}" r="5" fill="${COLORS.line}"/>`;
   if (!glyph)

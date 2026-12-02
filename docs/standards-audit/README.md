@@ -28,11 +28,11 @@
 | [gbt-4728-symbols.md](gbt-4728-symbols.md)     | GB/T 4728 第 1/2/3/4/12/13 部分：电阻、电容、电感、与/或门、矩形门标记、运放、直流源、地、连接点、交叉                        | 11 项：2 可判定 / 8 待原图 / 1 未涉及                                  |
 | [iec-60617-symbols.md](iec-60617-symbols.md)   | IEC 60617:2025 快照 + 导引：同范围，含 A00269/A00270/A00291/A00348/A00352 注释                                                | 11 项：5 可判定 / 4 待原图 / 2 未涉及                                  |
 | [ieee-logic-symbols.md](ieee-logic-symbols.md) | IEEE 91（仅 3 页封面节选）、315、991                                                                                          | 22 条条款：14 可判定 / 5 待补 / 3 未涉及                               |
-| [glyph-records.yaml](glyph-records.yaml)       | 逐图元机器可读记录（17 条）：标准、条目、页、形状类别、当前几何、conformance                                                  | 全部 `reviewer: pending`、`license: pending`、`runtime_release: false` |
-| [geometry-audit.json](geometry-audit.json)     | 内置预览的可复算几何读数（10 项，含供电引线间隙与开关刀片）                                                                   | `matches: true`、`runtime_release: false`                              |
+| [glyph-records.yaml](glyph-records.yaml)       | 逐图元机器可读记录（17 条）：标准、条目、页、形状类别、当前几何、conformance                                                  | `reviewer` 是技术记录；均 `license: pending`、`runtime_release: false` |
+| [geometry-audit.json](geometry-audit.json)     | 内置预览的可复算几何读数（11 项，含供电引线间隙、开关刀片与电压源同轴笔画）                                                   | `matches: true`、`runtime_release: false`                              |
 | 复核包脚本                                     | `scripts/export-glyph-review-pack.mjs --out <仓库外目录>`：四份 SVG + 标准条目清单 + 签名表；不复制标准图片，写入仓库会被拒绝 | 复核者填写并签名                                                       |
 
-三者口径一致：`可判定` 仅指**该条款文本**足以判断某项约束，不代表运行时图元已 `verified`。图形本体都不在文本层，比例与字形必须比对原件；IEEE 91 本机文件只有 3 页，含封面与通知，无正文与图。
+三者口径一致：`可判定` 仅指**该条款文本**足以判断某项约束，不代表运行时图元已 `verified`。图形本体都不在文本层，比例与字形必须比对原件；IEEE 91 本机文件只有 3 页，含封面与通知，无正文与图。相关的连接线、接点、交叉与端子规则单列在[线路标准核对](connection-lines.md)。
 
 ## 队长独立抽查（复核子代理引文）
 
@@ -49,7 +49,7 @@
 | S00200 接地，一般符号；形状类别＝直线                                                  | GB/T 4728.2—2018                                     | 一致     |
 | §7.1.3.1 连接线：特定点连接时交点应符合 S00019/S00020/S01414/S01415；交叉互连用 S00022 | GB/T 6988.1—2024 PAGE 32–33（等同 IEC 61082-1:2014） | 一致     |
 
-即：**“连接需接点符号、裸交叉不表示连接”有规范依据**（此前只作为我们自己的约定）；四条记录可以引用该条款。
+§7.1.3.1 支持特定点连接的符号和 S00022 交叉互连，**未明文规定裸 X 一律不接**。IEEE 本地原件的非连接交叉例、无点 T 的反例与 Reader 的门禁分别见[线路标准核对](connection-lines.md)。
 
 ## 从核对到放行仍缺
 
