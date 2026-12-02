@@ -38,13 +38,13 @@ records:
     our_element: passive.capacitor
     our_backend: builtin-svg
     our_geometry: '两平行极板，间距 16，板长 48'
-    standard: 'GB/T 4728.4—2018'
+    standard: 'GB/T 4728.4—2018 / IEC 60617:2025-06-03 快照'
     symbol: S00567
-    page: '9（形状类别；图为第 8 页）'
-    clause_or_shape: '形状类别：直线'
-    normative: '两条直线极板与引线；未规定板长/间距'
-    conformance: aligned-with-text
-    notes: '数值为自定；需原图比对'
+    page: 'GB/T PDF 8–9（印刷 4–5）；IEC 快照 PDF 511'
+    clause_or_shape: '直线类；两片等长、平行的直线极板与两侧共轴引线'
+    normative: '所核图样支持主体构型，不以图上比例作板长/间距的规范尺寸'
+    conformance: aligned-with-text-partial
+    notes: '内置数值为自定；原图无正极标记。S00571 采用此构型另加 S00077，不用于反推通用电容的极性或标记。机械后端读数另记，不纳入本条实现证明。'
     reviewer: 'reviewer-3（技术核对 2026-12-01）'
     license: pending
   - id: passive.inductor.semicircles

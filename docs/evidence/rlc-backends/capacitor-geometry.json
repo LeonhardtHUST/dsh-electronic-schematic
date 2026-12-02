@@ -1,0 +1,53 @@
+{
+  "schema": "rlc-capacitor-geometry/1.0",
+  "scope": "archived-SVG-user-units-no-standards-verdict",
+  "symbol": "C1",
+  "circuitikz": {
+    "artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+    "lead_axis_offset_from_plate_midpoint": "-0.0005",
+    "plates": [
+      [
+        ["32.1211", "146.4804"],
+        ["32.1211", "170.2934"]
+      ],
+      [
+        ["40.0586", "146.4804"],
+        ["40.0586", "170.2934"]
+      ]
+    ],
+    "terminal_anchors": [
+      ["-20.605469", "158.3864"],
+      ["92.7815", "158.3864"]
+    ],
+    "plate_height": "23.813",
+    "plate_gap": "7.9375",
+    "stroke": {
+      "plates": "0.797",
+      "leads": "0.3985"
+    }
+  },
+  "schemdraw": {
+    "artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+    "lead_axis_offset_from_plate_midpoint": "0",
+    "plates": [
+      [
+        ["68.76", "250.2"],
+        ["68.76", "268.2"]
+      ],
+      [
+        ["75.24", "250.2"],
+        ["75.24", "268.2"]
+      ]
+    ],
+    "terminal_anchors": [
+      ["0", "259.2"],
+      ["144", "259.2"]
+    ],
+    "plate_height": "18",
+    "plate_gap": "6.48",
+    "stroke": {
+      "plates": "2",
+      "leads": "2"
+    }
+  }
+}

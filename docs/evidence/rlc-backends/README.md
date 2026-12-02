@@ -45,6 +45,24 @@ python3 -B docs/evidence/rlc-backends/test-resistor-geometry.py -v
 
 [取证回执](resistor-geometry.json)保存轮廓边界、引线端点与源 SVG 摘要。校验覆盖字节变动、重复矩形、断开引线和异常体框；不是任意 SVG 路径分析器。
 
+## 通用电容实际矢量几何
+
+[只读提取器](readback-capacitor-geometry.py)在**同一对锁定摘要的历史 SVG**中回读 C1。两份产物均为两片等长平行直线极板；左右引线在同一轴上，分别止于各自极板，不跨越板间。左端 `C1.1 → VOUT`、右端 `C1.2 → GND` 来自原有[两份标签回读](circuitikz.readback.json)（另见 [Schemdraw 回读](schemdraw.readback.json)），不是从极板形状推断。
+
+| 产物       | 极板长 | 板间距 | 引线轴相对极板中点的 Y 偏移 | 线宽（极板 / 引线） |
+| ---------- | -----: | -----: | --------------------------: | ------------------- |
+| CircuiTikZ | 23.813 | 7.9375 |                     −0.0005 | 0.797 / 0.3985      |
+| Schemdraw  |     18 |   6.48 |                           0 | 2 / 2               |
+
+读数使用各自产物的 SVG 用户单位。CircuiTikZ 引线彼此同轴，但不能声称与极板中点精确重合；脚本的 0.001 匹配容差仅针对这份归档，不是标准容差。两份产物的板长／板间距与线宽比例不同，不是同一实现的等比缩放；未重跑后端，也不推及极性电容或严格合规。
+
+```sh
+python3 -B docs/evidence/rlc-backends/readback-capacitor-geometry.py
+python3 -B docs/evidence/rlc-backends/test-capacitor-geometry.py -v
+```
+
+[回执](capacitor-geometry.json)保留极板与端子锚点坐标及源 SVG 摘要。
+
 ## 边界
 
 - 两次执行都在独立隔离目录/venv 中进行，不是 Host `render_execute` 的受信 runner 授权路径；后者在真实宿主中仍返回 `SANDBOX_DENIED`。

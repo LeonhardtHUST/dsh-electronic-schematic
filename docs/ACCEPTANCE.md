@@ -79,6 +79,8 @@ DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发
 
 [实际双后端 SVG 的几何回读](evidence/rlc-backends/README.md#通用电阻实际矢量几何)追加固定 RLC 电阻的体框、引线和端子锚点读数；两后端宽高比与体框/引线线宽比不同，不能用一项代替逐后端审计。未获得规范几何和发布授权结论，仍为 0 个 `verified` 运行时图元；既有 T03/T13 限定判定不变。
 
+[通用电容双后端归档回读](evidence/rlc-backends/README.md#通用电容实际矢量几何)补充固定 RLC 的极板和端子锚点证据，不新增外部后端执行，也不扩大 T01/T03/T13/T18 判定。
+
 ## T03/T13 理想电压源候选回读（内置 SVG）
 
 [GB/T 4728.2—2018 S00206](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)的圆内笔画与端子同轴；这是图元轮廓，不是导线短接。`vp exec node --test tests/render/rlc-golden.test.js tests/render/glyph-geometry.test.js` 核对该笔画、左右极性、原始 IR、两端网络、拓扑指纹与 SPICE 文本。严格预设拒绝范围、T03/T13 判定不变；本次未运行机械后端或已安装工作台。另在同一 RLC 用 [IEC Custom 覆盖](SYMBOL-AUDIT.md#理想电压源-s00206iec-非严格-svg)核对同轴笔画，并明确区分实际引用的 2025 快照与所选 2026 DB；不作为 2026 版、机械后端或严格标准验收。
