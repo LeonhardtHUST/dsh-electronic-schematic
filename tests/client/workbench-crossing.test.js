@@ -676,6 +676,59 @@ test('workbench previews archived photo switches without resolving crossings or 
   );
 });
 
+test('workbench shows the real Reader run2 review questions and redraws without confirming them', async () => {
+  const read = (name) =>
+    readFileSync(new URL(`../../docs/evidence/reader-photo-run2/${name}`, import.meta.url), 'utf8');
+  const {
+    data: { ir },
+  } = JSON.parse(read('result.json'));
+  const ui = panel();
+  ui.fill('editor', JSON.stringify(ir));
+  const validation = await ui.click('validate');
+  assert.equal(validation.data.valid, true);
+  const select = ui.get('aria-label', 'crossingId');
+  assert.deepEqual(
+    Array.from(select.children[1], ({ props }) => props.value),
+    ['X1', 'X2'],
+  );
+
+  for (const [id, question, evidence] of [
+    [
+      'X1',
+      /dashed stroke W7 connect to the top lead W2/,
+      /full dashed stroke at higher resolution/,
+    ],
+    ['X2', /Is that an electrical junction/, /wider view showing where W7 comes from/],
+  ]) {
+    ui.fill('crossingId', id);
+    const shown = JSON.stringify(ui.get('className', 'ses-crossing-evidence'));
+    assert.match(shown, question);
+    assert.match(shown, evidence);
+    assert.equal(ui.get('aria-label', 'crossingResolution').props.value, '');
+    assert.equal(ui.get('data-action', 'confirm_crossing').props.disabled, true);
+  }
+
+  const rendered = await ui.click('render');
+  assert.equal(rendered.ok, true, rendered.error?.message);
+  assert.equal(`${rendered.data.svg}\n`, read('preview.svg'));
+  assert.equal(rendered.data.report.topology_fingerprint, validation.data.topology_fingerprint);
+  assert.equal(
+    ui.get('className', 'ses-preview').props.src,
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rendered.data.svg)}`,
+  );
+  assert.deepEqual(rendered.data.report.unresolved_crossings, ['X1', 'X2']);
+  const netlist = await ui.click('netlist');
+  assert.equal(netlist.ok, false);
+  assert.match(netlist.error.message, /unresolved crossings: X1, X2/);
+  const { revision_state, ...retained } = JSON.parse(ui.editor());
+  assert.equal(revision_state.revision, 0);
+  assert.deepEqual(retained, ir);
+  assert.deepEqual(
+    ui.calls.map(({ request }) => request.action),
+    ['validate', 'render', 'netlist'],
+  );
+});
+
 test('workbench redraws an archived RLC without inventing a crossing or unlocking export', async () => {
   const ui = panel();
   const rlc = fixture('reader-rlc');

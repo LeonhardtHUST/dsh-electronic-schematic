@@ -60,7 +60,7 @@
 
 ## 固定照片的第二份真实 Reader 回执
 
-[第二次成功读数和本地重绘](evidence/reader-photo-run2/NOTES.md)来自当前 `web` profile 专用会话内的原生 Reader，实际走 `dsh-opencode-go / deepseek-v4.1-flash / max`。同一 500×350 裁片这次被解释为四个单端子占位而不是两把开关；两处交叉仍待定，不能用输出分类差异补全拓扑。确切 IR 经 schema 和生命周期复算，Default SVG 保留四个端子网标，双机械源码、严格预设和 SPICE 网表均拒绝。子会话可用本机工具，不是盲读；第二份回执未做人签、未在已安装 Web 工作台重绘。历史证据与这份证据不合并成完整闭环。
+[第二次成功读数和本地重绘](evidence/reader-photo-run2/NOTES.md)来自当前 `web` profile 专用会话内的原生 Reader，实际走 `dsh-opencode-go / deepseek-v4.1-flash / max`。同一 500×350 裁片这次被解释为四个单端子占位而不是两把开关；两处交叉仍待定，不能用输出分类差异补全拓扑。确切 IR 经 schema 和生命周期复算，Default SVG 保留四个端子网标，双机械源码、严格预设和 SPICE 网表均拒绝。工作台另以源码及归档 Client/Host 回放：两个待定点显示各自的补证要求，均未写入决议，预览字节不变。子会话可用本机工具，不是盲读；第二份回执仍未做人签、未在已安装 Web 页面重绘。历史证据与这份证据不合并成完整闭环。
 
 ## 真实工作台的历史照片未决分支
 

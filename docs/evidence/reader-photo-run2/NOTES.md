@@ -94,3 +94,7 @@
 迁移后的 `web` profile 通过官方 CLI 替换为归档 SHA-256 `7935455b30af32a0cd729bb1f65fb3f1ada8723d1366605c6bde2b3403d8d829`，安装 5/5 校验通过。这个包只携带固定照片的公共领域副本及出处，不携带识读答案，也不再接受调用方指定 `sample_root`。重载后在同一 Host 的 Agent 工具用一个独立合成端子验证 Default SVG 成功，候选身份仍未确认；严格 SVG 对已收录类型的电阻以 `SYMBOL_UNVERIFIED` 拒绝。没有重新发送照片；该冒烟不等于真实照片 IR 在已安装页面重绘。
 
 同一归档另经 SHA-256 校验后在临时目录解包，使用工作区锁定依赖，通过[复验脚本](verify-package.mjs)把无改写的归档 IR 送入包内 Host 的 `validate`、`render` 和 `netlist`。输出 SVG 与落盘预览逐字节一致，X1/X2 保留，网表及严格预设拒绝；随包固定照片与原输入摘要一致。[脱敏回执](package-verify.json)只证明打包后的操作层，不是运行中浏览器复验、模型重派发或人工签署。复跑时向脚本传入可信归档解包后的 `package` 目录（须能解析锁定的运行依赖）。
+
+## 工作台交互回放
+
+用同一份归档 IR 走[工作台回归](../../../tests/client/workbench-crossing.test.js)：校验后，两处待定点分别显示 Reader 的问题和所需补证，连接状态默认留空，确认按钮保持禁用。重绘的 SVG 与归档预览逐字节一致，断言式网表拒绝，修订号仍为 0。源码与同一归档解包后的 Client/Host 各通过 17 项；后者以 `SCHEMATIC_TEST_INSTALLED_PROFILE` 指向临时包树，用内存 Remote 回放。不涉及真实浏览器、网络请求、人工签署或对裁片的新增解释。
