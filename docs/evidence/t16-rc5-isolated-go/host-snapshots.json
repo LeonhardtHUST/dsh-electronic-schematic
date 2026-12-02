@@ -1,0 +1,278 @@
+{
+  "idle": [
+    {
+      "turn": 1,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 2,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 3,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 4,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 5,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 6,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 7,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 8,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 9,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 10,
+      "step": 1,
+      "attempt": 1,
+      "tools": [],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    }
+  ],
+  "auto": [
+    {
+      "turn": 1,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 2,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 3,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 4,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 5,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 6,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 7,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 8,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 9,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 10,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic_activate"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    }
+  ],
+  "always": [
+    {
+      "turn": 1,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 2,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 3,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 4,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 5,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 6,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 7,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 8,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 9,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    },
+    {
+      "turn": 10,
+      "step": 1,
+      "attempt": 1,
+      "tools": ["schematic_status", "schematic"],
+      "route_changed": false,
+      "expected_route_match": true,
+      "compacted": false
+    }
+  ]
+}

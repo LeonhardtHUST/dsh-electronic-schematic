@@ -1,0 +1,108 @@
+{
+  "schema_version": "t16-web-host-comparison/1.0",
+  "scope": "settled-host-log-shape-and-raw-token-deltas-only",
+  "distinct_sessions": true,
+  "matching_workspace_directory": true,
+  "matching_recorded_agent_preset": true,
+  "arms": {
+    "idle": {
+      "settled_attempts": 10,
+      "completed_turns": 10,
+      "missing_turns": [],
+      "non_baseline_turns": [],
+      "target_route_matches": 10,
+      "target_prompt_matches": 10,
+      "out_of_turn_user_messages": 0,
+      "host_system_log_markers": {
+        "text_commits": 1,
+        "empty_or_unclassified_commits": 0,
+        "workbench_marker_commits": 0,
+        "reader_marker_commits": 0
+      },
+      "expected_host_tool_snapshots": 10
+    },
+    "auto": {
+      "settled_attempts": 10,
+      "completed_turns": 10,
+      "missing_turns": [],
+      "non_baseline_turns": [],
+      "target_route_matches": 10,
+      "target_prompt_matches": 10,
+      "out_of_turn_user_messages": 0,
+      "host_system_log_markers": {
+        "text_commits": 1,
+        "empty_or_unclassified_commits": 0,
+        "workbench_marker_commits": 0,
+        "reader_marker_commits": 0
+      },
+      "expected_host_tool_snapshots": 10
+    },
+    "always": {
+      "settled_attempts": 10,
+      "completed_turns": 10,
+      "missing_turns": [],
+      "non_baseline_turns": [],
+      "target_route_matches": 10,
+      "target_prompt_matches": 10,
+      "out_of_turn_user_messages": 0,
+      "host_system_log_markers": {
+        "text_commits": 1,
+        "empty_or_unclassified_commits": 0,
+        "workbench_marker_commits": 1,
+        "reader_marker_commits": 0
+      },
+      "expected_host_tool_snapshots": 10
+    }
+  },
+  "comparable_host_logs": true,
+  "comparisons": {
+    "auto_minus_idle": {
+      "comparable_run_shape": true,
+      "metrics": {
+        "input_tokens": {
+          "idle_missing_requests": 0,
+          "candidate_missing_requests": 0,
+          "ten_turn_delta": 4237,
+          "first_turn_delta": 307
+        },
+        "cached_input_tokens": {
+          "idle_missing_requests": 4,
+          "candidate_missing_requests": 1,
+          "ten_turn_delta": null,
+          "first_turn_delta": null
+        },
+        "output_tokens": {
+          "idle_missing_requests": 0,
+          "candidate_missing_requests": 0,
+          "ten_turn_delta": -59,
+          "first_turn_delta": 10
+        }
+      }
+    },
+    "always_minus_idle": {
+      "comparable_run_shape": true,
+      "metrics": {
+        "input_tokens": {
+          "idle_missing_requests": 0,
+          "candidate_missing_requests": 0,
+          "ten_turn_delta": 7673,
+          "first_turn_delta": 665
+        },
+        "cached_input_tokens": {
+          "idle_missing_requests": 4,
+          "candidate_missing_requests": 1,
+          "ten_turn_delta": null,
+          "first_turn_delta": null
+        },
+        "output_tokens": {
+          "idle_missing_requests": 0,
+          "candidate_missing_requests": 0,
+          "ten_turn_delta": -46,
+          "first_turn_delta": -22
+        }
+      }
+    }
+  },
+  "final_adapter_tool_and_prompt_visibility": null,
+  "measurement_frontend": "headless-resume-per-turn-not-web"
+}

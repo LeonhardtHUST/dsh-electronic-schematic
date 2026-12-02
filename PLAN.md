@@ -10,7 +10,7 @@
 
 - 从 `c36c536` 的干净工作树接续。已读取原会话的持久化目标与末段事件日志；旧会话在 Windows 冒烟后转向 Docker 与标准核验，本会话重新建立长期目标、任务板和 Agent Team，仍按 P0/P1/P2 推进。
 - [当前证据表](docs/ACCEPTANCE.md)逐行重数：18 项限定 `PASS`，非 19，不能以此代替 DoD。[功能矩阵](docs/FEATURE-MATRIX.md)和[交接](docs/DELIVERY-HANDOFF.md)为当前状态；以下早期轮次数据只表示当时范围。
-- Linux/Windows 专用 profile 安装链、固定 RLC/运放双后端、真实 Reader 初次与后续样本、T16 历史三组各十轮、ngspice `op` 已有分层证据。[同一低清裁片的第二份真实 Reader 回执](docs/evidence/reader-photo-run2/NOTES.md)已按原临时 IR 本地重绘为四个单端子占位，保留两个未决交叉；独立人工复核与这份 IR 的已安装工作台重绘仍未完成。Windows Desktop 命令、Host runner/逐次授权、P1/P2 后续仍开放。
+- Linux/Windows 专用 profile 安装链、固定 RLC/运放双后端、真实 Reader 初次与后续样本、T16 历史三组各十轮、ngspice `op` 已有分层证据。[同一低清裁片的第二份真实 Reader 回执](docs/evidence/reader-photo-run2/NOTES.md)已按原临时 IR 本地重绘为四个单端子占位，保留两个未决交叉；已用发布包 Host 与工作台交互回放复得相同 SVG；独立人工复核与这份 IR 的已安装页面重绘仍未完成。Windows Desktop 命令、Host runner/逐次授权、P1/P2 后续仍开放。
 - 用户提供的 GB/T 4728 第 1–13 分册已确认可访问；第 4、12、13 分册封面版本记录在[材料盘点](docs/SYMBOL-AUDIT.md)，0 个 `verified` 图元。Docker 两条既有路径当前均未连上 daemon，不影响离线推进。新增[固定 RLC 波形离线核验](docs/SIMULATION-ACCEPTANCE.md#固定-rlc-tranac-离线波形核验)，但未执行新的 `tran`/`ac`。
 
 - 恢复验证：`vp exec node --test --test-concurrency=4 tests scripts` 897/897，含源包 MANIFEST 校验；`vp check` 与 `vp run verify:client` 通过。默认并发首跑有一项既有导出测试的子进程超时，限并发复跑通过；没有为此改超时或跳过测试。
@@ -176,7 +176,7 @@
 
 ## P0 T16 日志复验准备 type:progress
 
-- [脱敏投影规程](docs/TOKEN-BASELINE.md#从锁定-dsh-会话日志投影脱敏记录)已修正 rc.5 空工具头和日志缺号处理；[三组对照检查](docs/TOKEN-BASELINE.md#三组脱敏记录的对照检查)用历史脱敏记录复算输入/输出差值，明确旧归档缓存读差因缺测不可得；缺轮、重试、路由变化或缺计数不会产生貌似完整的差值。[rc.5 离线投影探针](docs/TOKEN-BASELINE.md#rc5-离线适配器入口复验)覆盖 90 个普通轮及三组 auto 轮末释放，在本地假适配器入口逐次核对工具与提示。[历史提示对照](docs/TOKEN-BASELINE.md#启用系统提示历史时的轮末边界)识别出宿主已释放后适配器仍可能收到旧提示/声明；插件已接入一次性请求序列重建；rc.5 在三种工具更新能力下复验第一次轻量续轮重建一次、下一轮不重复。[新候选](docs/evidence/t16-three-arm/installed-request-series.json)经 WSL 临时 profile 官方安装 5/5、已安装 Host 和 Client 回放、卸载恢复；未更新实际 Web。当前树归档另经[安装版可见性复核](docs/evidence/t16-three-arm/installed-visibility.json)确认九组臂与轮末重建结论不变。未采集新版真实模型请求，旧版对照及合成证据不外推。
+- [脱敏投影规程](docs/TOKEN-BASELINE.md#从锁定-dsh-会话日志投影脱敏记录)已修正 rc.5 空工具头和日志缺号处理；[三组对照检查](docs/TOKEN-BASELINE.md#三组脱敏记录的对照检查)用历史脱敏记录复算输入/输出差值，明确旧归档缓存读差因缺测不可得；缺轮、重试、路由变化或缺计数不会产生貌似完整的差值。[rc.5 离线投影探针](docs/TOKEN-BASELINE.md#rc5-离线适配器入口复验)覆盖 90 个普通轮及三组 auto 轮末释放，在本地假适配器入口逐次核对工具与提示。[历史提示对照](docs/TOKEN-BASELINE.md#启用系统提示历史时的轮末边界)识别出宿主已释放后适配器仍可能收到旧提示/声明；插件已接入一次性请求序列重建；rc.5 在三种工具更新能力下复验第一次轻量续轮重建一次、下一轮不重复。[新候选](docs/evidence/t16-three-arm/installed-request-series.json)经 WSL 临时 profile 官方安装 5/5、已安装 Host 和 Client 回放、卸载恢复；未更新实际 Web。当前树归档另经[安装版可见性复核](docs/evidence/t16-three-arm/installed-visibility.json)确认九组臂与轮末重建结论不变。未采集新版 Web 请求。此后用相同归档和已授权的 Go 路由，在[隔离 headless](docs/evidence/t16-rc5-isolated-go/README.md)补齐 Session Controller 后完成三组共 30 轮、Host 工具快照及原始 Token 对照；首采缺服务的 30 轮留作拒绝证据。不能外推到 Web 或最终 provider wire。
 
 ## P2 单页无源 RLC 离线回读 type:progress
 
