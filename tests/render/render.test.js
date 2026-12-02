@@ -187,8 +187,35 @@ test('current source is visibly generic-unregistered and never claims a standard
     terminals: { 1: 'VIN', 2: 'GND' },
     spice_value: 'DC 1m',
   });
-  const result = renderSchematic(ir);
-  assert.equal(result.report.components.at(-1).symbol_origin.system, 'GB/T');
-  assert.equal(result.report.components.at(-1).symbol_origin.claim_strict_compliance, false);
-  assert.ok(result.warnings.some((warning) => warning.includes('candidate')));
+  const before = structuredClone(ir);
+  const fingerprint = topologyFingerprint(ir);
+  const spice = exportSpice(ir);
+  assert.match(spice, /^I1 VIN 0 DC 1m$/m);
+  for (const preset of ['default', 'custom', 'ieee-classic']) {
+    const result = renderSchematic(ir, { preset });
+    const row = result.report.components.at(-1);
+    assert.equal(row.symbol_origin.system, 'GB/T');
+    assert.equal(row.symbol_origin.audit, 'not-registered');
+    assert.equal(row.symbol_origin.claim_strict_compliance, false);
+    assert.deepEqual(row.terminals, { 1: 'VIN', 2: 'GND' });
+    assert.equal(result.report.topology_fingerprint, fingerprint);
+    assert.ok(result.warnings.some((warning) => warning.includes('not a direction indicator')));
+    const [, body] =
+      /<g data-component="I1" data-net-1="VIN" data-net-2="GND"[^>]*>(.*?)<\/g>/u.exec(result.svg);
+    const [, center] = /<circle cx="350" cy="(\d+)" r="32"/u.exec(body);
+    const y = Number(center);
+    const lines = [...body.matchAll(/<line x1="(\d+)" y1="(\d+)" x2="(\d+)" y2="(\d+)"/gu)].map(
+      (match) => match.slice(1).map(Number),
+    );
+    assert.deepEqual(lines, [
+      [200, y, 318, y],
+      [382, y, 500, y],
+      [350, y - 32, 350, y + 32],
+    ]);
+    assert.doesNotMatch(body, /<path/);
+  }
+  for (const preset of ['gbt-strict', 'iec-standard'])
+    assert.throws(() => renderSchematic(ir, { preset }), { code: 'SYMBOL_UNVERIFIED' });
+  assert.deepEqual(ir, before);
+  assert.equal(exportSpice(ir), spice);
 });

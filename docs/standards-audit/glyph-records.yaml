@@ -167,15 +167,15 @@ records:
   - id: energy.dc-current-source.circle-arrow
     our_element: energy.dc_current_source
     our_backend: builtin-svg
-    our_geometry: '圆形 r=32 + 体内箭头（表示方向），两端引线'
+    our_geometry: '圆 r=32、横于端子轴的直径、止于圆周的两端引线；不画方向箭头'
     standard: 'GB/T 4728.2—2018 / IEC 60617:2025'
     symbol: S00205
     page: 'GB/T 4728.2 PDF 第 61 页（印刷 57）；IEC 快照 PDF 第 193 页'
     clause_or_shape: '名称「理想电流源」；形状类别「圆,直线」；应用注释 A00054'
     normative: 'A00054（GB/T 4728.2 第 76 页）：根据 IEC 60375，补充的说明可附加在 S00205–S00207 上；该注未限定为方向或极性'
-    conformance: differs-from-text
-    notes: '历史技术复核只覆盖引文。队长复看 GB/T PDF 第 61 页（印刷 57）及 IEC 快照第 193 页：S00205 的圆内直径须与端子轴垂直，独立于补充的方向标记。现有通用箭头不贯穿圆，不能替代主体直径；实现未改，报告仍标 generic-unregistered。IEC 60375 方向约定未核。'
-    reviewer: 'reviewer-6（复核 2026-12-01）'
+    conformance: aligned-with-text-partial
+    notes: '沿用旧记录 ID 以保留引用；旧箭头已移除。独立复核确认原图的横向直径及止于圆周的引线，不核尺寸、IEC 60375 方向约定、其他变体或机械后端。报告仍为 generic-unregistered。'
+    reviewer: 'source-directions（仅独立核对参考原图与旧实现）'
     license: pending
   - id: device.lm393p.comparator
     our_element: analog.comparator

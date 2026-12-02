@@ -83,6 +83,8 @@ DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发
 
 [GB/T 4728.2—2018 S00206](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)的圆内笔画与端子同轴；这是图元轮廓，不是导线短接。`vp exec node --test tests/render/rlc-golden.test.js tests/render/glyph-geometry.test.js` 核对该笔画、左右极性、原始 IR、两端网络、拓扑指纹与 SPICE 文本。严格预设拒绝范围、T03/T13 判定不变；本次未运行机械后端或已安装工作台。另在同一 RLC 用 [IEC Custom 覆盖](SYMBOL-AUDIT.md#理想电压源-s00206iec-非严格-svg)核对同轴笔画，并明确区分实际引用的 2025 快照与所选 2026 DB；不作为 2026 版、机械后端或严格标准验收。
 
+[通用电流源 S00205 候选](SYMBOL-AUDIT.md#理想电流源-s00205通用-svg)只按主体图样改画横向直径；回归核对端子顺序、IR、拓扑、SPICE 源行和严格式拒绝。未核方向标记或执行机械后端，T03/T13 判定不变。
+
 ## T03 混合来源夹具与逻辑门预览
 
 [合成夹具](../tests/fixtures/mixed-gates.ir.json)记录 IEEE、IEC、GB/T 候选家族及手工设置的图面观察。`vp exec node --test tests/render/mixed-gates.test.js` 核对 8 个逻辑及电阻端子分属 6 个网络。Default 和 IEEE Classic 使用两输入 AND/OR 的特征形候选，Custom 可显式选择 IEC 或 GB/T 矩形候选；预设切换保留原 IR、源观察及拓扑指纹。逻辑端子仅限已声明连接的 A/B/Y，不代表封装引脚或供电完整性。[机械源码候选](RENDER-EXECUTION.md#二输入-andor-源码候选)可从已确认或原生数字夹具生成；未实际编译、回读，不扩大 T03/T18。严格式和 SPICE 仍不放行；真实临时 Reader 存档仍不能生成机械源码。工作台绑定回放以分类 IEC + OR 类型 IEEE 验证覆盖优先级、结果和撤销；Host 执行测试以假 runner 核对准许和生成的源码哈希相同，未运行真实后端。

@@ -121,7 +121,9 @@ function symbolSvg(kind, system, y, switchState) {
       line(200, y, 318, y) +
       line(382, y, 500, y) +
       `<circle cx="350" cy="${y}" r="32" fill="white"/>` +
-      `<path d="M350 ${y + 14} V${y - 14} M350 ${y - 14} l-6 8 M350 ${y - 14} l6 8"/>`
+      // S00205's transverse stroke is not a direction arrow. The generic
+      // preview does not claim a current-direction convention.
+      line(350, y - 32, 350, y + 32)
     );
   throw new Error(`unsupported SVG symbol ${kind}`);
 }
@@ -810,7 +812,7 @@ export function renderSchematic(ir, options = {}) {
       );
     if (row.component.type === 'energy.dc_current_source')
       warnings.push(
-        `${row.component.id}: generic-unregistered current-source glyph; no standards mapping or compliance claim.`,
+        `${row.component.id}: generic-unregistered current-source glyph; no standards mapping or compliance claim. The SVG transverse stroke is not a direction indicator.`,
       );
     if (row.kind === 'V' && row.origin.system === 'IEC')
       warnings.push(
