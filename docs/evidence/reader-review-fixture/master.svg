@@ -2,8 +2,8 @@
   <title>RLC circuit</title>
   <rect width="480" height="315" fill="#fff"/>
   <g stroke="#000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M90 157V94H229 M251 94H308"/>
-    <path d="M240 161V51H398V159 M368 94H398"/>
+    <path d="M90 157V94H226 C232 94 232 83 240 83 S248 94 254 94 H308"/>
+    <path d="M240 161V90 M240 76V51H398V159 M368 94H398"/>
     <path d="M90 203V260H398V178 M240 208V260"/>
     <path d="M308 82H368V106H308Z"/>
     <circle cx="90" cy="180" r="23"/>
@@ -12,8 +12,6 @@
     <path d="M381 159H415 M381 178H415"/>
     <path d="M240 260V275 M224 275H256 M230 282H250 M236 289H244"/>
   </g>
-  <path d="M229 94a11 11 0 0 1 22 0" stroke="#fff" stroke-width="8" fill="none"/>
-  <path d="M229 94a11 11 0 0 1 22 0" stroke="#000" stroke-width="2.3" fill="none"/>
   <g fill="#000">
     <circle cx="398" cy="94" r="3.8"/>
     <circle cx="240" cy="260" r="3.8"/>

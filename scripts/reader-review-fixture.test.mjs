@@ -11,19 +11,23 @@ test('the paper control changes only the bridge crossing, not the RLC labels or 
   const plain = readFixture('master-plain-cross.svg');
   assert.equal(
     createHash('sha256').update(master).digest('hex'),
-    '361ce5b042ed20b2f8af79e1bdada67191113b9cb6a1737e3c41b8aa8d5db769',
+    '3da659bcd87d641bd0855dda9d9457d97dbfed2d2280ecb44e75f6779a97af22',
   );
-  const splitHorizontal = 'M90 157V94H229 M251 94H308';
-  const continuousHorizontal = 'M90 157V94H308';
-  const bridgeLines = [
-    '  <path d="M229 94a11 11 0 0 1 22 0" stroke="#fff" stroke-width="8" fill="none"/>',
-    '  <path d="M229 94a11 11 0 0 1 22 0" stroke="#000" stroke-width="2.3" fill="none"/>',
-  ].join('\n');
-  assert.ok(master.includes(splitHorizontal) && master.includes(bridgeLines));
+  assert.equal(
+    createHash('sha256').update(plain).digest('hex'),
+    '572104d88f51c830927fe1dc3aaf723717efbf0b4f03ae73c10edbdfbeffd336',
+  );
+  const continuousBridge = 'M90 157V94H226 C232 94 232 83 240 83 S248 94 254 94 H308';
+  const interruptedVertical = 'M240 161V90 M240 76V51H398V159 M368 94H398';
+  assert.ok(master.includes(continuousBridge) && master.includes(interruptedVertical));
   assert.equal(
     plain,
-    master.replace(splitHorizontal, continuousHorizontal).replace(`${bridgeLines}\n`, ''),
+    master
+      .replace(continuousBridge, 'M90 157V94H308')
+      .replace(interruptedVertical, 'M240 161V51H398V159 M368 94H398'),
   );
-  assert.match(plain, /d="M240 161V51H398V159 M368 94H398"/);
-  assert.doesNotMatch(plain, /<circle\b[^>]*\bcx="240"\s+cy="94"/);
+  for (const svg of [master, plain]) {
+    assert.doesNotMatch(svg, /stroke="#fff"|<mask\b|<clipPath\b/);
+    assert.doesNotMatch(svg, /<circle\b[^>]*\bcx="240"\s+cy="(?:83|94)"/);
+  }
 });
