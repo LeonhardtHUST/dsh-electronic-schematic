@@ -110,8 +110,13 @@ export function crossingGlyph(
     throw new Error('historical crossing override only available in Custom/Legacy textbook');
   if (historical_override !== null && !historical.has(historical_override))
     throw new Error('unknown historical crossing option');
-  if (geometry === 'T' && !connected)
-    throw new Error('a disconnection at a T touch needs a visible gap or re-route; unsupported');
+  if (geometry === 'T' && !connected) {
+    const error = new Error(
+      'a disconnection at a T touch needs a visible gap or re-route; unsupported',
+    );
+    error.code = 'RENDER_UNSUPPORTED';
+    throw error;
+  }
   const mode = historical_override ?? 'dot_plain';
   return {
     glyph: historical.get(mode)[connected ? 0 : 1],

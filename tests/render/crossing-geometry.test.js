@@ -265,9 +265,14 @@ test('a T that only a bridge can explain still fails closed instead of drawing a
   // a disconnected T needs a visible gap or re-route, which the preview does not invent.
   assert.equal(validateIRLifecycle(ir).valid, true);
   const snapshot = structuredClone(ir);
-  assert.throws(
-    () => renderSchematic(ir),
-    /a disconnection at a T touch needs a visible gap or re-route; unsupported/,
-  );
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    assert.throws(() => renderSchematic(ir, { backend }), {
+      code: 'RENDER_UNSUPPORTED',
+      message: /a disconnection at a T touch needs a visible gap or re-route; unsupported/,
+    });
+  }
+  for (const preset of ['gbt-strict', 'iec-standard']) {
+    assert.throws(() => renderSchematic(ir, { preset }), { code: 'SYMBOL_UNVERIFIED' });
+  }
   assert.deepEqual(ir, snapshot, 'a rejected render must not mutate the IR');
 });

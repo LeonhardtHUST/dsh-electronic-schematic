@@ -1125,6 +1125,37 @@ test(
   },
 );
 
+test('the render operation names unsupported disconnected T geometry instead of a renderer failure', async () => {
+  const ir = clone(AMBIGUOUS);
+  ir.observations.wires[1].points[0] = [310, 250];
+  Object.assign(ir.observations.crossings[0], {
+    geometry: 'T',
+    dot: 'absent',
+    bridge: 'present',
+    endpoint_touches_other_wire: true,
+    resolution: 'disconnected',
+    reason: 'visible bridge preserves separate wires',
+  });
+  ir.uncertainties = [];
+  const { operations } = makeRenderOperations();
+  const agent = makeAgent();
+  const valid = await operations.operate({ action: 'validate', ir }, { agent });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.data.valid, true);
+  const snapshot = structuredClone(ir);
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    const rendered = await operations.operate(
+      { action: 'render', ir, options: { backend } },
+      { agent },
+    );
+    assert.equal(rendered.ok, false);
+    assert.equal(rendered.error.code, 'RENDER_UNSUPPORTED');
+    assert.match(rendered.error.message, /needs a visible gap or re-route/);
+    assert.equal(rendered.data, undefined);
+  }
+  assert.deepEqual(ir, snapshot);
+});
+
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
   const ir = clone(AMBIGUOUS);
   // Align the semantic claim for this positive confirmation path. The original

@@ -93,7 +93,7 @@ DSH `0.2.2-rc.5` 专用测试会话通过聊天命令将仓库自有 RLC PNG 发
 
 ## T04–T06 交点图例的补充证据
 
-[线路标准与实现对照](standards-audit/connection-lines.md)区分 T 型相接、带点交叉互连和未决观察。`vp exec node --test tests/render/crossing-geometry.test.js` 复核 T 的接入线在交点收止，X 仍为四臂；不修改端子网络或 IR，未决 T 仍不允许生成机械源码。本地 SVG 图例测试不扩大 T04–T06 的观测到拓扑判定，也不证明真实读图、绕线或标准符合性。
+[线路标准与实现对照](standards-audit/connection-lines.md)区分 T 型相接、带点交叉互连和未决观察。`vp exec node --test tests/render/crossing-geometry.test.js` 复核 T 的接入线在交点收止，X 仍为四臂；不修改端子网络或 IR，未决 T 仍不允许生成机械源码。另以合法的已判不相接 T 复验三个后端均返回 `RENDER_UNSUPPORTED`，不绘制推定间隙；Host 通过相同操作层返回相同错误且无产物。测试不扩大 T04–T06 的观测到拓扑判定，也不证明真实读图、绕线或标准符合性。
 
 ## P0-1 供电单元映射校验
 
