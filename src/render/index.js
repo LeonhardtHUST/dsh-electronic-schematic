@@ -41,6 +41,23 @@ const PREVIEW_CLASS_ALIASES = new Map([
 const WARNING =
   'Limited candidate symbols only; glyph-level standards audit required. No IEEE/IEC/GB/T certification is claimed.';
 const COLORS = { line: '#253447', muted: '#526174', accent: '#b45309' };
+const IEC_VOLTAGE_SOURCE_REFERENCE = 'IEC 60617:2025-06-03 snapshot';
+
+function renderedSymbolOrigin(row, backend) {
+  if (backend !== 'svg' || row.kind !== 'V') return row.origin;
+  if (row.origin.system === 'GB/T') {
+    return { ...row.origin, standard: 'GB/T 4728.2-2018', symbol_identifier: 'S00206' };
+  }
+  if (row.origin.system === 'IEC') {
+    return {
+      ...row.origin,
+      selected_standard: row.origin.standard,
+      standard: IEC_VOLTAGE_SOURCE_REFERENCE,
+      symbol_identifier: 'S00206',
+    };
+  }
+  return row.origin;
+}
 function unsupported(message) {
   const error = new Error(message);
   error.code = 'RENDER_UNSUPPORTED';
@@ -86,9 +103,9 @@ function symbolSvg(kind, system, y, switchState) {
     );
   if (kind === 'V') {
     const circle = `<circle cx="350" cy="${y}" r="32" fill="white"/>`;
-    // GB/T 4728.2 S00206: the diameter follows the terminal axis, unlike
-    // S00205. Keep our polarity annotations off that axis, on the same pin sides.
-    const axial = system === 'GB/T';
+    // S00206 in GB/T 4728.2 and the IEC 60617:2025-06-03 snapshot has an
+    // axial diameter. Keep our own polarity annotations off that stroke.
+    const axial = system === 'GB/T' || system === 'IEC';
     const polarityY = axial ? y - 14 : y;
     return (
       (axial
@@ -795,6 +812,10 @@ export function renderSchematic(ir, options = {}) {
       warnings.push(
         `${row.component.id}: generic-unregistered current-source glyph; no standards mapping or compliance claim.`,
       );
+    if (row.kind === 'V' && row.origin.system === 'IEC')
+      warnings.push(
+        `${row.component.id}: the SVG candidate uses S00206 from the ${IEC_VOLTAGE_SOURCE_REFERENCE}; the selected ${row.origin.standard} and polarity annotation have not been verified.`,
+      );
   }
   if (uncertain)
     warnings.push(
@@ -840,12 +861,9 @@ export function renderSchematic(ir, options = {}) {
         ? { package_units: row.package_units, supply_pins_rendered: row.supply_pins_rendered }
         : {}),
       ...(row.power_unit_connections ? { power_unit_connections: row.power_unit_connections } : {}),
-      // The category registry's 4728.6 entry is not the source for this
-      // particular SVG variant. Do not attribute the library-generated code to it.
-      symbol_origin:
-        backend === 'svg' && row.kind === 'V' && row.origin.system === 'GB/T'
-          ? { ...row.origin, standard: 'GB/T 4728.2-2018', symbol_identifier: 'S00206' }
-          : row.origin,
+      // Cite the SVG glyph's actual reference, not the category registry or
+      // the unexamined mechanical backend artwork.
+      symbol_origin: renderedSymbolOrigin(row, backend),
       ...(auditRecordIds(row.component.type)
         ? { audit_records: auditRecordIds(row.component.type) }
         : {}),

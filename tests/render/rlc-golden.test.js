@@ -320,6 +320,44 @@ test('GB/T voltage source preview draws an axial diameter without changing termi
   assert.equal(exportSpice(ir), EXPECTED_SPICE);
 });
 
+test('non-strict IEC voltage preview discloses its older snapshot without claiming a mechanical glyph', () => {
+  const ir = clone();
+  const before = structuredClone(ir);
+  const options = {
+    preset: 'custom',
+    category_overrides: { energy: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
+  };
+  const preview = renderSchematic(ir, { ...options, backend: 'svg' });
+  const gbt = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  const candidate = (result) => componentGroups(result.svg).get('V1');
+  const source = (result) => result.report.components.find(({ id }) => id === 'V1');
+  assert.deepEqual(candidate(preview), candidate(gbt));
+  assert.deepEqual(source(preview).terminals, { 1: 'VIN', 2: 'GND' });
+  assert.equal(source(preview).symbol_origin.system, 'IEC');
+  assert.equal(source(preview).symbol_origin.selected_standard, 'IEC 60617:2026 DB');
+  assert.equal(source(preview).symbol_origin.standard, 'IEC 60617:2025-06-03 snapshot');
+  assert.equal(source(preview).symbol_origin.symbol_identifier, 'S00206');
+  assert.equal(source(preview).symbol_origin.audit, 'pending-per-symbol');
+  assert.equal(preview.report.claim_strict_compliance, false);
+  assert.match(
+    preview.warnings.join('\n'),
+    /S00206 from the IEC 60617:2025-06-03 snapshot; the selected IEC 60617:2026 DB and polarity annotation have not been verified/,
+  );
+  assert.equal(preview.report.topology_fingerprint, topologyFingerprint(ir));
+  for (const backend of ['circuitikz', 'schemdraw']) {
+    const mechanical = renderSchematic(ir, { ...options, backend });
+    assert.equal(mechanical.report.source_execution, 'not-executed');
+    assert.equal(source(mechanical).symbol_origin.symbol_identifier, undefined);
+    assert.equal(source(mechanical).symbol_origin.selected_standard, undefined);
+    assert.deepEqual(source(mechanical).terminals, source(preview).terminals);
+  }
+  for (const preset of ['iec-standard', 'gbt-strict']) {
+    assert.throws(() => renderSchematic(ir, { preset }), { code: 'SYMBOL_UNVERIFIED' });
+  }
+  assert.deepEqual(ir, before);
+  assert.equal(exportSpice(ir), EXPECTED_SPICE);
+});
+
 test('both mechanical sources keep the golden terminal labels and are not executed', () => {
   const tex = renderSchematic(clone(), { backend: 'circuitikz', preset: 'default' });
   assert.equal(tex.format, 'tex');

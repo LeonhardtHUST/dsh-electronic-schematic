@@ -4,7 +4,7 @@
 
 P0-3 增量：[第二份真实照片回执](evidence/reader-photo-run2/NOTES.md)在同一原始临时 IR 上完成本地 Default 重绘，保留四个端子候选和两个未决交叉；不改变同纸本独立人工复核、已安装工作台重绘的退出条件。
 
-P1-1 增量：[GB/T 理想电压源候选](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)补齐内置 SVG 的同轴笔画和条目出处，端子网络不变；不计为严格图元核验或机械后端证据。P0-1 的[交点图例](standards-audit/connection-lines.md)区分 T 和 X，不改变观察证据或网络。
+P1-1 增量：[GB/T 理想电压源候选](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)补齐内置 SVG 的同轴笔画和条目出处，端子网络不变；[IEC 非严格候选](SYMBOL-AUDIT.md#理想电压源-s00206iec-非严格-svg)单独注明实际参考版次。两者不计为严格图元核验或机械后端证据。P0-1 的[交点图例](standards-audit/connection-lines.md)区分 T 和 X，不改变观察证据或网络。
 
 ## 阶段与退出条件
 
