@@ -1,0 +1,12 @@
+{
+  "scope": "packaged-host-operations-offline",
+  "photo_sha256": "6d10b53f779ebc7c5d4955033041d270ea6073c668fab84c3d5f4c06dabd81e5",
+  "svg_sha256": "f094932d4859d21f135750604c2da24b87c20132ec87625711ce2a4056ccb804",
+  "topology_fingerprint": "dce245297f4b299141f7b2f36944d146ea48062e8514f7cd0ba779b82b0a34ae",
+  "candidate_terminals": 4,
+  "unresolved_crossings": ["X1", "X2"],
+  "netlist": "refused",
+  "strict": "SYMBOL_UNVERIFIED",
+  "provider_requests": 0,
+  "browser_exercised": false
+}
