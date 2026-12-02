@@ -331,7 +331,7 @@
 ### Reader 真图
 
 - [x] 在 DSH rc.5 通过已授权路由提交固定 RLC PNG，归档真实 `provisional` IR 并从原回执本地 Default 重绘；核对端子、门禁和 Chromium 打开，保留未决项（[证据](docs/evidence/reader-rlc/README.md)，不改变 T 状态）。
-- [ ] 固定许可样本、独立标注与已注册 vision 路由，记录实际接收提供商（依赖：授权发送图片与路由选择；对应 T03、T07、T11、T12、T14）
+- [ ] 固定许可样本、独立标注与已注册 vision 路由，记录实际接收提供商（对应 T03、T07、T11、T12、T14）。[自有纸本夹具](docs/evidence/reader-review-fixture/README.md)已补等版式裸 X 对照与不提示预期数量的空表；仍需同纸本实拍、独立盲标及授权派发。
 - [x] 完成合成混合图 → 真实 Reader → 逐器件候选 → Default/IEC 覆盖重绘；首次 `PORT_*` 失败和成功回执均保留（[证据](docs/evidence/reader-mixed/README.md)；对应 T03，限定）。人工确认与安装后重绘仍未完成。
 - [x] 完成真实 PD 照片裁片 → Reader → 两个 ambiguous 交叉 → 网表拒绝（[证据](docs/evidence/reader-photo/README.md)；对应 T07，限定）。人工确认与安装后 Default 重绘仍未完成。
 - [x] 实测非电路图片（T11，空 IR、不虚构；限定 PASS）与恶意文字（T14，指令未执行；限定 PASS）的 Reader 行为，并保留工具审计。
