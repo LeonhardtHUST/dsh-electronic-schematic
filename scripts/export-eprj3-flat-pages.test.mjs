@@ -64,6 +64,30 @@ test('project design is stable when declarations arrive in another order', () =>
   assert.deepEqual(toFlatPassiveDesign(d, f), first);
 });
 
+test('source page numbers are not target sheet identity or a cross-page binding', () => {
+  const wrapper = read('wrapper');
+  const packages = read('footprints');
+  const expected = toFlatPassiveDesign(wrapper, packages);
+  for (const [rootPage, branchPage] of [
+    [8, 2],
+    [7, 7],
+  ]) {
+    const input = structuredClone(wrapper);
+    input.instances[0].ir.source.page = rootPage;
+    input.instances[1].ir.source.page = branchPage;
+    const snapshot = structuredClone(input);
+    assert.deepEqual(toFlatPassiveDesign(input, packages), expected);
+    assert.deepEqual(input, snapshot);
+  }
+  for (const page of [0, 2.5, '2']) {
+    const input = structuredClone(wrapper);
+    input.instances[1].ir.source.page = page;
+    assert.throws(() => toFlatPassiveDesign(input, packages), {
+      code: 'EPRJ3_FLAT_PAGES_UNSUPPORTED',
+    });
+  }
+});
+
 test('refuses disconnected singleton, same-page short, multiple references and unsupported mappings', () => {
   const mutations = [
     (d) => {

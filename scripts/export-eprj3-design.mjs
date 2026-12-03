@@ -48,7 +48,6 @@ export function readPassiveSheet(ir, footprints) {
   }
   if (
     !allowed(ir, ROOT_FIELDS) ||
-    (ir.source.page !== undefined && ir.source.page !== 1) ||
     !['verified', 'author-confirmed', 'born-digital'].includes(ir.read_status) ||
     ir.uncertainties?.length ||
     checked.topology.ambiguous_crossings.length
@@ -100,6 +99,10 @@ export function readPassiveSheet(ir, footprints) {
 /** Deliberately narrow schematic-only mapping, not a full `.eprj3` writer. */
 export function toEprj3Design(ir, footprints) {
   const { parts, reference, nets } = readPassiveSheet(ir, footprints);
+  // Only the standalone adapter is fixed to page one. The bound-page adapter
+  // assigns target sheets by instance path, not by the source page number.
+  if (ir.source.page !== undefined && ir.source.page !== 1)
+    fail('Export requires a determinate single sheet within the prototype scope');
   if (reference === undefined) fail('Exactly one reference net is required');
   if ([...nets.values()].some((count) => count < 2))
     fail('Every net needs at least two explicitly connected part pins');
