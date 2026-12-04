@@ -1,0 +1,2 @@
+# Historical artifact digests refer to exact SVG bytes.
+*.svg -text

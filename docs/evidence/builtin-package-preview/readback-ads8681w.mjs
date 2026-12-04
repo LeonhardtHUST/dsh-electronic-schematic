@@ -1,39 +1,87 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-const [svgPath] = process.argv.slice(2);
-const svg = readFileSync(svgPath, 'utf8');
-const bytes = readFileSync(svgPath);
-const strip = (s) =>
-  s
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .trim();
-const texts = [...svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)]
-  .map((m) => {
-    const a = Object.fromEntries(
-      [...m[1].matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*"([^"]*)"/g)].map((x) => [x[1], x[2]]),
-    );
-    return { x: Number(a.x), y: Number(a.y), text: strip(m[2]) };
-  })
-  .filter((t) => t.text);
-const groups = new Map();
-const add = (net, pin) => {
-  if (!groups.has(net)) groups.set(net, { terminals: [], referenceGround: net === 'AGND' });
-  groups.get(net).terminals.push(['U1', pin]);
+import { readBounded } from '../../../scripts/bounded-read.mjs';
+import { packageTextLabels } from './archive-package-text.mjs';
+import { publishPackageReadback, readbackArguments } from './package-readback-result.mjs';
+
+const invalid = () => {
+  throw new Error('ADS8681W_READBACK_INVALID');
 };
-const pins = texts.filter((t) => /^\d+ \S/.test(t.text) && [35, 275, 515].includes(t.x));
-for (const pin of pins) {
-  const match = pin.text.match(/^(\d+) /);
-  const net = texts.find(
-    (t) => t.x === pin.x && Math.abs(t.y - (pin.y + 34)) < 2 && !/^\d+ /.test(t.text),
-  );
-  if (!net) throw new Error(`net missing for ${pin.text}`);
-  add(net.text, match[1]);
+const columns = new Set(['35', '275', '515']);
+const labelNumber = /^(\d+) \S/u;
+// Observation oracle for this historical all-visible SVG only. Do not borrow
+// renderer tables or translate function labels into modelled net identities.
+const rows = [
+  ['analog', 272, ['5 AIN_P', '6 AIN_M']],
+  ['digital', 390, ['7 RST', '8 SDI', '9 CONVST / CS']],
+  ['digital', 508, ['10 SCLK', '11 SDO-0', '12 ALARM / SDO-1 / GPO']],
+  ['digital', 626, ['13 RVS']],
+  ['power', 744, ['1 AGND', '3 REFGND', '14 DVDD']],
+  ['power', 862, ['15 DGND', '16 AVDD']],
+  ['reference', 980, ['2 REFIO / VREF', '4 REFCAP']],
+];
+const slots = new Map(
+  rows.flatMap(([, y, labels]) =>
+    labels.map((caption, i) => [
+      caption.split(' ')[0],
+      { caption, x: String(35 + i * 240), y: String(y) },
+    ]),
+  ),
+);
+const labelStyle = ({ x, y, fill, stroke, 'font-size': size, ...extra }) =>
+  columns.has(x) &&
+  /^\d+$/u.test(y) &&
+  fill === '#253447' &&
+  stroke === 'none' &&
+  size === '12' &&
+  Object.keys(extra).length === 0;
+
+// Read literal text in the fixed historical row layout, not data-pin/data-net
+// metadata, CSS, rendered glyph bounds, or a general SVG document model.
+function measure(bytes) {
+  const texts = packageTextLabels(bytes, invalid);
+  if (texts.filter(({ text }) => text === 'U1 ADS8681W — numbered-pin domain preview').length !== 1)
+    invalid();
+  for (const [domain, y] of rows) {
+    const headers = texts.filter(({ attrs }) => attrs.x === '24' && attrs.y === String(y - 28));
+    if (headers.length !== 1 || headers[0].text !== `U1 ADS8681W ${domain}`) invalid();
+  }
+  const pins = texts.filter(({ attrs, text }) => columns.has(attrs.x) && labelNumber.test(text));
+  if (pins.length !== slots.size) invalid();
+  const seen = new Set();
+  const groups = new Map();
+  for (const { attrs, text } of pins) {
+    const [, pin] = labelNumber.exec(text);
+    const slot = slots.get(pin);
+    if (
+      !slot ||
+      text !== slot.caption ||
+      attrs.x !== slot.x ||
+      attrs.y !== slot.y ||
+      seen.has(pin) ||
+      !labelStyle(attrs)
+    )
+      invalid();
+    seen.add(pin);
+    const netY = String(Number(attrs.y) + 34);
+    const candidates = texts.filter((entry) => entry.attrs.x === attrs.x && entry.attrs.y === netY);
+    if (
+      candidates.length !== 1 ||
+      !labelStyle(candidates[0].attrs) ||
+      labelNumber.test(candidates[0].text)
+    )
+      invalid();
+    const net = candidates[0].text;
+    // Preserve the historical flag for receipt comparison, not as reference evidence.
+    if (!groups.has(net)) groups.set(net, { terminals: [], referenceGround: net === 'AGND' });
+    groups.get(net).terminals.push(['U1', pin]);
+  }
+  return groups;
 }
-const evidence = {
-  schema_version: 'schematic-label-observations/1.0',
-  artifact_sha256: createHash('sha256').update(bytes).digest('hex'),
-  groups: [...groups.values()],
-  hidden_power: false,
-};
-console.log(JSON.stringify(evidence, null, 2));
+
+try {
+  const { file, checkNames } = readbackArguments(process.argv.slice(2), invalid);
+  const bytes = readBounded(file, 256 * 1024, 'archived ADS8681W SVG');
+  publishPackageReadback('ads8681w', bytes, measure(bytes), checkNames);
+} catch {
+  console.error('ADS8681W_READBACK_INVALID');
+  process.exitCode = 1;
+}

@@ -1,67 +1,105 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-const [svgPath] = process.argv.slice(2);
-const svg = readFileSync(svgPath, 'utf8');
-const bytes = readFileSync(svgPath);
-const strip = (s) =>
-  s
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .trim();
-const texts = [...svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)]
-  .map((m) => {
-    const a = Object.fromEntries(
-      [...m[1].matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*"([^"]*)"/g)].map((x) => [x[1], x[2]]),
-    );
-    return { x: Number(a.x), y: Number(a.y), anchor: a['text-anchor'], text: strip(m[2]) };
-  })
-  .filter((t) => t.text);
-const groups = new Map();
-const add = (net, id, pin) => {
-  if (!groups.has(net)) groups.set(net, { terminals: [], referenceGround: net === 'GND' });
-  groups.get(net).terminals.push([id, pin]);
+import { readBounded } from '../../../scripts/bounded-read.mjs';
+import { packageTextLabels } from './archive-package-text.mjs';
+import { publishPackageReadback, readbackArguments } from './package-readback-result.mjs';
+
+const invalid = () => {
+  throw new Error('LM393_READBACK_INVALID');
 };
-const units = texts.filter((t) => /^U1\.[AB] LM393P$/.test(t.text));
-for (const [index, unit] of units.entries()) {
-  const next =
-    units[index + 1]?.y ?? texts.find((t) => t.text === 'U1 shared supply')?.y ?? unit.y + 120;
-  const row = texts.filter((t) => t.y > unit.y && t.y < next);
-  const leftPins = row.filter((t) => t.x === 245 && /^\d+ IN[+−]$/.test(t.text));
-  const leftNets = row.filter((t) => t.x === 190 && t.anchor === 'end');
-  const rightPin = row.find((t) => t.x === 455 && /^\d+ OUT$/.test(t.text));
-  const rightNet = row.find((t) => t.x === 510 && t.anchor === 'start');
-  if (leftPins.length !== 2 || leftNets.length !== 2 || !rightPin || !rightNet)
-    throw new Error('unit shape mismatch');
-  for (const pin of leftPins) {
-    const net = leftNets
-      .map((n) => ({ n, d: Math.abs(n.y - (pin.y + 9)) }))
-      .sort((a, b) => a.d - b.d)[0];
-    if (!net || net.d > 3) throw new Error('no net for ' + pin.text);
-    add(net.n.text, 'U1', pin.text.split(' ')[0]);
+const x = (entry, position) => entry.attrs.x === String(position);
+const y = (entry, position) => entry.attrs.y === String(position);
+
+function uniqueLabel(texts, condition, anchor, caption = 'terminal') {
+  const labels = texts.filter(condition);
+  if (labels.length !== 1) invalid();
+  const [label] = labels;
+  const {
+    x,
+    y,
+    fill,
+    stroke,
+    'text-anchor': actualAnchor,
+    'font-size': size,
+    'font-weight': weight,
+    ...extra
+  } = label.attrs;
+  const paintMatches =
+    caption === 'value'
+      ? fill === '#526174' && size === '12' && weight === undefined
+      : fill === '#253447' &&
+        ((size === '13' && weight === undefined) || (weight === '700' && size === undefined));
+  if (
+    !/^\d+$/u.test(x) ||
+    !/^\d+$/u.test(y) ||
+    !paintMatches ||
+    stroke !== 'none' ||
+    actualAnchor !== anchor ||
+    Object.keys(extra).length
+  )
+    invalid();
+  return label;
+}
+
+// Only the fixed U1 LM393P show fixture and its two pull-up rows. Coordinates
+// join labels to slots; the net names themselves are read, not supplied by IR.
+function measure(bytes) {
+  const texts = packageTextLabels(bytes, invalid);
+  const at = (col, row, anchor, caption) =>
+    uniqueLabel(texts, (entry) => x(entry, col) && y(entry, row), anchor, caption).text;
+  const titleRow = (col, title, anchor) =>
+    Number(uniqueLabel(texts, (entry) => x(entry, col) && entry.text === title, anchor).attrs.y);
+  const groups = new Map();
+  function add(net, id, pin) {
+    // Historical compatibility flag; the verifier ignores it.
+    if (!groups.has(net)) groups.set(net, { terminals: [], referenceGround: net === 'GND' });
+    groups.get(net).terminals.push([id, pin]);
   }
-  add(rightNet.text, 'U1', rightPin.text.split(' ')[0]);
+
+  for (const [unit, baseline, plus, minus, out] of [
+    ['A', 138, '3', '2', '1'],
+    ['B', 256, '5', '6', '7'],
+  ]) {
+    const row = titleRow(427, `U1.${unit} LM393P`, 'start');
+    if (
+      row !== baseline ||
+      at(305, row + 17, 'start') !== '+' ||
+      at(305, row + 48, 'start') !== '−' ||
+      at(356, row + 32, 'start') !== 'OC' ||
+      at(245, row + 8, 'middle') !== `${plus} IN+` ||
+      at(245, row + 38, 'middle') !== `${minus} IN−` ||
+      at(455, row + 23, 'middle') !== `${out} OUT`
+    )
+      invalid();
+    add(at(190, row + 17, 'end'), 'U1', plus);
+    add(at(190, row + 47, 'end'), 'U1', minus);
+    add(at(510, row + 32, 'start'), 'U1', out);
+  }
+  const supply = titleRow(300, 'U1 shared supply', 'start');
+  if (
+    supply !== 406 ||
+    at(245, supply - 9, 'middle') !== '8 VCC' ||
+    at(455, supply - 9, 'middle') !== '4 GND'
+  )
+    invalid();
+  add(at(190, supply, 'end'), 'U1', '8');
+  add(at(510, supply, 'start'), 'U1', '4');
+
+  for (const [id, baseline] of [
+    ['R1', 478],
+    ['R2', 596],
+  ]) {
+    const row = titleRow(350, id, 'middle');
+    if (row !== baseline || at(350, row + 95, 'middle', 'value') !== '4.7 kΩ') invalid();
+    add(at(190, row + 47, 'end'), id, '1');
+    add(at(510, row + 47), id, '2');
+  }
+  return groups;
 }
-const supply = texts.filter((t) => t.y > (units.at(-1)?.y ?? 0));
-const vccPin = supply.find((t) => /^8 VCC$/.test(t.text));
-const gndPin = supply.find((t) => /^4 GND$/.test(t.text));
-const vccNet = supply.find((t) => t.x === 190 && t.text === 'VCC_IC');
-const gndNet = supply.find((t) => t.x === 510 && t.text === 'GND');
-if (!vccPin || !gndPin || !vccNet || !gndNet) throw new Error('supply incomplete');
-add(vccNet.text, 'U1', '8');
-add(gndNet.text, 'U1', '4');
-for (const id of ['R1', 'R2']) {
-  const label = texts.find((t) => t.text === id && t.x === 350);
-  if (!label) throw new Error('resistor label missing ' + id);
-  const left = texts.find((t) => t.x === 190 && Math.abs(t.y - (label.y + 47)) < 2);
-  const right = texts.find((t) => t.x === 510 && Math.abs(t.y - (label.y + 47)) < 2);
-  if (!left || !right) throw new Error('resistor nets missing ' + id);
-  add(left.text, id, '1');
-  add(right.text, id, '2');
+
+try {
+  const { file, checkNames } = readbackArguments(process.argv.slice(2), invalid);
+  const bytes = readBounded(file, 256 * 1024, 'archived LM393P SVG');
+  publishPackageReadback('lm393', bytes, measure(bytes), checkNames);
+} catch {
+  console.error('LM393_READBACK_INVALID');
+  process.exitCode = 1;
 }
-const evidence = {
-  schema_version: 'schematic-label-observations/1.0',
-  artifact_sha256: createHash('sha256').update(bytes).digest('hex'),
-  groups: [...groups.values()],
-  hidden_power: false,
-};
-console.log(JSON.stringify(evidence, null, 2));
