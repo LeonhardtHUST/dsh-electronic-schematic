@@ -1,4 +1,8 @@
 // These are fixed RLC SVG evidence scripts, not a generic SVG/ground classifier.
+export function requireLegendAnchors([left, top, width, height], anchors) {
+  if (!anchors.every(([x, y]) => x > left && x < left + width && y > top && y < top + height))
+    throw new Error('SPICE node 0 legend anchor outside SVG viewBox');
+}
 export function referenceLegend(texts, seenNets) {
   const rows = texts.filter((text) => /^Reference\s*ground/u.test(text));
   if (rows.length !== 1) throw new Error('expected exactly one reference ground legend');

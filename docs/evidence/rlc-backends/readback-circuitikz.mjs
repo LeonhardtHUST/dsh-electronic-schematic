@@ -1,20 +1,23 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { archiveDrawingMarkup } from '../../../scripts/archive-svg-markup.mjs';
 import { requireCaptionRow, requireCaptionValue } from './caption-row.mjs';
-import { referenceLegend } from './reference-legend.mjs';
+import { readArchiveSvg } from './read-archive-svg.mjs';
+import { referenceLegend, requireLegendAnchors } from './reference-legend.mjs';
 
 const [svgPath] = process.argv.slice(2);
 if (!svgPath) throw new Error('usage: readback-circuitikz.mjs <svg>');
-const bytes = readFileSync(svgPath);
-const svg = archiveDrawingMarkup(bytes.toString('utf8'));
+const { bytes, svg, viewBox } = readArchiveSvg(svgPath, 'circuitikz');
 const strip = (s) =>
   s
     .replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>');
+const netName = /^(?:VIN|VOUT|GND)$/u;
 const numeric = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)`;
+const splitNet = new RegExp(
+  String.raw`^V<tspan\s+x\s*=\s*(['"])(${numeric})\1\s*>OUT</tspan>$`,
+  'u',
+);
 const pureTranslation = new RegExp(
   `^matrix\\(\\s*1\\s+0\\s+0\\s+1\\s+(${numeric})\\s+(${numeric})\\s*\\)$`,
   'u',
@@ -44,10 +47,20 @@ const texts = [...svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)]
     const visibleX = matrix ? x + tx : x;
     const visibleY = matrix ? y + ty : y;
     if (![visibleX, visibleY].every(Number.isFinite)) throw new Error('invalid text position');
-    return { tx, ty, visibleX, visibleY, text: strip(m[2]).trim() };
+    const content = m[2].trim();
+    const text = strip(content).trim();
+    if (netName.test(text) && content.includes('<')) {
+      // The frozen dvisvgm file splits VOUT into a leading V and one OUT
+      // suffix at a known relative x. Neither a moved suffix nor a new
+      // baseline is evidence for the complete name at the V's position.
+      const run = splitNet.exec(content);
+      if (!run || Math.abs(Number(run[2]) - x - 7.19525) > 0.001)
+        throw new Error('unsupported positioned net-label run in fixed CircuiTikZ archive');
+    }
+    return { tx, ty, visibleX, visibleY, text, content, attrs, textTranslationX: matrix ? tx : 0 };
   })
   .filter((t) => t.text);
-const net = texts.filter((t) => /^(VIN|VOUT|GND)$/.test(t.text));
+const net = texts.filter((t) => netName.test(t.text));
 const comps = texts
   .filter((t) => /^(V1|R1|L1|C1):/.test(t.text))
   .sort((a, b) => a.visibleY - b.visibleY);
@@ -95,6 +108,32 @@ const legend = referenceLegend(
   texts.map((t) => t.text),
   new Set(terminalObservations.map((t) => t.net_label)),
 );
+const note = texts.find(({ text }) => text === legend.text);
+const runPattern = String.raw`<tspan\s+x\s*=\s*(['"])(${numeric})\1\s*>[^<]+</tspan>`;
+const invalidRun = () => {
+  throw new Error('unsupported positioned reference-legend run in fixed CircuiTikZ archive');
+};
+if (
+  Object.keys(note.attrs).some((key) => !['class', 'x', 'y', 'transform'].includes(key)) ||
+  !new RegExp(`^[^<]+(?:${runPattern})+$`, 'u').test(note.content)
+)
+  invalidRun();
+const spanX = Array.from(
+  note.content.matchAll(new RegExp(runPattern, 'gu')),
+  ([, , x]) => Number(x) + note.textTranslationX,
+);
+requireLegendAnchors(viewBox, [
+  [note.visibleX, note.visibleY],
+  ...spanX.map((x) => [x, note.visibleY]),
+]);
+// The frozen word runs have fixed relative advances, independent of absolute
+// placement and the actual net name in the final word.
+const offsets = [45.274782, 79.064837, 116.148082, 126.940986, 140.22453, 156.275489];
+if (
+  spanX.length !== offsets.length ||
+  spanX.some((x, i) => Math.abs(x - note.visibleX - offsets[i]) > 0.001)
+)
+  invalidRun();
 console.log(
   JSON.stringify(
     {

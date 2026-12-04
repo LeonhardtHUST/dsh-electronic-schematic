@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { archiveDrawingMarkup } from '../../../scripts/archive-svg-markup.mjs';
 import { requireCaptionRow, requireCaptionValue } from './caption-row.mjs';
-import { referenceLegend } from './reference-legend.mjs';
+import { readArchiveSvg } from './read-archive-svg.mjs';
+import { referenceLegend, requireLegendAnchors } from './reference-legend.mjs';
 
 const [svgPath] = process.argv.slice(2);
 if (!svgPath) throw new Error('usage: readback-schemdraw.mjs <svg>');
-const bytes = readFileSync(svgPath);
-const svg = archiveDrawingMarkup(bytes.toString('utf8'));
+const { bytes, svg, viewBox } = readArchiveSvg(svgPath, 'schemdraw');
 // The frozen Schemdraw artifact uses absolute positions, with no SVG transforms.
 // Refuse transformed drawings instead of judging the pre-transform coordinates.
 if (
@@ -51,7 +49,7 @@ const texts = [...svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].map((m) =>
       throw new Error('unsupported positioned text run in fixed Schemdraw archive');
     }
   }
-  return { x, y, text, anchor: attrs['text-anchor'] };
+  return { x, y, text, anchor: attrs['text-anchor'], attrs };
 });
 const dots = [...svg.matchAll(/<circle\b([^>]*)\/?>(?:<\/circle>)?/g)]
   .map((m) => {
@@ -122,10 +120,22 @@ for (const [index, component] of orderedComponents.entries()) {
   });
 }
 
-const { net: referenceGroundLabel } = referenceLegend(
+const { text: legendText, net: referenceGroundLabel } = referenceLegend(
   texts.map((t) => t.text),
   new Set(terminals.map((t) => t.net_label)),
 );
+const note = texts.find(({ text }) => text === legendText);
+if (
+  Object.keys(note.attrs).some(
+    (key) =>
+      !['x', 'y', 'dominant-baseline', 'fill', 'font-size', 'font-family', 'text-anchor'].includes(
+        key,
+      ),
+  )
+)
+  throw new Error('unsupported positioned reference-legend run in fixed Schemdraw archive');
+// For this single text run the verified tspan advances by 14 user units.
+requireLegendAnchors(viewBox, [[note.x, note.y + 14]]);
 const evidence = {
   schema_version: 'schematic-label-observations/1.0',
   artifact_sha256: createHash('sha256').update(bytes).digest('hex'),

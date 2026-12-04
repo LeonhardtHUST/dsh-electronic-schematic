@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -55,6 +56,146 @@ for (const [backend, suffix] of [
         .matches,
       true,
     );
+  });
+
+  test(`${backend} RLC readback requires bounded valid UTF-8 and hashes admitted bytes`, (t) => {
+    const input = join(scratchFor(t, 'dsh-rlc-svg-bytes-'), 'input.svg');
+    const raw = readFileSync(historicalSvg);
+    const limit = 256 * 1024;
+    assert.ok(raw.length < limit);
+    const exact = Buffer.concat([raw, Buffer.alloc(limit - raw.length, 0x20)]);
+    writeFileSync(input, exact);
+    const { artifact_sha256, ...observed } = output(run(reader, input));
+    const { artifact_sha256: originalDigest, ...original } = JSON.parse(
+      readFileSync(historicalReadback, 'utf8'),
+    );
+    assert.notEqual(artifact_sha256, originalDigest);
+    assert.equal(artifact_sha256, createHash('sha256').update(exact).digest('hex'));
+    assert.deepEqual(observed, original);
+    for (const [bytes, reason] of [
+      [Buffer.concat([raw, Buffer.from([0xff])]), /invalid UTF-8 in RLC SVG/u],
+      [Buffer.concat([exact, Buffer.from(' ')]), /regular file within 262144 bytes/u],
+    ]) {
+      writeFileSync(input, bytes);
+      const refused = run(reader, input);
+      assert.equal(refused.status, 1, refused.stderr);
+      assert.equal(refused.stdout, '');
+      assert.match(refused.stderr, reason);
+    }
+  });
+
+  test(`${backend} RLC readback refuses explicitly hidden or clipped text`, (t) => {
+    const file = join(scratchFor(t, 'dsh-rlc-paint-'), 'input.svg');
+    const original = readFileSync(historicalSvg, 'utf8');
+    const label = [...original.matchAll(/<text\b[^>]*>[\s\S]*?<\/text>/gu)]
+      .map(([tag]) => tag)
+      .find((tag) => tag.replace(/<[^>]+>/gu, '').trim() === 'VIN');
+    assert.ok(label);
+    for (const attrs of [
+      'display="none"',
+      "visibility='hidden'",
+      'style="opacity:0"',
+      'style="font-size:0"',
+      'clip-path="url(#empty)"',
+    ]) {
+      writeFileSync(file, original.replace(label, `<g ${attrs}>${label}</g>`));
+      const result = run(reader, file);
+      assert.equal(result.status, 1, result.stderr || result.stdout);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /unsupported explicit SVG presentation in RLC archive/u);
+    }
+    writeFileSync(
+      file,
+      original.replace('</svg>', `<defs><g visibility="hidden">${label}</g></defs></svg>`),
+    );
+    const { artifact_sha256: _digest, ...actual } = output(run(reader, file));
+    const { artifact_sha256: _originalDigest, ...expected } = JSON.parse(
+      readFileSync(historicalReadback, 'utf8'),
+    );
+    assert.deepEqual(actual, expected);
+  });
+
+  test(`${backend} rejects an unreviewed stylesheet even inside definitions`, (t) => {
+    const file = join(scratchFor(t, 'dsh-rlc-stylesheet-'), 'input.svg');
+    const original = readFileSync(historicalSvg, 'utf8');
+    const added = '<style type="text/css"><![CDATA[text {display:none}]]></style>';
+    const browserCss = [
+      original.replace('</svg>', `${added}</svg>`),
+      original.replace('</svg>', `<defs>${added}</defs></svg>`),
+    ];
+    if (backend === 'circuitikz')
+      browserCss.push(
+        original.replace(']]>\n</style>', 'text.f2 {display:none}]]>\n</style>'),
+        original.replace(/<style\b[^>]*>[\s\S]*?<\/style>/u, ''),
+        original.replace(/<style\b[^>]*>[\s\S]*?<\/style>/u, '<defs>$&</defs>'),
+      );
+    for (const svg of browserCss) {
+      assert.notEqual(svg, original);
+      writeFileSync(file, svg);
+      const result = run(reader, file);
+      assert.equal(result.status, 1, result.stderr || result.stdout);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /unreviewed SVG stylesheet in fixed RLC archive/u);
+    }
+    // Literal tags in comments are not CSS and must not affect historical observations.
+    writeFileSync(file, original.replace('</svg>', `<!--${added}--></svg>`));
+    const { artifact_sha256, ...actual } = output(run(reader, file));
+    const { artifact_sha256: historicalDigest, ...expected } = JSON.parse(
+      readFileSync(historicalReadback, 'utf8'),
+    );
+    assert.notEqual(artifact_sha256, historicalDigest);
+    assert.deepEqual(actual, expected);
+  });
+
+  test(`${backend} RLC legend requires a drawing child of the single nonempty SVG viewport`, (t) => {
+    const file = join(scratchFor(t, 'dsh-rlc-viewport-'), 'input.svg');
+    const original = readFileSync(historicalSvg, 'utf8');
+    const legend = [...original.matchAll(/<text\b[^>]*>[\s\S]*?<\/text>/gu)]
+      .map(([tag]) => tag)
+      .find((tag) =>
+        tag
+          .replace(/<[^>]+>/gu, '')
+          .trim()
+          .startsWith('Reference'),
+      );
+    assert.ok(legend);
+    for (const [variant, reason] of [
+      [
+        original.replace(legend, `<svg x="0" y="0" width="1" height="1">${legend}</svg>`),
+        /unsupported SVG drawing structure/u,
+      ],
+      [
+        original.replace(legend, `<clipPath id="clip">${legend}</clipPath>`),
+        /unsupported SVG drawing structure/u,
+      ],
+      [original.replace(legend, `<desc>${legend}</desc>`), /unsupported SVG drawing structure/u],
+      [
+        original.replace(legend, `<style type="text/css">${legend}</style>`),
+        /unreviewed SVG stylesheet/u,
+      ],
+      [original.replace(legend, `<g xmlns="">${legend}</g>`), /unsupported SVG namespace/u],
+      [original.replace(/\bwidth=(['"])[^'"]+\1/u, 'width="0pt"'), /invalid SVG viewport/u],
+      [original.replace(/(viewBox=['"])[^'" ]+/u, '$10x0'), /invalid SVG viewBox/u],
+    ]) {
+      assert.notEqual(variant, original);
+      writeFileSync(file, variant);
+      const result = run(reader, file);
+      assert.equal(result.status, 1, result.stderr || result.stdout);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, reason);
+    }
+    // A normal group is transparent for this fixed-layout readback; a nested
+    // viewport entirely within an unused definition is not drawing evidence.
+    const valid = original
+      .replace(legend, `<g>${legend}</g>`)
+      .replace('</svg>', `<defs><svg width="1" height="1">${legend}</svg></defs></svg>`);
+    writeFileSync(file, valid);
+    const { artifact_sha256, ...actual } = output(run(reader, file));
+    const { artifact_sha256: historicalDigest, ...expected } = JSON.parse(
+      readFileSync(historicalReadback, 'utf8'),
+    );
+    assert.notEqual(artifact_sha256, historicalDigest);
+    assert.deepEqual(actual, expected);
   });
 
   test(`${backend} RLC evidence rejects duplicate JSON fields instead of taking the last value`, (t) => {
@@ -205,7 +346,7 @@ for (const [backend, suffix] of [
       for (const [variant, diagnostic] of [
         [
           svg
-            .replace(/<svg\b[^>]*>/u, '$&<g transform="matrix(-1 0 0 1 150 0)">')
+            .replace("<g id='page1'>", '<g transform="matrix(-1 0 0 1 150 0)">$&')
             .replace('</svg>', '</g></svg>'),
           /unsupported SVG transform/u,
         ],
@@ -224,6 +365,24 @@ for (const [backend, suffix] of [
         assert.equal(result.status, 1, result.stderr);
         assert.match(result.stderr, diagnostic);
         assert.equal(result.stdout, '');
+      }
+    });
+
+    test('circuitikz rejects detached runs of a split RLC net label', (t) => {
+      const artifact = join(scratchFor(t, 'dsh-rlc-split-net-'), 'sample.svg');
+      const svg = readFileSync(historicalSvg, 'utf8');
+      const split = /<text\b[^>]*>V<tspan x='[^']+'>OUT<\/tspan><\/text>/u.exec(svg)?.[0];
+      assert.ok(split);
+      for (const changed of [
+        split.replace(/<tspan x='[^']+'/u, "<tspan x='200'"),
+        split.replace('<tspan ', "<tspan dy='80' "),
+      ]) {
+        assert.notEqual(changed, split);
+        writeFileSync(artifact, svg.replace(split, changed));
+        const result = run(reader, artifact);
+        assert.equal(result.status, 1, result.stderr || result.stdout);
+        assert.equal(result.stdout, '');
+        assert.match(result.stderr, /unsupported positioned net-label run/u);
       }
     });
 
@@ -316,6 +475,41 @@ for (const [backend, suffix] of [
           .startsWith('Reference'),
       );
     assert.ok(legend);
+    const outside =
+      backend === 'circuitikz'
+        ? [legend.replace('274.6206', '9999'), legend.replace('135.670963', '9999')]
+        : [legend.replace('y="328.0"', 'y="9999"'), legend.replaceAll('x="3.6"', 'x="9999"')];
+    for (const replacement of outside) {
+      assert.notEqual(replacement, legend);
+      writeFileSync(artifact, svg.replace(legend, replacement));
+      const result = run(reader, artifact);
+      assert.equal(result.status, 1, result.stderr || result.stdout);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /SPICE node 0 legend anchor outside SVG viewBox/u);
+    }
+    const cropped = svg.replace(
+      /(viewBox=(['"])[^'"]+\s)[\d.]+\2/u,
+      (_, start, quote) => `${start}100${quote}`,
+    );
+    assert.notEqual(cropped, svg);
+    writeFileSync(artifact, cropped);
+    const croppedResult = run(reader, artifact);
+    assert.equal(croppedResult.status, 1);
+    assert.equal(croppedResult.stdout, '');
+    assert.match(croppedResult.stderr, /SPICE node 0 legend anchor outside SVG viewBox/u);
+    if (backend === 'circuitikz') {
+      for (const moved of [
+        legend.replace("x='135.670963'", "x='135.670963' dy='-20'"),
+        legend.replace('135.670963', '130'),
+      ]) {
+        assert.notEqual(moved, legend);
+        writeFileSync(artifact, svg.replace(legend, moved));
+        const result = run(reader, artifact);
+        assert.equal(result.status, 1);
+        assert.equal(result.stdout, '');
+        assert.match(result.stderr, /unsupported positioned reference-legend run/u);
+      }
+    }
     writeFileSync(artifact, svg.replace(legend, legend.replace('GND', 'VOUT')));
     const stale = run(maker, historicalReadback, source, artifact);
     assert.equal(stale.status, 1);
