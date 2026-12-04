@@ -9,6 +9,24 @@ test('nested SVG definitions cannot provide drawing text after an inner closing 
   assert.equal(archiveDrawingMarkup(`<svg>${decoy}${paint}</svg>`), `<svg>${paint}</svg>`);
 });
 
+test('uninstantiated SVG symbols and mixed definitions cannot provide drawing text', () => {
+  const symbol =
+    '<symbol id="template" viewBox="0 0 10 10"><defs><symbol/></defs><text>hidden</text></symbol>';
+  assert.equal(archiveDrawingMarkup(`<svg>${symbol}${paint}</svg>`), `<svg>${paint}</svg>`);
+  const use = '<use href="#template"/>';
+  assert.equal(
+    archiveDrawingMarkup(`<svg><defs>${symbol}</defs>${use}${paint}</svg>`),
+    `<svg>${use}${paint}</svg>`,
+  );
+  const similar = '<symbolic>not a definition boundary</symbolic>';
+  assert.equal(
+    archiveDrawingMarkup(`<svg>${similar}${paint}</svg>`),
+    `<svg>${similar}${paint}</svg>`,
+  );
+  for (const body of ['<symbol><defs></symbol></defs>', '<symbol><text>hidden</text>', '</symbol>'])
+    assert.throws(() => archiveDrawingMarkup(`<svg>${body}</svg>`), /unbalanced SVG definitions/u);
+});
+
 test('comments and CDATA are opaque to definition scanning', () => {
   const decoy =
     '<defs data-info=">">' +
