@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
 
-import { readBounded } from './bounded-read.mjs';
+import { readBounded, readUniqueJson } from './bounded-read.mjs';
 
 import { executionPolicy } from '../src/render/executor.js';
 import { verifyReadbackEvidence } from '../src/render/readback-evidence.js';
@@ -50,9 +50,7 @@ export function verifyReadbackBytes({ backend, source, artifact, evidencePath })
 }
 
 function compareBytes(ir, backend, source, artifact, evidencePath) {
-  const evidence = JSON.parse(
-    utf8.decode(readBounded(evidencePath, evidenceLimitBytes, 'evidence')),
-  );
+  const evidence = readUniqueJson(evidencePath, evidenceLimitBytes, 'evidence');
   return {
     schema_version: 'rlc-readback-check/1.0',
     scope: 'supplied-groups-only',

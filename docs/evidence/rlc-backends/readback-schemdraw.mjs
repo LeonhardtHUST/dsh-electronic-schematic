@@ -1,11 +1,30 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { archiveDrawingMarkup } from '../../../scripts/archive-svg-markup.mjs';
+import { requireCaptionRow, requireCaptionValue } from './caption-row.mjs';
+import { referenceLegend } from './reference-legend.mjs';
 
 const [svgPath] = process.argv.slice(2);
-if (!svgPath) throw new Error('usage: readback-rlc-svg.mjs <svg>');
-const svg = readFileSync(svgPath, 'utf8');
+if (!svgPath) throw new Error('usage: readback-schemdraw.mjs <svg>');
 const bytes = readFileSync(svgPath);
+const svg = archiveDrawingMarkup(bytes.toString('utf8'));
+// The frozen Schemdraw artifact uses absolute positions, with no SVG transforms.
+// Refuse transformed drawings instead of judging the pre-transform coordinates.
+if (
+  [...svg.matchAll(/<[\w:]+\b([^>]*)>/gu)].some(([, markup]) =>
+    /(?:^|\s)transform\s*=/u.test(markup),
+  )
+)
+  throw new Error('unsupported SVG transform in fixed Schemdraw archive');
 
+const attributes = (markup) => {
+  const entries = [
+    ...markup.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu),
+  ].map(([, key, double, single]) => [key, double ?? single]);
+  const attrs = Object.fromEntries(entries);
+  if (Object.keys(attrs).length !== entries.length) throw new Error('duplicate SVG attribute');
+  return attrs;
+};
 const decode = (s) =>
   s
     .replace(/<[^>]+>/g, '')
@@ -13,16 +32,30 @@ const decode = (s) =>
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>');
 const texts = [...svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].map((m) => {
-  const attrs = Object.fromEntries(
-    [...m[1].matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*"([^"]*)"/g)].map((a) => [a[1], a[2]]),
-  );
-  return { x: Number(attrs.x), y: Number(attrs.y), text: decode(m[2]).trim(), attrs };
+  const attrs = attributes(m[1]);
+  const x = Number(attrs.x);
+  const y = Number(attrs.y);
+  const text = decode(m[2]).trim();
+  if (/^(?:(?:VIN|GND|VOUT)$|(?:V1|R1|L1|C1):|Reference)/u.test(text)) {
+    // The expected single run gives the text its actual x and baseline. A moved
+    // tspan must not inherit an apparently valid position from its parent.
+    const run = /^<tspan\b([^>]*)>[^<]*<\/tspan>$/u.exec(m[2]);
+    const span = run ? attributes(run[1]) : {};
+    if (
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      Object.keys(span).length !== 2 ||
+      Number(span.x) !== x ||
+      Number(span.dy) !== 14
+    ) {
+      throw new Error('unsupported positioned text run in fixed Schemdraw archive');
+    }
+  }
+  return { x, y, text, anchor: attrs['text-anchor'] };
 });
 const dots = [...svg.matchAll(/<circle\b([^>]*)\/?>(?:<\/circle>)?/g)]
   .map((m) => {
-    const attrs = Object.fromEntries(
-      [...m[1].matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*"([^"]*)"/g)].map((a) => [a[1], a[2]]),
-    );
+    const attrs = attributes(m[1]);
     return { x: Number(attrs.cx), y: Number(attrs.cy), r: Number(attrs.r) };
   })
   .filter((d) => d.r === 2.7);
@@ -30,17 +63,26 @@ const dots = [...svg.matchAll(/<circle\b([^>]*)\/?>(?:<\/circle>)?/g)]
 const components = texts
   .map((t) => ({ ...t, m: t.text.match(/^(V1|R1|L1|C1):/) }))
   .filter((t) => t.m)
-  .map((t) => ({ id: t.m[1], x: t.x, y: t.y }));
-if (components.length !== 4)
-  throw new Error(`expected 4 component labels, got ${components.length}`);
+  .map((t) => ({ id: t.m[1], x: t.x, y: t.y, text: t.text }));
+if (components.length !== 4 || new Set(components.map((c) => c.id)).size !== 4)
+  throw new Error('expected one caption for each RLC component');
 
-const labelForDot = (dot) => {
-  const candidates = texts.filter((t) => /^(VIN|GND|VOUT)$/.test(t.text));
-  const nearest = candidates
-    .map((t) => ({ t, d: Math.hypot(t.x - dot.x, t.y - dot.y) }))
-    .sort((a, b) => a.d - b.d)[0];
-  if (!nearest || nearest.d > 30) throw new Error(`no net label near dot ${dot.x},${dot.y}`);
-  return nearest.t;
+const candidates = texts.filter((t) => /^(VIN|GND|VOUT)$/.test(t.text));
+if (candidates.length !== 2 * components.length || candidates.length !== dots.length)
+  throw new Error('expected one net label per terminal');
+const used = new Set();
+const labelForDot = (dot, side) => {
+  // Layout convention of this actual archive, not a general Schemdraw rule.
+  const exterior = candidates.filter(
+    (t) =>
+      (side === 'left' ? t.x < dot.x && t.anchor === 'end' : t.x > dot.x && t.anchor === 'start') &&
+      Math.abs(t.y - (dot.y - 14)) <= 1e-9 &&
+      Math.hypot(t.x - dot.x, t.y - dot.y) <= 30,
+  );
+  if (exterior.length !== 1 || used.has(exterior[0]))
+    throw new Error(`expected one exterior net label for dot ${dot.x},${dot.y}`);
+  used.add(exterior[0]);
+  return exterior[0];
 };
 
 const rows = [...new Set(dots.map((d) => d.y))].sort((a, b) => a - b);
@@ -54,8 +96,12 @@ for (const [index, component] of orderedComponents.entries()) {
   const left = rowDots[0],
     right = rowDots[1];
   if (!(left.x < right.x)) throw new Error(`${component.id}: terminals not left/right ordered`);
-  const leftLabel = labelForDot(left);
-  const rightLabel = labelForDot(right);
+  requireCaptionRow(component.id, component.y + 14, rows, index);
+  requireCaptionValue(component.id, component.text, 'schemdraw');
+  if (!(left.x < component.x && component.x < right.x))
+    throw new Error(`${component.id}: caption does not match its fixed RLC row`);
+  const leftLabel = labelForDot(left, 'left');
+  const rightLabel = labelForDot(right, 'right');
   terminals.push({
     component_id: component.id,
     terminal_id: '1',
@@ -76,9 +122,10 @@ for (const [index, component] of orderedComponents.entries()) {
   });
 }
 
-const legend = texts.find((t) => /^Reference ground \(SPICE node 0\): ([^ ]+)$/.test(t.text));
-if (!legend) throw new Error('no explicit reference-ground legend in SVG');
-const referenceGroundLabel = legend.text.match(/^Reference ground \(SPICE node 0\): ([^ ]+)$/)[1];
+const { net: referenceGroundLabel } = referenceLegend(
+  texts.map((t) => t.text),
+  new Set(terminals.map((t) => t.net_label)),
+);
 const evidence = {
   schema_version: 'schematic-label-observations/1.0',
   artifact_sha256: createHash('sha256').update(bytes).digest('hex'),

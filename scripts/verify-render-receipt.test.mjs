@@ -22,6 +22,7 @@ function fixture(t, backend = 'circuitikz') {
   const root = realpathSync(tmpdir());
   const directory = realpathSync(mkdtempSync(join(root, prefix)));
   t.after(() => {
+    assert.equal(realpathSync(directory), directory);
     assert.equal(dirname(directory), root);
     assert.ok(basename(directory).startsWith(prefix));
     rmSync(directory, { recursive: true });
@@ -159,6 +160,19 @@ for (const [name, input] of [
   ['malformed JSON', () => Buffer.from('{"private":"never-echo-job-value"')],
   ['JSON BOM', (f) => Buffer.from(`\uFEFF${JSON.stringify(f.receipt)}`)],
   ['bad receipt UTF-8', () => Buffer.from([0xff, 0xfe])],
+  [
+    'repeated byte count even when the final value is correct',
+    (f) => Buffer.from(`{"bytes":99,${JSON.stringify(f.receipt).slice(1)}`),
+  ],
+  [
+    'escaped alias of the digest field',
+    (f) => Buffer.from(`{"\\u0073ha256":"${'0'.repeat(64)}",${JSON.stringify(f.receipt).slice(1)}`),
+  ],
+  [
+    'nested duplicate in Host metadata',
+    (f) =>
+      Buffer.from(JSON.stringify(f.receipt).replace('"job":{', '"job":{"private_marker":"first",')),
+  ],
   ['Host protocol wrapper', (f) => ({ ok: true, data: f.receipt })],
 ]) {
   test(`non-data receipt: ${name}`, (t) => {

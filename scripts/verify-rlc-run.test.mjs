@@ -50,6 +50,7 @@ function fixture(t, backend = 'circuitikz') {
   const root = realpathSync(tmpdir());
   const directory = realpathSync(mkdtempSync(join(root, prefix)));
   t.after(() => {
+    assert.equal(realpathSync(directory), directory);
     assert.equal(dirname(directory), root);
     assert.ok(basename(directory).startsWith(prefix));
     rmSync(directory, { recursive: true });
@@ -134,6 +135,16 @@ test('joint checker opens source and artifact only once and checks one byte snap
   const result = traceOpens(f.paths, () => verifyRun([f.backend, ...f.paths]));
   assert.equal(result.report.matches, true);
   assert.deepEqual(result.opened, [0, 1, 2, 3]);
+});
+
+test('ambiguous execution receipt stops before opening source, artifact or readback', (t) => {
+  const f = fixture(t, 'schemdraw');
+  writeFileSync(f.paths[0], JSON.stringify(f.execution).replace('{', '{"backend":"circuitikz",'));
+  writeFileSync(f.paths[3], JSON.stringify(f.evidence));
+  const result = traceOpens(f.paths, () =>
+    assert.throws(() => verifyRun([f.backend, ...f.paths]), { code: 'RLC_RUN_INVALID' }),
+  );
+  assert.deepEqual(result.opened, [0]);
 });
 
 test('execution mismatch short-circuits before opening a malformed readback', (t) => {

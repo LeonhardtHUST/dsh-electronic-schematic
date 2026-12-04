@@ -5,6 +5,7 @@ import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
+import { parseUniqueJson } from '../src/core/json-text.js';
 import { executionPolicy } from '../src/render/executor.js';
 import { readBounded } from './bounded-read.mjs';
 
@@ -35,9 +36,8 @@ export function verifyReceiptFiles(args) {
     const raw = readBounded(args[0], 18 * 1024 * 1024, 'receipt');
     const json = utf8.decode(raw);
     if (json.startsWith('\uFEFF')) fail('RECEIPT_INVALID');
-    receipt = JSON.parse(json);
-  } catch (error) {
-    if (error?.code === 'RECEIPT_INVALID') throw error;
+    receipt = parseUniqueJson(json);
+  } catch {
     fail('RECEIPT_INVALID');
   }
   if (

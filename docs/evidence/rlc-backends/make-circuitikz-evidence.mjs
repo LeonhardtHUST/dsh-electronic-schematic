@@ -1,28 +1,30 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readBounded, readUniqueJson } from '../../../scripts/bounded-read.mjs';
+import { executionPolicy } from '../../../src/render/executor.js';
+import { referenceLegend } from './reference-legend.mjs';
+
 const [readbackPath, sourcePath, artifactPath] = process.argv.slice(2);
-const readback = JSON.parse(readFileSync(readbackPath, 'utf8'));
-const source = readFileSync(sourcePath);
-const artifact = readFileSync(artifactPath);
+const { sourceLimitBytes, artifactLimitBytes } = executionPolicy();
+const readback = readUniqueJson(readbackPath, 64 * 1024, 'readback');
+const source = readBounded(sourcePath, sourceLimitBytes, 'source');
+const artifact = readBounded(artifactPath, artifactLimitBytes, 'artifact');
+const artifactSha256 = createHash('sha256').update(artifact).digest('hex');
+if (readback.artifact_sha256 !== artifactSha256)
+  throw new Error('readback artifact digest mismatch');
+const { net: reference } = referenceLegend(
+  readback.legend,
+  new Set(readback.terminals.map((t) => t.net_label)),
+);
 const groups = new Map();
-for (const [index, comp] of readback.comps.entries()) {
-  const row = readback.rows[index];
-  const rowNets = readback.net.filter((n) => Math.abs(n.ty - row) < 1).sort((a, b) => a.tx - b.tx);
-  if (rowNets.length !== 2) throw new Error(`row ${index} expected 2 net labels`);
-  for (const [pin, netLabel] of [
-    ['1', rowNets[0].text],
-    ['2', rowNets[1].text],
-  ]) {
-    if (!groups.has(netLabel))
-      groups.set(netLabel, { terminals: [], referenceGround: netLabel === 'GND' });
-    groups.get(netLabel).terminals.push([comp.id, pin]);
-  }
+for (const { component_id: id, terminal_id: pin, net_label: net } of readback.terminals) {
+  if (!groups.has(net)) groups.set(net, { terminals: [], referenceGround: net === reference });
+  groups.get(net).terminals.push([id, pin]);
 }
 const evidence = {
   schema_version: 'schematic-readback/1.0',
   backend: 'circuitikz',
   source_sha256: createHash('sha256').update(source).digest('hex'),
-  artifact_sha256: createHash('sha256').update(artifact).digest('hex'),
+  artifact_sha256: artifactSha256,
   groups: [...groups.values()],
 };
 console.log(JSON.stringify(evidence, null, 2));
