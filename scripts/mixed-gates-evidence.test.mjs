@@ -5,8 +5,10 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { renderSchematic } from '../src/render/index.js';
 import { main } from './mixed-gates-evidence.mjs';
+import { evidenceFor } from './readback-gate-svg.mjs';
 
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const CASE = 'circuitikz-default';
@@ -98,6 +100,55 @@ for (const name of [CASE, 'schemdraw-default', 'circuitikz-rectangular']) {
     assert.equal(output.artifact_sha256, f.evidence.artifact_sha256);
   });
 }
+
+const archivedSvg = (name) =>
+  fileURLToPath(
+    new URL(`../docs/evidence/mixed-gates-source/${name}/diagram.svg`, import.meta.url),
+  );
+
+test('the fixed fixture matches all eight normalized labels in each backend archive', () => {
+  for (const name of [CASE, 'schemdraw-default', 'circuitikz-rectangular']) {
+    const file = archivedSvg(name);
+    assert.deepEqual(main(['labels', file]), {
+      schema_version: 'mixed-gates-label-check/1.0',
+      scope: 'fixed-fixture-normalized-terminal-labels-only',
+      artifact_sha256: digest(readFileSync(file)),
+      expected_terminals: 8,
+      observed_terminals: 8,
+      mismatched_terminals: [],
+      reference_label_matches: true,
+      matches: true,
+    });
+  }
+});
+
+test('a partition match does not excuse consistently renamed terminal and node-zero labels', (t) => {
+  const f = evidenceFixture(t, 'schemdraw-default');
+  const svg = readFileSync(archivedSvg('schemdraw-default'), 'utf8');
+  const renamed = svg.replaceAll('GATE_OUT', 'ALIAS').replaceAll('REF', 'RETURN');
+  assert.notEqual(svg, renamed);
+  writeFileSync(f.artifact, renamed);
+  Object.assign(
+    f.evidence,
+    evidenceFor({
+      svg: renamed,
+      source: readFileSync(f.source, 'utf8'),
+      backend: 'schemdraw',
+    }),
+  );
+  f.observe();
+  assert.equal(f.check().matches, true, 'group-only verification is deliberately name-invariant');
+  const check = main(['labels', f.artifact]);
+  assert.deepEqual(check.mismatched_terminals, [
+    ['R1', '2'],
+    ['U1', 'Y'],
+    ['U2', 'A'],
+  ]);
+  assert.equal(check.reference_label_matches, false);
+  assert.equal(check.matches, false);
+  writeFileSync(f.artifact, '<svg/>');
+  assert.throws(() => main(['labels', f.artifact]), { code: 'READBACK_INCOMPLETE' });
+});
 
 test('validly formatted observations do not excuse a split, short or absent reference mark', (t) => {
   const f = evidenceFixture(t);

@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
 
 import { readBounded } from './bounded-read.mjs';
+import { mixedGateDrawingMarkup } from './mixed-gate-svg-drawing.mjs';
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const BACKENDS = new Set(['circuitikz', 'schemdraw']);
@@ -24,7 +25,7 @@ const fail = (code, message = code) => {
   throw Object.assign(new Error(message), { code });
 };
 const attr = (attrs, name) => {
-  const found = new RegExp(`(?:^|\\s)${name}=(?:'([^']*)'|"([^"]*)")`, 'u').exec(attrs);
+  const found = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:'([^']*)'|"([^"]*)")`, 'u').exec(attrs);
   return found ? (found[1] ?? found[2]) : undefined;
 };
 const num = (attrs, name) => {
@@ -52,34 +53,50 @@ export function pathPoints(d) {
   let current = [0, 0];
   let start = [0, 0];
   let index = 0;
-  const tokens = [...d.matchAll(/([A-Za-z])|(-?\d*\.?\d+)/gu)];
+  const invalid = () => ({ points: [], closed: false });
+  const tokens = [...d.matchAll(/([A-Za-z])|([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/gu)];
+  let end = 0;
+  for (const token of tokens) {
+    if (!/^[\s,]*$/u.test(d.slice(end, token.index))) return invalid();
+    end = token.index + token[0].length;
+  }
+  if (!/^[\s,]*$/u.test(d.slice(end))) return invalid();
+  if (!['M', 'm'].includes(tokens[0]?.[1])) return invalid();
   let command = null;
+  let relative = false;
+  let closed = false;
   while (index < tokens.length) {
     const letter = tokens[index][1];
     if (letter) {
       command = letter.toUpperCase();
+      relative = letter === letter.toLowerCase();
       index += 1;
       if (command === 'Z') {
         current = [...start];
         points.push(current);
+        closed = true;
+        command = null;
         continue;
       }
     }
-    if (command === null) return { points, closed: false };
     const arity = ARITY[command];
+    if (!arity) return invalid();
     const values = [];
     for (let i = 0; i < arity; i += 1) {
-      const token = tokens[index + i];
-      if (!token || token[2] === undefined) return { points, closed: false };
-      values.push(Number(token[2]));
+      const raw = tokens[index + i]?.[2];
+      const value = Number(raw);
+      if (!Number.isFinite(value)) return invalid();
+      values.push(value);
     }
     index += arity;
-    const relative = letter !== undefined && letter === letter.toLowerCase();
     const base = relative ? current : [0, 0];
     const at = (i) => [base[0] + values[i], base[1] + values[i + 1]];
     if (command === 'M' || command === 'L' || command === 'T') {
       current = at(0);
-      if (command === 'M') start = [...current];
+      if (command === 'M') {
+        start = [...current];
+        command = 'L'; // Subsequent coordinate pairs in the same move are implicit lines.
+      }
       points.push(current);
     } else if (command === 'H') {
       current = [base[0] + values[0], current[1]];
@@ -95,7 +112,9 @@ export function pathPoints(d) {
       }
     }
   }
-  return { points, closed: /[Zz]/u.test(d) };
+  return points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
+    ? { points, closed }
+    : invalid();
 }
 
 function boxOf(points) {
@@ -106,14 +125,37 @@ function boxOf(points) {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
+// A polyline may approximate a curved gate (as Schemdraw does). Only four
+// axis-aligned sides and four different corners establish a rectangle here.
+function rectangularPath(d, points) {
+  if (!/^M[LHV\d\s.,-]+Z$/u.test(d.trim()) || points.length !== 5) return false;
+  if (new Set(points.slice(0, 4).map(([x, y]) => `${x},${y}`)).size !== 4) return false;
+  return points.slice(0, 4).every(([x, y], i) => {
+    const [nextX, nextY] = points[(i + 1) % 4];
+    return (x === nextX) !== (y === nextY);
+  });
+}
+
+const translation =
+  /^matrix\(\s*1\s+0\s+0\s+1\s+([-+]?(?:\d+\.?\d*|\.\d+))\s+([-+]?(?:\d+\.?\d*|\.\d+))\s*\)$/u;
+
+function translationOffset(attrs) {
+  const count = [...attrs.matchAll(/(?:^|\s)transform\s*=/gu)].length;
+  if (!count) return [0, 0];
+  const offset =
+    count === 1 &&
+    translation
+      .exec(attr(attrs, 'transform')?.trim() ?? '')
+      ?.slice(1)
+      .map(Number);
+  if (!offset || !offset.every(Number.isFinite))
+    fail('READBACK_INCOMPLETE', 'unsupported-transform');
+  return offset;
+}
+
 /** Positioned labels, pin dots and closed bodies of one SVG document. */
 export function measure(svg) {
-  // Font programs and CSS blocks carry no drawing geometry and would masquerade as text.
-  const drawing = svg
-    .replace(/<defs>[\s\S]*?<\/defs>/gu, '')
-    .replace(/<style\b[\s\S]*?<\/style>/gu, '')
-    .replace(/<\?xml[\s\S]*?\?>/gu, '')
-    .replace(/<!--[\s\S]*?-->/gu, '');
+  const drawing = mixedGateDrawingMarkup(svg, (message) => fail('READBACK_INCOMPLETE', message));
   const texts = [];
   const rules = [];
   const dots = [];
@@ -130,13 +172,25 @@ export function measure(svg) {
       if (tag === 'text' || tag === 'tspan' || tag === 'g') stack.pop();
       continue;
     }
-    const matrix = /transform=(?:'|")matrix\(\s*1\s+0\s+0\s+1\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\)/u.exec(
-      attrs,
-    );
-    const at = {
-      dx: top.dx + (matrix ? Number(matrix[1]) : 0),
-      dy: top.dy + (matrix ? Number(matrix[2]) : 0),
-    };
+    // Frozen samples do not require inline visibility modifiers. Fail closed
+    // rather than assuming their text/geometry is painted or evaluating CSS.
+    if (
+      /(?:^|\s)(?:display|visibility|opacity|fill-opacity|stroke-opacity|clip-path|mask|filter)\s*=/u.test(
+        attrs,
+      ) ||
+      (attr(attrs, 'style') !== undefined &&
+        (!['path', 'circle', 'ellipse', 'rect'].includes(tag) ||
+          /(?:^|;)\s*(?:display|visibility|opacity|fill-opacity|stroke-opacity|clip-path|mask|filter)\s*:/iu.test(
+            attr(attrs, 'style'),
+          )))
+    )
+      fail('READBACK_INCOMPLETE', 'unsupported-visibility');
+    // Never measure a visually transformed drawing using untransformed coordinates.
+    const [dx, dy] = translationOffset(attrs);
+    const at = { dx: top.dx + dx, dy: top.dy + dy };
+    if (!Number.isFinite(at.dx) || !Number.isFinite(at.dy))
+      fail('READBACK_INCOMPLETE', 'unsupported-transform');
+    if (selfClosing === '/' && ['g', 'text', 'tspan'].includes(tag)) continue;
     if (tag === 'g') {
       stack.push({ ...at, x: top.x, y: top.y });
       continue;
@@ -146,8 +200,12 @@ export function measure(svg) {
       continue;
     }
     if (tag === 'tspan') {
-      const dy = /(?:^|\s)dy=(?:'|")(-?[\d.]+)/u.exec(attrs);
-      stack.push({ ...at, x: num(attrs, 'x') + at.dx, y: top.y + (dy ? Number(dy[1]) : 0) });
+      const lineShift = /(?:^|\s)dy=(?:'|")(-?[\d.]+)/u.exec(attrs);
+      stack.push({
+        ...at,
+        x: num(attrs, 'x') + at.dx,
+        y: top.y + dy + (lineShift ? Number(lineShift[1]) : 0),
+      });
       continue;
     }
     if (tag === 'rect') {
@@ -155,9 +213,10 @@ export function measure(svg) {
       const y = num(attrs, 'y') + at.dy;
       const w = num(attrs, 'width');
       const h = num(attrs, 'height');
-      if (h > 0 && h <= 0.8 && w > 0.5 && w <= 6) rules.push({ x: x + w / 2, y });
+      if (h > 0 && h <= 0.8 && w > 0.5 && w <= 6)
+        rules.push({ x: x + w / 2, y, left: x, right: x + w, baseline: y + h });
       else if (h >= 8 && w >= 10 && h <= 80 && w <= 200)
-        shapes.push({ x, y, w, h, curved: false, filled: false });
+        shapes.push({ x, y, w, h, curved: false, rectangular: true, filled: false });
       continue;
     }
     if (tag === 'circle' || tag === 'ellipse') {
@@ -190,7 +249,12 @@ export function measure(svg) {
       if (box.w <= 4.6 && box.h <= 4.6 && box.w >= 1.2)
         dots.push({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
       else if (box.w >= 10 && box.w <= 200 && box.h >= 8 && box.h <= 80)
-        shapes.push({ ...box, curved: /[CSQ]/u.test(d), filled });
+        shapes.push({
+          ...box,
+          curved: /[CSQ]/u.test(d),
+          rectangular: rectangularPath(d, points),
+          filled,
+        });
       continue;
     }
     if (selfClosing !== '/') stack.push({ ...at, x: top.x, y: top.y });
@@ -222,6 +286,24 @@ function groupLines(texts, rules) {
   const fullRows = [];
   for (const row of rows) {
     const ordered = row.items.sort((a, b) => a.x - b.x);
+    for (const [i, rule] of ordered.entries()) {
+      if (rule.kind !== 'rule') continue;
+      const before = ordered[i - 1];
+      const after = ordered[i + 1];
+      // In the frozen dvisvgm artifact, the rule ends at the suffix's x and
+      // its lower edge sits on the shared baseline. The prefix anchor can
+      // be up to one word away; this is not a font advance measurement.
+      if (
+        before?.kind !== 'text' ||
+        after?.kind !== 'text' ||
+        before.x >= rule.left ||
+        rule.left - before.x > 40 ||
+        Math.abs(after.x - rule.right) > 0.01 ||
+        Math.abs(before.y - rule.baseline) > 0.01 ||
+        Math.abs(after.y - rule.baseline) > 0.01
+      )
+        fail('READBACK_INCOMPLETE', 'detached-underscore');
+    }
     const textOf = (items) =>
       compact(items.map((item) => (item.kind === 'rule' ? '_' : item.text)).join('')).trim();
     fullRows.push({ x: ordered[0].x, y: row.y, text: textOf(ordered) });
@@ -273,11 +355,12 @@ const CAPTION = /^([A-Za-z][\w-]{0,11}?)(AND|OR)$/u;
 const PASSIVE = /^([A-Za-z][\w-]{0,11}?):/u;
 const GROUND_NOTE = /^Referenceground\(SPICEnode0\):(\S+)$/u;
 
-/** Join each pin label to one dot, each dot to the body it touches, and read groups. */
+/** Associate labels, dots and bodies by proximity in the fixed layout; no stroke tracing. */
 export function readGates(svg) {
   const { labels, rows, dots, shapes } = measure(svg);
   const free = labels.map((line) => ({ ...line, used: false }));
   const bodies = shapes.map((shape) => ({ ...shape, kind: 'unknown', id: null, pins: [] }));
+  const problems = [];
   for (const body of bodies) {
     const above = free.filter(
       (line) =>
@@ -286,19 +369,27 @@ export function readGates(svg) {
         line.x > body.x - 8 &&
         line.x < body.x + body.w,
     );
-    const caption = above.find((line) => CAPTION.test(tight(line.text)));
-    const passive = above.find((line) => PASSIVE.test(tight(line.text)));
-    if (caption) {
-      body.kind = 'gate';
-      body.id = CAPTION.exec(tight(caption.text))[1];
-      caption.used = true;
-    } else if (passive) {
-      body.kind = 'passive';
-      body.id = PASSIVE.exec(tight(passive.text))[1];
-      passive.used = true;
+    const captions = above.filter(
+      ({ text }) => CAPTION.test(tight(text)) || PASSIVE.test(tight(text)),
+    );
+    if (captions.length > 1 || captions[0]?.used) {
+      problems.push('ambiguous-body-caption');
+      continue;
     }
+    if (!captions.length) continue;
+    const [caption] = captions;
+    const gate = CAPTION.exec(tight(caption.text));
+    if (gate) {
+      const [, id, operation] = gate;
+      body.kind = 'gate';
+      body.id = id;
+      body.operation = operation;
+    } else {
+      body.kind = 'passive';
+      body.id = PASSIVE.exec(tight(caption.text))[1];
+    }
+    caption.used = true;
   }
-  const problems = [];
   for (const dot of dots) {
     const touching = bodies
       .map((body) => {
@@ -313,41 +404,39 @@ export function readGates(svg) {
           side: left <= right ? 'left' : 'right',
         };
       })
-      .filter(({ vertical, gap }) => vertical && gap < 50)
-      .sort((a, b) => a.gap - b.gap);
+      .filter(({ vertical, gap }) => vertical && gap < 50);
     if (touching.length === 0) continue;
-    const { body, side } = touching[0];
-    const nearby = free
-      .filter((line) => !line.used && Math.abs(line.y - dot.y) <= 4.2)
-      .map((line) => ({
-        line,
-        side: line.x < dot.x ? 'left' : 'right',
-        dx: Math.abs(line.x - dot.x),
-      }))
-      .filter((entry) => entry.side === side && PIN.test(tight(entry.line.text)))
-      .sort((a, b) => a.dx - b.dx)[0];
-    if (nearby) {
-      nearby.line.used = true;
-      const [, pin, net] = PIN.exec(tight(nearby.line.text));
-      body.pins.push({ pin, net, side });
+    if (touching.length !== 1) {
+      problems.push('ambiguous-pin-owner');
       continue;
     }
-    const plain = free
-      .filter((line) => !line.used && Math.abs(line.y - dot.y) <= 4.2)
-      .map((line) => ({
-        line,
-        side: line.x < dot.x ? 'left' : 'right',
-        dx: Math.abs(line.x - dot.x),
-      }))
-      .filter((entry) => entry.side === side && /^\S+$/u.test(tight(entry.line.text)))
-      .sort((a, b) => a.dx - b.dx)[0];
-    if (!plain || body.kind !== 'passive') {
+    const [{ body, side }] = touching;
+    const nearby = free.filter(
+      (line) => Math.abs(line.y - dot.y) <= 4.2 && (line.x < dot.x ? 'left' : 'right') === side,
+    );
+    const matches =
+      body.kind === 'gate'
+        ? nearby.filter(({ text }) => PIN.test(tight(text)))
+        : body.kind === 'passive'
+          ? nearby.filter(({ text }) => !PIN.test(tight(text)) && /^\S+$/u.test(tight(text)))
+          : [];
+    if (matches.length > 1 || matches[0]?.used) {
+      problems.push(`ambiguous-pin-label:${body.id ?? '?'}`);
+      continue;
+    }
+    if (!matches.length) {
       problems.push(`unlabelled-pin:${body.id ?? '?'}:${body.kind}`);
       continue;
     }
-    plain.line.used = true;
-    // Left/right position is the only numbering evidence a passive drawing offers here.
-    body.pins.push({ pin: side === 'left' ? '1' : '2', net: tight(plain.line.text), side });
+    const [line] = matches;
+    line.used = true;
+    if (body.kind === 'gate') {
+      const [, pin, net] = PIN.exec(tight(line.text));
+      body.pins.push({ pin, net, side });
+    } else {
+      // Left/right position is the only numbering evidence a passive drawing offers here.
+      body.pins.push({ pin: side === 'left' ? '1' : '2', net: tight(line.text), side });
+    }
   }
   for (const body of bodies) {
     if (body.kind === 'unknown') problems.push(`unidentified-shape:${round(body.h)}`);
@@ -361,10 +450,6 @@ export function readGates(svg) {
     if (outputs.join(',') !== 'Y') problems.push(`output-not-Y:${body.id}`);
     if (body.pins.length !== 3) problems.push(`pin-count:${body.id}`);
   }
-  // The reference-ground claim is printed as one sentence; read it from the whole row.
-  const note = rows.map((row) => tight(row.text)).find((text) => GROUND_NOTE.test(text));
-  if (!note) problems.push('no-reference-ground-note');
-  const groundNet = note ? GROUND_NOTE.exec(note)[1] : null;
   const groups = new Map();
   for (const body of bodies) {
     if (body.id === null) continue;
@@ -373,6 +458,18 @@ export function readGates(svg) {
       groups.get(pin.net).push([body.id, pin.pin]);
     }
   }
+  // Use whole rows because the archive may split a legend across SVG text runs.
+  const noteRows = rows
+    .map((row) => tight(row.text))
+    .filter((text) => text.includes('Referenceground'));
+  const notes = noteRows.flatMap((text) => text.match(/Referenceground/gu));
+  const candidate = notes.length === 1 ? GROUND_NOTE.exec(noteRows[0])?.[1] : null;
+  let groundNet = null;
+  if (!notes.length) problems.push('no-reference-ground-note');
+  else if (notes.length > 1) problems.push('multiple-reference-ground-notes');
+  else if (!candidate) problems.push('invalid-reference-ground-note');
+  else if (!groups.has(candidate)) problems.push('reference-ground-net-not-observed');
+  else groundNet = candidate;
   const observations = [...groups.entries()]
     .map(([net, terminals]) => ({
       terminals: terminals.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])),
@@ -389,13 +486,27 @@ export function readGates(svg) {
     .map((line) => {
       const inside = bodies.filter(
         (body) =>
-          line.x > body.x - 1 &&
+          body.kind === 'gate' &&
+          line.x > body.x &&
           line.x < body.x + body.w &&
-          line.y > body.y - 6 &&
-          line.y < body.y + body.h + 2,
+          line.y > body.y &&
+          line.y < body.y + body.h,
       );
-      return { mark: tight(line.text), inside: inside.map((body) => body.id).filter(Boolean) };
+      return { mark: tight(line.text), inside: inside.map((body) => body.id) };
     });
+  // Check the frozen candidates, not all symbols allowed by a standard. This
+  // uses text anchor positions rather than visual bounds of the printed glyphs.
+  if (marks.some(({ inside }) => inside.length !== 1)) problems.push('unassociated-gate-mark');
+  for (const body of bodies.filter(({ kind }) => kind === 'gate')) {
+    const observed = marks.filter(({ inside }) => inside.length === 1 && inside[0] === body.id);
+    if (!body.rectangular) {
+      if (observed.length) problems.push(`unexpected-distinctive-gate-mark:${body.id}`);
+    } else {
+      const expected = body.operation === 'AND' ? '&' : '≥1';
+      if (observed.length !== 1 || observed[0].mark !== expected)
+        problems.push(`wrong-gate-mark:${body.id}`);
+    }
+  }
   return {
     bodies: bodies.map(({ id, kind, curved, x, y, w, h, pins }) => ({
       id,

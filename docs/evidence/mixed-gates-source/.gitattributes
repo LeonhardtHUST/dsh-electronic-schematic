@@ -1,0 +1,4 @@
+# Historical mechanical execution evidence is verified by exact byte digest.
+**/diagram.svg -text
+**/diagram.tex -text
+**/diagram.py -text

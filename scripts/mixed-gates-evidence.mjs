@@ -12,6 +12,7 @@ import { executionPolicy } from '../src/render/executor.js';
 import { renderSchematic } from '../src/render/index.js';
 import { verifyReadbackEvidence } from '../src/render/readback-evidence.js';
 import { readBounded, readUniqueJson } from './bounded-read.mjs';
+import { readGates } from './readback-gate-svg.mjs';
 
 const FIXTURE = new URL('../tests/fixtures/mixed-gates.ir.json', import.meta.url);
 const FIXTURE_SHA = '56d3f82cb6109255cebcbeec5e6997c20229d4a16bc5e6c2b46f29b0dd14c9b3';
@@ -88,6 +89,41 @@ function generate(ir, name) {
   };
 }
 
+function compareLabels(ir, svg, artifactSha256) {
+  const read = readGates(svg);
+  if (read.problems.length) fail('READBACK_INCOMPLETE');
+  const key = (id, pin) => JSON.stringify([id, pin]);
+  const expected = new Map(
+    ir.components.flatMap(({ id, terminals }) =>
+      Object.entries(terminals).map(([pin, net]) => [key(id, pin), net]),
+    ),
+  );
+  const actual = new Map();
+  for (const { id, pins } of read.bodies) {
+    for (const { pin, net } of pins) {
+      const terminal = key(id, pin);
+      if (actual.has(terminal)) fail('READBACK_INCOMPLETE');
+      actual.set(terminal, net);
+    }
+  }
+  const mismatched = [...new Set([...expected.keys(), ...actual.keys()])]
+    .filter((terminal) => expected.get(terminal) !== actual.get(terminal))
+    .sort()
+    .map((terminal) => JSON.parse(terminal));
+  const reference = Object.entries(ir.nets).find(([, net]) => net.spice_ground === true)?.[0];
+  const referenceMatches = read.groundNet === reference;
+  return {
+    schema_version: 'mixed-gates-label-check/1.0',
+    scope: 'fixed-fixture-normalized-terminal-labels-only',
+    artifact_sha256: artifactSha256,
+    expected_terminals: expected.size,
+    observed_terminals: actual.size,
+    mismatched_terminals: mismatched,
+    reference_label_matches: referenceMatches,
+    matches: !mismatched.length && referenceMatches,
+  };
+}
+
 export function main(args) {
   const [action, name, sourcePath, artifactPath, evidencePath] = args;
   if (action === 'manifest' && args.length === 1) {
@@ -106,6 +142,10 @@ export function main(args) {
     };
   }
   if (action === 'source' && args.length === 2) return generate(irFixture(), name).rendered.source;
+  if (action === 'labels' && args.length === 2) {
+    const bytes = readBounded(name, artifactLimitBytes, 'artifact');
+    return compareLabels(irFixture(), utf8.decode(bytes), digest(bytes));
+  }
   if (action !== 'check' || args.length !== 5) fail('USAGE');
   const ir = irFixture();
   const entry = generate(ir, name);
@@ -146,6 +186,7 @@ if (process.argv[1] && resolve(process.argv[1]) === realpathSync(fileURLToPath(i
       'USAGE',
       'READBACK_EVIDENCE_INVALID',
       'READBACK_EVIDENCE_MISMATCH',
+      'READBACK_INCOMPLETE',
     ];
     const code = codes.includes(error?.code) ? error.code : 'INVALID_INPUT';
     process.stderr.write(`mixed-gates-evidence: ${code}\n`);
