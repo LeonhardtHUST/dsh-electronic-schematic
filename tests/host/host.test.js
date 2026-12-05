@@ -1655,6 +1655,21 @@ test('a confirmation does not launder other records and does not travel to anoth
   assert.equal(transferred.error.code, 'IR_CONFIRMATION_UNVERIFIED');
 });
 
+test('an IR that cannot be fingerprinted still fails as an unverified review', async () => {
+  const operations = apply(makeContext().ctx, {});
+  const broken = clone(AMBIGUOUS);
+  broken.observations.crossings[0].user_confirmation = { kind: 'user-confirmation' };
+  broken.observations.crossings[0].wire_a = 'missing-wire';
+  for (const action of ['netlist', 'render']) {
+    const reply = await operations.operate({
+      action,
+      ir: broken,
+      ...(action === 'render' ? { options: { backend: 'svg' } } : {}),
+    });
+    assert.equal(reply.error?.code, 'IR_CONFIRMATION_UNVERIFIED', action);
+  }
+});
+
 test('every IR-reading action passes through the review gate', async () => {
   const operations = apply(makeContext().ctx, {});
   const forged = clone(AMBIGUOUS);

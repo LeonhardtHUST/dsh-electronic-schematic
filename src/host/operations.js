@@ -144,7 +144,12 @@ function requireReviewedState(request, issuedReviews) {
   if (validated.hash !== hashIR(ir)) throw unverified();
   // Only records written by confirm_crossing in this process count; a client
   // cannot mint them, and validate cannot launder a forged state into one.
-  if (!reviewRecords(ir).every((entry) => issuedReviews.has(reviewDigest(ir, entry))))
+  if (
+    !reviewRecords(ir).every((entry) => {
+      const digest = reviewDigest(ir, entry);
+      return digest !== null && issuedReviews.has(digest);
+    })
+  )
     throw unverified();
 }
 
@@ -318,10 +323,18 @@ function reviewRecords(ir) {
 }
 
 function reviewDigest(ir, entry) {
+  // An IR that cannot even be fingerprinted cannot carry a review credential;
+  // treat it as unauthorized instead of surfacing a core error.
+  let fingerprint;
+  try {
+    fingerprint = topologyFingerprint(ir);
+  } catch {
+    return null;
+  }
   return digestRecord({
     kind: entry.kind,
     document_id: ir?.document_id ?? null,
-    topology_fingerprint: topologyFingerprint(ir),
+    topology_fingerprint: fingerprint,
     record: entry.record,
   });
 }
