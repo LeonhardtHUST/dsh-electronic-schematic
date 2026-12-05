@@ -222,6 +222,24 @@ test(
 );
 
 test(
+  'a role reads its IR from options without tripping the review gate',
+  { timeout: 5000 },
+  async () => {
+    const { ctx, startCalls } = makeContext({ config: ROLES_ENABLED });
+    const operations = apply(ctx, ROLES_ENABLED);
+    const { agent } = makeAgent();
+    // The clean fixture carries no human-review fields, so the centralized gate
+    // must let the role read it from options just as it would from the top level.
+    const result = await operations.operate(
+      { action: 'role', role: 'topology_auditor', options: { ir: clone(RC), goal: 'review' } },
+      { agent },
+    );
+    assert.equal(result.ok, true, result.error?.message);
+    assert.equal(startCalls.length, 1);
+  },
+);
+
+test(
   'role options cannot change subagent permissions and other reader options still work',
   { timeout: 5000 },
   async () => {
