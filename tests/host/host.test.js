@@ -815,6 +815,31 @@ test('strict rendering returns a localized stable error and component locations'
   }
 });
 
+test('a document render request cannot downgrade a configured strict preset', async () => {
+  // The operator configured a strict profile in the entry options; the IR asks for a lax one.
+  const { ctx } = makeContext({ config: { preset: 'gbt-strict' } });
+  const operations = apply(ctx, {});
+  const ir = clone(RC);
+  ir.render_request = { preset: 'default' };
+  for (const action of ['render']) {
+    const response = await operations.operate({ action, ir: clone(ir), options: {} });
+    assert.equal(response.ok, false, action);
+    assert.equal(response.error.code, 'SYMBOL_UNVERIFIED');
+  }
+  // An explicit per-call choice still wins: the operator may deliberately preview.
+  const explicit = await operations.operate({
+    action: 'render',
+    ir: clone(ir),
+    options: { preset: 'default', backend: 'svg' },
+  });
+  assert.equal(explicit.ok, true, explicit.error?.message);
+  assert.equal(explicit.data.report.preset, 'default');
+  assert.equal(explicit.data.report.claim_strict_compliance, false);
+  // Without a document request the configured preset still applies.
+  const plain = await operations.operate({ action: 'render', ir: clone(RC), options: {} });
+  assert.equal(plain.error.code, 'SYMBOL_UNVERIFIED');
+});
+
 test('validate and netlist share the lifecycle uncertainty boundary', async () => {
   const { ctx } = makeContext();
   const operations = apply(ctx, {});

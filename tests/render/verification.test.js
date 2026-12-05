@@ -28,6 +28,10 @@ test('even an asserted release of type-only notes cannot authorize a backend or 
     reviewer: 'Example reviewer',
     license: 'cleared',
   }));
+  // The gate takes exactly the IR and the preset. If a future signature accepts
+  // an approval argument, this assertion fails and the claim must be re-proven
+  // instead of silently passing extra arguments that JavaScript ignores.
+  assert.equal(assertRenderVerification.length, 2);
   assert.throws(() => assertRenderVerification(ir, 'gbt-strict', notes, true), {
     code: 'SYMBOL_UNVERIFIED',
   });

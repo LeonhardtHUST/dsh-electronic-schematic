@@ -8,8 +8,8 @@ const request = { action: 'draw_text', options: { text } };
 const workbench = (config) =>
   createOperations({ ctx: {}, active: new Set(), readConfig: () => config ?? {} });
 
-test('draw_text emits the same editable IR independently of backend and host defaults', async () => {
-  const { operate } = workbench({ backend: 'schemdraw', preset: 'gbt-strict' });
+test('draw_text keeps one editable IR across backends and honors a configured strict preset', async () => {
+  const { operate } = workbench({ backend: 'schemdraw' });
   const preview = await operate(request);
   assert.equal(preview.ok, true, preview.error?.message);
   assert.equal(preview.data.format, 'svg');
@@ -27,6 +27,13 @@ test('draw_text emits the same editable IR independently of backend and host def
     assert.deepEqual(source.data.ir, preview.data.ir);
     assert.equal(source.data.report.topology_fingerprint, preview.data.report.topology_fingerprint);
     assert.equal(source.data.job.configHash, preview.data.job.configHash);
+  }
+  // The configured preset is an operator decision: explicit text authoring is
+  // not a channel for producing unverified output under a strict profile.
+  for (const preset of ['gbt-strict', 'iec-standard']) {
+    const refused = await workbench({ preset }).operate(request);
+    assert.equal(refused.ok, false, preset);
+    assert.equal(refused.error.code, 'SYMBOL_UNVERIFIED', preset);
   }
 });
 

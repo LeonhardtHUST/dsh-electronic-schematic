@@ -216,13 +216,30 @@ function logicOverrides(ir, options) {
   return result;
 }
 
+function strictPreset(preset) {
+  try {
+    return resolvePreset(preset).compliance === 'candidate-strict-requires-audit';
+  } catch {
+    return false;
+  }
+}
+
+// A document-embedded request may choose a style, but it may not weaken the
+// operator's configured strict preset. An explicit per-call option still wins.
+function resolvedPreset(ir, options, config) {
+  const configured = config.preset ?? 'default';
+  if (options.preset !== undefined) return options.preset;
+  const requested = ir.render_request?.preset ?? configured;
+  return strictPreset(configured) && !strictPreset(requested) ? configured : requested;
+}
+
 function renderOptions(ir, options, config) {
   const overrides =
     options.category_overrides === undefined && options.component_overrides === undefined
       ? {}
       : logicOverrides(ir, options);
   return {
-    preset: options.preset ?? ir.render_request?.preset ?? config.preset ?? 'default',
+    preset: resolvedPreset(ir, options, config),
     backend: options.backend ?? ir.render_request?.backend ?? config.backend ?? 'auto',
     powerPresentation: normalizePowerPresentation(options.powerPresentation, config.diagramContext),
     ...(options.symbol_instance_overrides === undefined
@@ -549,7 +566,8 @@ export function createOperations(runtime) {
         );
       }
       const job = startJob(readConfig(), { action: 'draw_text' });
-      const result = await renderSchematic(ir, { preset: 'default', backend });
+      const config = readConfig();
+      const result = await renderSchematic(ir, { preset: resolvedPreset(ir, {}, config), backend });
       return {
         ...result,
         ir,
