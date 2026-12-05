@@ -42,7 +42,7 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 (cd "$OUT" && vp exec node --test tests scripts)
 ```
 
-**1452 项中 1448 通过、4 跳过、0 失败**。跳过的是两支行尾策略与两条文档链接用例——它们需要 `.git` 读取属性／跟踪状态，在没有 `.git` 的归档中显式 skip，而不是报错。该运行说明当前 HEAD 不依赖未提交文件，但仍不是 Windows 或 GitHub CI 运行。
+**以 `e95cfdc` 复跑为 1453 项中 1449 通过、4 跳过、0 失败**（此前 `afb1f1c` 为 1452／1448）。跳过的是两支行尾策略与两条文档链接用例——它们需要 `.git` 读取属性／跟踪状态，在没有 `.git` 的归档中显式 skip，而不是报错。该运行说明当前 HEAD 不依赖未提交文件，但仍不是 Windows 或 GitHub CI 运行。
 
 ## 未验证
 
