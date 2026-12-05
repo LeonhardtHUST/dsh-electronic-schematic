@@ -931,7 +931,19 @@ export function renderSchematic(ir, options = {}) {
         : {}),
       power_presentation: row.power_presentation,
     })),
-    crossings: analysis.crossings.map((cross) => ({ id: cross.id, resolution: cross.resolution })),
+    crossings: analysis.crossings.map((cross) => ({
+      id: cross.id,
+      resolution: cross.resolution,
+      // Consumers must be able to tell that an observed geometry was not drawn,
+      // and whether a decision rests on direct marks, a hint, or human review.
+      ...(cross.geometry === undefined ? {} : { geometry: cross.geometry }),
+      ...(cross.evidence_strength === undefined
+        ? {}
+        : { evidence_strength: cross.evidence_strength }),
+      ...(cross.dot === undefined ? {} : { dot: cross.dot }),
+      ...(cross.bridge === undefined ? {} : { bridge: cross.bridge }),
+      ...(cross.user_confirmation ? { user_confirmed: true } : {}),
+    })),
     ...(omitted.size ? { omitted_pullups: [...omitted.values()] } : {}),
   };
   const svg = svgDocument(

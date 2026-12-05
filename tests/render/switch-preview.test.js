@@ -62,10 +62,13 @@ test('archived reader-photo redraw keeps four terminal nets, both unresolved cro
     for (const net of Object.values(terminals)) assert.match(svg, new RegExp(`>${net}</text>`));
   }
   assert.deepEqual(report.unresolved_crossings, ['X1', 'X2']);
-  assert.deepEqual(report.crossings, [
-    { id: 'X1', resolution: 'ambiguous' },
-    { id: 'X2', resolution: 'ambiguous' },
-  ]);
+  assert.deepEqual(
+    report.crossings.map(({ id, resolution }) => ({ id, resolution })),
+    [
+      { id: 'X1', resolution: 'ambiguous' },
+      { id: 'X2', resolution: 'ambiguous' },
+    ],
+  );
   for (const id of report.unresolved_crossings) assert.ok(svg.includes(`${id}: ambiguous`));
   assert.match(svg, /UNRESOLVED CONNECTIVITY/);
   assert.ok(warnings.some((warning) => /candidate symbols/i.test(warning)));

@@ -4,6 +4,10 @@ import test from 'node:test';
 import { exportSpice, topologyFingerprint, validateIRLifecycle } from '../../src/core/index.js';
 import { renderSchematic } from '../../src/render/index.js';
 
+// Report entries also disclose geometry, marks, evidence strength and human
+// confirmation; the resolution mapping stays the contract asserted here.
+const project = (crossings) => crossings.map(({ id, resolution }) => ({ id, resolution }));
+
 // The archived fixture is a bare X crossing. Cloning it into the T touch a photo
 // Reader can report keeps every lifecycle rule: w2 ends inside w1 and both wires
 // carry the same net label (NET_B), so merging them cannot create a net conflict.
@@ -122,7 +126,7 @@ test('a connected T touch draws one fixed-side arm and the junction dot without 
   assert.deepEqual(extraDots, []);
   assert.match(dot.attributes, new RegExp(`fill="${COLORS.line}"`));
   assert.match(mark.body, />junction_dot<\/text>/);
-  assert.deepEqual(result.report.crossings, [{ id: 'x1', resolution: 'connected' }]);
+  assert.deepEqual(project(result.report.crossings), [{ id: 'x1', resolution: 'connected' }]);
   assert.deepEqual(result.report.unresolved_crossings, []);
   assert.doesNotMatch(result.svg, /UNRESOLVED CONNECTIVITY/);
   assert.ok(!result.warnings.some((warning) => warning.includes('UNRESOLVED')));
@@ -175,7 +179,7 @@ test('a connected X crossing keeps both through arms so the T fix stays geometry
   assert.equal(dot?.cx, x);
   assert.equal(dot?.cy, y);
   assert.match(mark.body, />junction_dot<\/text>/);
-  assert.deepEqual(result.report.crossings, [{ id: 'x1', resolution: 'connected' }]);
+  assert.deepEqual(project(result.report.crossings), [{ id: 'x1', resolution: 'connected' }]);
 });
 
 test('offset T contacts on one through conductor keep separate observations and evidence', () => {
@@ -200,7 +204,7 @@ test('offset T contacts on one through conductor keep separate observations and 
     [['w1', 'w2', 'w3']],
   );
   const preview = renderWithoutMutation(ir, { backend: 'svg' });
-  assert.deepEqual(preview.report.crossings, [
+  assert.deepEqual(project(preview.report.crossings), [
     { id: 'x1', resolution: 'connected' },
     { id: 'x2', resolution: 'connected' },
   ]);
@@ -481,6 +485,37 @@ test('an uncertain harness entry recorded as other does not join either wire', (
   assert.throws(() => exportSpice(ir), /unresolved crossings: x1/);
 });
 
+test('render report discloses geometry, marks, evidence strength and confirmation', () => {
+  const t = tJunction();
+  const geometric = renderWithoutMutation(t, { backend: 'svg' }).report.crossings[0];
+  assert.deepEqual(geometric, {
+    id: 'x1',
+    resolution: 'connected',
+    geometry: 'T',
+    dot: 'absent',
+    bridge: 'absent',
+    evidence_strength: 'geometric',
+  });
+  const collinear = structuredClone(t);
+  Object.assign(collinear.observations.crossings[0], {
+    geometry: 'collinear',
+    dot: 'present',
+    resolution: 'connected',
+  });
+  const undrawable = renderWithoutMutation(collinear, { backend: 'svg' });
+  assert.equal(undrawable.report.crossings[0].geometry, 'collinear');
+  assert.match(undrawable.svg, /GEOMETRY NOT DEPICTED: collinear/);
+  const confirmed = structuredClone(collinear);
+  Object.assign(confirmed.observations.crossings[0], {
+    bridge: 'present',
+    resolution: 'disconnected',
+    user_confirmation: { kind: 'user-confirmation', note: '端头未接触' },
+  });
+  const reviewed = renderWithoutMutation(confirmed, { backend: 'svg' });
+  assert.equal(reviewed.report.crossings[0].user_confirmed, true);
+  assert.equal(reviewed.report.crossings[0].resolution, 'disconnected');
+});
+
 test('explicit non-X/T geometry keeps the declared state, not an invented crossing glyph', () => {
   for (const [geometry, marks, resolution] of [
     ['collinear', { dot: 'present', bridge: 'absent' }, 'connected'],
@@ -494,7 +529,7 @@ test('explicit non-X/T geometry keeps the declared state, not an invented crossi
       const result = renderWithoutMutation(ir, { backend });
       const mark = markSvg(result.svg, 'x1');
       assert.equal(mark.label, `x1: ${resolution}`);
-      assert.deepEqual(result.report.crossings, [{ id: 'x1', resolution }]);
+      assert.deepEqual(project(result.report.crossings), [{ id: 'x1', resolution }]);
       assert.deepEqual(result.report.unresolved_crossings, []);
       assert.deepEqual(mark.lines, []);
       assert.deepEqual(mark.circles, []);

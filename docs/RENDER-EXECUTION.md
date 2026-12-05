@@ -69,6 +69,10 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 使用支持 UTF-8 字节重定向的 PowerShell 7.4+ 或等效终端。退出 `0` 才表示生成了回读 JSON；`2` 表示原 SVG 的摘要与转录记录不符，`1` 表示输入无效。失败时命令不会输出回读 JSON，但 shell 重定向仍可能创建空文件。脚本不读固定夹具、不解析 SVG，也不校验图面或转录来源；当前源码摘要只绑定传入的源码，仍须用执行回执把它与原产物对应起来。用[联合核对命令](#联合核对执行回执与回读记录)检查最终分组及两份回执，保留原转录及「按图面网标」的说明。
 
+## 交点报告的披露字段
+
+渲染报告的 `crossings` 除 `id` 与 `resolution` 外，还按实际观察披露 `geometry`、`dot`、`bridge`、`evidence_strength`，人工确认过的交点另标 `user_confirmed: true`。这样消费方不必解析 SVG 图例就能知道某个交点的几何未被绘制（例如 `collinear`/`other` 的 `GEOMETRY NOT DEPICTED`），以及该判定依据是直接标记还是人工复核。字段只做披露，不改变 IR、拓扑指纹、连通判定或失败关闭条件。
+
 ## 预设优先级与严格档位
 
 `options.preset` 是单次调用的操作者选择，始终优先。未显式给出时，操作者配置的严格档位（如 `gbt-strict`、`iec-standard`）不会被 IR 内的 `render_request.preset` 降级：只有 IR 请求同为严格档位时才按 IR 的选择走；非严格配置仍可沿用 IR 请求。显式文本入口 `draw_text` 也不再固定用 `default`，同样遵守该优先级，因此在严格配置下返回 `SYMBOL_UNVERIFIED` 而不是产出未核验预览。回归覆盖「IR 请求降级被拒」「显式单次选择仍可预览」「无 IR 请求时沿用配置」三种情形；这属于操作者授权层，不改动 IR、拓扑指纹或任何已记录的标准结论。
