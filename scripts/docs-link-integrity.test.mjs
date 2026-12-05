@@ -70,6 +70,10 @@ test('every relative documentation link resolves inside the repository', (t) => 
       if (!localStandard.startsWith('..')) continue;
       assert.ok(existsSync(resolved), `${file}: missing ${target}`);
       const anchor = target.split('#')[1];
+      // Line anchors into test files drift silently and have already pointed at
+      // unrelated assertions; link the file or a heading instead.
+      if (anchor && /^L\d+/u.test(anchor) && /(?:^|\/)tests\//u.test(path))
+        assert.fail(`${file}: use a file link, not a line anchor: ${target}`);
       // '#L12' line anchors are a GitHub file-view feature, not headings.
       if (anchor && /[^/]+\.(?:md)$/u.test(path) && !/^L\d+(?:-L\d+)?$/u.test(anchor)) {
         const headings = [...readFileSync(resolved, 'utf8').matchAll(/^#{1,6}\s+(.+)$/gmu)].map(
