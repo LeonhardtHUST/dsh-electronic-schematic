@@ -275,7 +275,7 @@ agent-browser --session $session close
 
 ## P0-3 Reader 输出与人工证据
 
-`vp exec node --test tests/host/host.test.js tests/host/reader-admission.test.js`：导出入口 `render`／`render_execute`／`netlist`／`simulate`／`simulate_execute` 只在 IR 同时携带 `confirm_crossing` 返回的修订状态、且该状态摘要与 IR 一致时才接受人工复核字段；自报 `user_confirmation`／`resolution_status` 的裸 IR 返回 `IR_CONFIRMATION_UNVERIFIED`。触发导出的复核记录还必须由本进程 `confirm_crossing` 实际写入；`validate` 现发的状态、伪造 history 或客户端自造状态都不能放行。进程重启后旧的复核记录需重新确认，这是有意的失败关闭取舍。Reader 在校验拓扑前拒绝模型输出中的 `revision_state`、交点 `user_confirmation` 或不确定项 `resolution_status`，返回 `READER_INVALID_IR`，不输出部分 IR。Reader 也拒绝自报 `convention_verified: true` 或缺少局部观察支撑的确定交点；同网名和自报 `evidence_strength` 都不能代替观察。明确圆点的正例仍保留原观测，状态只能为 `draft` 或 `provisional`，原生结构化 IR 和人工确认流程不变。本地模拟只验证 Reader 的输出边界，不验证通用 IR 的证据真实性；T14 的真实 Reader 单样本证据另见上表。
+`vp exec node --test tests/host/host.test.js tests/host/reader-admission.test.js`：导出与只读分析入口 `render`／`render_execute`／`netlist`／`simulate`／`simulate_execute`／`erc`／`report`／`components_csv` 只在 IR 同时携带 `confirm_crossing` 返回的修订状态、且该状态摘要与 IR 一致时才接受人工复核字段；自报 `user_confirmation`／`resolution_status` 的裸 IR 返回 `IR_CONFIRMATION_UNVERIFIED`。触发导出的复核记录还必须由本进程 `confirm_crossing` 实际写入；`validate` 现发的状态、伪造 history 或客户端自造状态都不能放行。进程重启后旧的复核记录需重新确认，这是有意的失败关闭取舍。Reader 在校验拓扑前拒绝模型输出中的 `revision_state`、交点 `user_confirmation` 或不确定项 `resolution_status`，返回 `READER_INVALID_IR`，不输出部分 IR。Reader 也拒绝自报 `convention_verified: true` 或缺少局部观察支撑的确定交点；同网名和自报 `evidence_strength` 都不能代替观察。明确圆点的正例仍保留原观测，状态只能为 `draft` 或 `provisional`，原生结构化 IR 和人工确认流程不变。本地模拟只验证 Reader 的输出边界，不验证通用 IR 的证据真实性；T14 的真实 Reader 单样本证据另见上表。
 
 ## P0-4 认领消息的有限自动路由
 

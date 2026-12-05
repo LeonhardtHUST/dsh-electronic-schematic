@@ -1390,6 +1390,9 @@ test('self-declared human review cannot authorize netlist or render exports', as
     ['netlist', {}],
     ['render', { options: { backend: 'svg' } }],
     ['simulate', {}],
+    ['erc', {}],
+    ['report', {}],
+    ['components_csv', {}],
   ]) {
     const reply = await operations.operate({ action, ir: clone(forged), ...extra });
     assert.equal(reply.ok, false, action);

@@ -413,6 +413,7 @@ export function createOperations(runtime) {
     },
 
     async report(request) {
+      requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
       const validation = analyzeIR(ir);
       const lifecycle = (() => {
@@ -443,11 +444,13 @@ export function createOperations(runtime) {
     },
 
     async components_csv(request) {
+      requireReviewedState(request, issuedReviews);
       actionOptions(request, []);
       return { csv: exportComponentsCsv(requireIr(request)) };
     },
 
     async erc(request) {
+      requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
       const options = actionOptions(request, ['context']);
       return runERC(ir, { diagram_context: options.context ?? 'engineering_schematic' });
