@@ -38,6 +38,10 @@ test('every relative documentation link resolves inside the repository', () => {
       );
       assert.doesNotMatch(target, /^\/|^[A-Za-z]:[\\/]/u, `${file}: absolute path ${target}`);
       assert.doesNotMatch(target, /(?:^|\/)node_modules\//u, `${file}: vendored path ${target}`);
+      // The standards corpus is a local, ignored reference: CI checkouts do not
+      // have it, but a tracked copy would still be wrong (checked below).
+      const localStandard = relative(join(root, 'docs/standards'), resolved);
+      if (!localStandard.startsWith('..')) continue;
       assert.ok(existsSync(resolved), `${file}: missing ${target}`);
       checked += 1;
     }

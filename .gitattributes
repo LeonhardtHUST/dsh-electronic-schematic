@@ -1,5 +1,6 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Check text files out with LF on every platform so byte-bound evidence
+# and line-oriented fixtures compare identically; binary files stay untouched.
+* text=auto eol=lf
 
 # Preserve the delivery archive's exact source bytes for MANIFEST verification.
 spec/delivery-v1.0/** -text

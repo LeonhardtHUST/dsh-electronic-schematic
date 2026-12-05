@@ -198,9 +198,9 @@ test('parseArgs：默认值来自显式参数', () => {
     repoRoot: '/repo',
   });
   assert.equal(options.profile, PROFILE);
-  assert.equal(options.dshHome, '/home/tester/.dsh');
+  assert.equal(options.dshHome, resolve('/home/tester/.dsh'));
   assert.equal(options.dsh, 'dsh');
-  assert.equal(options.artifactsDir, '/repo/.dsh-install');
+  assert.equal(options.artifactsDir, resolve('/repo/.dsh-install'));
   assert.equal(options.from, undefined);
   assert.equal(options.skipBuild, false);
   assert.equal(options.dryRun, false);
@@ -218,7 +218,7 @@ test('parseArgs：DSH_HOME 可缺省，但 $DSH_PROFILE 不再作为目标 profi
   });
   assert.equal(options.profile, PROFILE);
   assert.equal(options.dshHome, resolve('/work', 'relative/home'));
-  assert.equal(options.artifactsDir, '/repo/.dsh-install');
+  assert.equal(options.artifactsDir, resolve('/repo/.dsh-install'));
   assert.throws(
     () =>
       parseArgs([], {
