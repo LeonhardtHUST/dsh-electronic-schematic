@@ -436,10 +436,12 @@ export function createOperations(runtime) {
     },
 
     async simulate(request) {
+      requireReviewedState(request);
       return prepareSimulation(requireIr(request), actionOptions(request, SIMULATION_OPTIONS));
     },
 
     async simulate_execute(request, { agent, signal }) {
+      requireReviewedState(request);
       const ir = requireIr(request);
       const options = actionOptions(request, SIMULATION_OPTIONS);
       if (typeof simulationRunner !== 'function' || typeof authorizeSimulation !== 'function')
