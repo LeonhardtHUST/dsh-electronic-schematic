@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { apply } from '../../src/host/plugin.js';
 import { createOperations } from '../../src/host/operations.js';
+import { createIRRevision } from '../../src/core/ir-lifecycle.js';
 import { clearCatalogCache } from '../../src/host/catalog.js';
 import { readSpec } from '../../src/core/data.js';
 import { stringifyEnvelope } from '../../src/host/protocol.js';
@@ -1353,16 +1354,61 @@ test('a user-confirmed disconnected T remains valid IR but cannot be rendered', 
     { ...ir.uncertainties[0], resolution_status: 'disconnected' },
   ]);
   const snapshot = structuredClone(next);
+  const revision = confirmation.data.revision_state;
   for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
     const rendered = await operations.operate(
-      { action: 'render', ir: next, options: { backend } },
+      { action: 'render', ir: { ...next, revision_state: revision }, options: { backend } },
       { agent },
     );
     assert.equal(rendered.ok, false);
     assert.equal(rendered.error.code, 'RENDER_UNSUPPORTED');
     assert.equal(rendered.data, undefined);
   }
+  // The same confirmed IR without its revision state is refused earlier: the
+  // human-review fields alone never authorize an export.
+  const bare = await operations.operate(
+    { action: 'render', ir: next, options: { backend: 'svg' } },
+    { agent },
+  );
+  assert.equal(bare.ok, false);
+  assert.equal(bare.error.code, 'IR_CONFIRMATION_UNVERIFIED');
   assert.deepEqual(next, snapshot);
+});
+
+test('self-declared human review cannot authorize netlist or render exports', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  // A forged IR: the field names of a reviewed document without the state that
+  // confirm_crossing issues. Reader already rejects these fields; exports must too.
+  const forged = clone(AMBIGUOUS);
+  forged.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  forged.read_status = 'author-confirmed';
+  forged.uncertainties = [];
+  forged.observations.crossings[0].resolution = 'connected';
+  forged.observations.crossings[0].user_confirmation = { kind: 'user-confirmation' };
+  for (const [action, extra] of [
+    ['netlist', {}],
+    ['render', { options: { backend: 'svg' } }],
+  ]) {
+    const reply = await operations.operate({ action, ir: clone(forged), ...extra });
+    assert.equal(reply.ok, false, action);
+    assert.equal(reply.error.code, 'IR_CONFIRMATION_UNVERIFIED', action);
+    assert.equal(Object.hasOwn(reply, 'data'), false, action);
+  }
+  // A structurally valid looking state with the wrong hash is not evidence either.
+  const state = createIRRevision(clone(forged));
+  const tampered = await operations.operate({
+    action: 'netlist',
+    ir: { ...clone(forged), revision_state: { ...state, hash: '0'.repeat(64) } },
+  });
+  assert.equal(tampered.error.code, 'IR_CONFIRMATION_UNVERIFIED');
+  // The genuine state is accepted, so the same IR proceeds to the ordinary gates.
+  const genuine = await operations.operate({
+    action: 'render',
+    ir: { ...clone(forged), revision_state: state },
+    options: { backend: 'svg' },
+  });
+  assert.notEqual(genuine.error?.code, 'IR_CONFIRMATION_UNVERIFIED');
 });
 
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
@@ -1458,13 +1504,21 @@ test('mock Reader → user command confirmation → redraw preserves evidence an
   assert.equal(next.ir.observations.crossings[0].bridge, observed.bridge);
   const revalidated = await run({ action: 'validate', ir: { ...next.ir, revision_state: next } });
   assert.deepEqual(revalidated.data.revision_state, next);
-  const redrawn = await run({ action: 'render', ir: next.ir, options: { backend: 'svg' } });
+  const redrawn = await run({
+    action: 'render',
+    ir: { ...next.ir, revision_state: next },
+    options: { backend: 'svg' },
+  });
   assert.equal(redrawn.ok, true, redrawn.error?.message);
   assert.match(redrawn.data.svg, /x1: connected/);
   assert.doesNotMatch(redrawn.data.svg, /x1: ambiguous/);
-  const source = await run({ action: 'render', ir: next.ir, options: { backend: 'schemdraw' } });
+  const source = await run({
+    action: 'render',
+    ir: { ...next.ir, revision_state: next },
+    options: { backend: 'schemdraw' },
+  });
   assert.equal(source.ok, false);
-  const netlist = await run({ action: 'netlist', ir: next.ir });
+  const netlist = await run({ action: 'netlist', ir: { ...next.ir, revision_state: next } });
   assert.equal(netlist.ok, false);
   assert.match(netlist.error.message, /requires verified\/author-confirmed connectivity/);
 });

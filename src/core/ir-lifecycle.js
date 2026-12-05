@@ -218,9 +218,9 @@ export function applyCrossingConfirmation(state, request) {
   });
 }
 
-export function applyRenderRevision(state, request) {
+/** Shape and hash check of a revision state; returns it unchanged. */
+export function validateIRRevision(state) {
   requireRecord(state, 'IR revision state');
-  requireRecord(request, 'render revision');
   if (
     !Number.isSafeInteger(state.revision) ||
     state.revision < 0 ||
@@ -230,6 +230,12 @@ export function applyRenderRevision(state, request) {
     fail('IR_REVISION_INVALID', 'Invalid revision state');
   if (hashIR(state.ir) !== state.hash)
     fail('IR_HASH_MISMATCH', 'IR differs from its revision hash');
+  return state;
+}
+
+export function applyRenderRevision(state, request) {
+  validateIRRevision(state);
+  requireRecord(request, 'render revision');
   if (request.expectedRevision !== state.revision || request.expectedHash !== state.hash)
     fail('IR_REVISION_CONFLICT', 'Revision or hash changed; reload before editing');
   if (

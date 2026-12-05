@@ -19,6 +19,8 @@ import {
   topologyFingerprint,
   createIRRevision,
   applyCrossingConfirmation,
+  hashIR,
+  validateIRRevision,
 } from '../core/ir-lifecycle.js';
 import { runERC } from '../core/erc.js';
 import { exportComponentsCsv } from '../core/components-csv.js';
@@ -108,6 +110,36 @@ function requireAgent(env) {
 function requireIr(request) {
   if (!request.ir) throw new ProtocolError('INVALID_REQUEST', 'ir is required for this action');
   return request.ir;
+}
+
+const hasHumanReview = (ir) =>
+  (Array.isArray(ir?.observations?.crossings)
+    ? ir.observations.crossings.some((crossing) => Object.hasOwn(crossing, 'user_confirmation'))
+    : false) ||
+  (Array.isArray(ir?.uncertainties)
+    ? ir.uncertainties.some((item) => Object.hasOwn(item, 'resolution_status'))
+    : false);
+
+// Human review is written only by confirm_crossing, which returns the matching
+// revision state. A bare IR can carry the same field names, so the export
+// actions accept them only together with that state and its hash.
+function requireReviewedState(request) {
+  const raw = requireIr(request);
+  const { revision_state: state, ...ir } = raw;
+  if (!hasHumanReview(ir)) return;
+  const unverified = () =>
+    new ProtocolError(
+      'IR_CONFIRMATION_UNVERIFIED',
+      'human review fields require the revision state returned by confirm_crossing',
+    );
+  if (!state) throw unverified();
+  let validated;
+  try {
+    validated = validateIRRevision(state);
+  } catch {
+    throw unverified();
+  }
+  if (validated.hash !== hashIR(ir)) throw unverified();
 }
 
 function safeRoute(route) {
@@ -532,6 +564,7 @@ export function createOperations(runtime) {
     },
 
     async netlist(request) {
+      requireReviewedState(request);
       const ir = requireIr(request);
       const job = startJob(readConfig(), { action: 'netlist' });
       validateIRLifecycle(ir);
@@ -542,6 +575,7 @@ export function createOperations(runtime) {
     },
 
     async render(request) {
+      requireReviewedState(request);
       const ir = requireIr(request);
       const options = actionOptions(request, RENDER_OPTIONS);
       const job = startJob(readConfig(), { action: 'render' });
@@ -590,6 +624,7 @@ export function createOperations(runtime) {
     async render_execute(request, env) {
       const agent = requireAgent(env);
       const { signal } = env;
+      requireReviewedState(request);
       const ir = requireIr(request);
       const options = actionOptions(request, [...RENDER_OPTIONS, 'timeoutMs']);
       const job = startJob(readConfig(), { action: 'render_execute' });
