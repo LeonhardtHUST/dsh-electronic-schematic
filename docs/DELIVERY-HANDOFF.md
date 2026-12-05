@@ -12,6 +12,21 @@
 - **绘图与仿真**：[RLC 双后端](evidence/rlc-backends/README.md)和[运放双后端](evidence/opamp-backends/README.md)已直接执行、打开 SVG 和独立回读；特殊器件只有[内置预览](evidence/builtin-package-preview/README.md)证据。真实 ngspice-42 证据仅限固定 RLC 的[工作点](evidence/rlc-ngspice/README.md)与[两份冻结波形](evidence/rlc-ngspice-waveform/README.md)。这些均不证明 DSH 已提供安全执行 runner 或授权界面。
 - **Reader 与 Token**：已取得[固定 RLC PNG](evidence/reader-rlc/README.md)、[合成混合标准图](evidence/reader-mixed/README.md)、[低清照片裁片](evidence/reader-photo/README.md)和[负例](CHECKPOINT-85.md)的原生 Reader 证据。在同一安装后工作流里，真实图片结果的人工复核与重绘仍未串起来。T16 [off/auto/always 各十轮](evidence/t16-three-arm/README.md)已完成，证据为单模型宿主快照与实际请求用量，不是最终 provider wire 或因果归因。
 
+## 近期加固索引（第 180–227 轮）
+
+| 主题           | 关键提交                                   | 说明                                                                                        |
+| -------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| 严格预设优先级 | `d0d780f`                                  | IR 内 `render_request` 不能降级操作者配置的严格档位；`draw_text` 同规则                     |
+| 复核凭据       | `c1cceef`、`c650713`、`4f72699`            | 凭据须由本进程 `confirm_crossing` 签发；按类型／`document_id`／拓扑指纹绑定；改判撤销旧记录 |
+| 门禁覆盖       | `00ebb9d`、`6fc5b05`、`913adf8`、`3893908` | 仿真与只读分析入口纳入；门禁上移到分派层并覆盖 `options.ir`；图片来源自证约定按复核字段处理 |
+| 字段与历史     | `49cb87a`、`fb42334`、`6cbdc5d`、`a4ea4f0` | 不确定项不得重复交点字段；历史链校验；`validate` 不回显破损状态                             |
+| 报告披露       | `4fa687a`                                  | 交点报告增列几何、标记、证据强度与人工确认                                                  |
+| 跨平台 CI      | `1e1d05c`、`1c8615a`、`f40bde4`            | LF 检出、路径按平台锚定、行尾策略回归；修复后 CI 尚未运行                                   |
+| 文档可追溯     | `e601480`、`ccbce78`、`5cb5532`            | 标题锚点校验、根文档纳入、禁止 tests 行号锚点；T01/T03/T07/T10/T17/T18 证据修正             |
+| 当前候选包     | `4cbb0a3`                                  | 458,345 字节／87 成员，包内字节与检出一致，未安装                                           |
+
+这些提交都是本地签名提交、未推送；CI 运行与安装后工作台仍未验证，不构成发布或运行时放行。
+
 ## 验收目标（type:goal）
 
 以 [PRD v1.0](../spec/delivery-v1.0/DSH-Schematic-PRD.md) 和 [验收契约](../spec/delivery-v1.0/acceptance.yaml) 为准。按[功能矩阵](FEATURE-MATRIX.md)和[T01–T18 证据表](ACCEPTANCE.md)推进，不将测试数量或截图作为总体完成凭据。长期范围包括 P1、P2。
