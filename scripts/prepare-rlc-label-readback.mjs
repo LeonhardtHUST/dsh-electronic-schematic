@@ -4,6 +4,7 @@ import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
+import { parseUniqueJson } from '../src/core/json-text.js';
 import { executionPolicy } from '../src/render/executor.js';
 import { readBounded } from './bounded-read.mjs';
 
@@ -70,13 +71,13 @@ export function main(args) {
   let source, artifact, data;
   try {
     const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+    const json = utf8.decode(readBounded(args[3], 64 * 1024, 'observations'));
+    if (json.startsWith('\uFEFF')) invalid();
+    data = parseUniqueJson(json);
+    validate(data);
     source = readBounded(args[1], sourceLimitBytes, 'source');
     utf8.decode(source); // Validate without normalizing BOM or line endings in the digest.
     artifact = readBounded(args[2], artifactLimitBytes, 'artifact');
-    const json = utf8.decode(readBounded(args[3], 64 * 1024, 'observations'));
-    if (json.startsWith('\uFEFF')) invalid();
-    data = JSON.parse(json);
-    validate(data);
   } catch {
     invalid();
   }

@@ -36,6 +36,7 @@ function fixture(t, backend = 'circuitikz') {
   const root = realpathSync(tmpdir());
   const dir = realpathSync(mkdtempSync(join(root, prefix)));
   t.after(() => {
+    assert.equal(realpathSync(dir), dir);
     assert.equal(dirname(dir), root);
     assert.ok(basename(dir).startsWith(prefix));
     rmSync(dir, { recursive: true });
@@ -229,6 +230,27 @@ for (const [name, mutate] of [
     assert.throws(() => prepare(f.args));
   });
 }
+
+test('ambiguous transcription keys cannot change the selected reference or terminal label', (t) => {
+  const f = fixture(t);
+  const json = JSON.stringify(f.observations);
+  for (const changed of [
+    json.replace('{', '{"reference_ground_label":"GND",'),
+    json.replace('"net_label":', '"net_\\u006cabel":"GND","net_label":'),
+  ]) {
+    assert.notEqual(changed, json);
+    f.save(Buffer.from(changed));
+    assert.throws(() => prepare(f.args), { code: 'LABEL_READBACK_INVALID' });
+    const result = spawnSync(process.execPath, [script, ...f.args], {
+      encoding: 'utf8',
+      timeout: 15000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, 'LABEL_READBACK_INVALID\n');
+  }
+});
 
 test('declared artifact digest mismatch yields exit 2 with no envelope', (t) => {
   const f = fixture(t);

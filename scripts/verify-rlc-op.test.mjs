@@ -317,6 +317,21 @@ for (const [name, change] of [
   });
 }
 
+test('rejects duplicate execution and scalar fields even when the last value matches its digest', (t) => {
+  const f = fixture(t);
+  const json = JSON.stringify(f.receipt);
+  for (const [key, replacement] of [
+    [
+      '"source_execution":"executed"',
+      '"source_execution":"not-executed","source_execution":"executed"',
+    ],
+    ['"values":[10]', '"values":[-10],"\\u0076alues":[10]'],
+  ]) {
+    assert.ok(json.includes(key));
+    invalid(run(f, Buffer.from(json.replace(key, replacement))));
+  }
+});
+
 test('rejects wrapped receipt, BOM, invalid UTF-8, missing files and extra arguments', (t) => {
   const f = fixture(t);
   invalid(run(f, { ok: true, data: f.receipt }));

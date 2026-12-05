@@ -5,6 +5,7 @@ import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
+import { parseUniqueJson } from '../src/core/json-text.js';
 import { canonicalJson } from '../src/core/simulation-runner.js';
 import { readBounded } from './bounded-read.mjs';
 
@@ -101,7 +102,7 @@ export function main(args) {
     utf8.decode(netlist);
     const json = utf8.decode(readBounded(args[1], 1024 * 1024, 'receipt'));
     if (json.startsWith('\uFEFF')) fail();
-    data = JSON.parse(json);
+    data = parseUniqueJson(json);
     validate(data);
   } catch {
     fail();
