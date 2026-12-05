@@ -33,7 +33,16 @@
 
 ## 干净归档运行（无 .git）
 
-用 `git archive HEAD` 解出只含已提交文件的树，链接本机已安装依赖后运行 `vp exec node --test tests scripts`：**1452 项中 1448 通过、4 跳过、0 失败**。跳过的是两支行尾策略与两条文档链接用例——它们需要 `.git` 读取属性／跟踪状态，在没有 `.git` 的归档中显式 skip，而不是报错。该运行说明当前 HEAD 不依赖未提交文件，但仍不是 Windows 或 GitHub CI 运行。
+用 `git archive HEAD` 解出只含已提交文件的树，链接本机已安装依赖后运行 `vp exec node --test tests scripts`：
+
+```sh
+OUT=$(mktemp -d)
+git archive HEAD | tar -x -C "$OUT"
+ln -s "$PWD/node_modules" "$OUT/node_modules"
+(cd "$OUT" && vp exec node --test tests scripts)
+```
+
+**1452 项中 1448 通过、4 跳过、0 失败**。跳过的是两支行尾策略与两条文档链接用例——它们需要 `.git` 读取属性／跟踪状态，在没有 `.git` 的归档中显式 skip，而不是报错。该运行说明当前 HEAD 不依赖未提交文件，但仍不是 Windows 或 GitHub CI 运行。
 
 ## 未验证
 
