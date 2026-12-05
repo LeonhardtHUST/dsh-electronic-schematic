@@ -16,3 +16,18 @@ export function crossingTargetOwners(ids) {
 export function isOpenCrossingQuestion(status) {
   return status === undefined || status === 'unresolved';
 }
+
+/** Keys only a crossing observation may carry; an uncertainty repeating them
+ * could later be mistaken for a confirmed crossing record. */
+export const CROSSING_ONLY_FIELDS = Object.freeze([
+  'wire_a',
+  'wire_b',
+  'xy',
+  'resolution',
+  'geometry',
+  'dot',
+  'bridge',
+  'endpoint_touches_other_wire',
+  'user_confirmation',
+  'reason',
+]);

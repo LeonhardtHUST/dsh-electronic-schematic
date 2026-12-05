@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto';
-import { crossingTargetOwners, isOpenCrossingQuestion } from './crossing-targets.js';
+import {
+  CROSSING_ONLY_FIELDS,
+  crossingTargetOwners,
+  isOpenCrossingQuestion,
+} from './crossing-targets.js';
 import { assertSafeData, requireRecord } from './data.js';
 import { analyzeIR } from './topology.js';
 
@@ -23,6 +27,12 @@ export function inspectIRVersion(ir) {
 }
 export function validateIRLifecycle(ir) {
   inspectIRVersion(ir);
+  // A review record belongs to an observation. An uncertainty repeating a
+  // crossing's fields is rejected before any consumer could merge them.
+  for (const uncertainty of Array.isArray(ir.uncertainties) ? ir.uncertainties : []) {
+    if (CROSSING_ONLY_FIELDS.some((field) => Object.hasOwn(uncertainty, field)))
+      fail('IR_INVALID', 'Uncertainty entries must not repeat crossing observation fields');
+  }
   const report = analyzeIR(ir);
   if (!report.valid) fail('IR_INVALID', 'IR schema or topology check failed', report.errors);
   const ambiguous = report.topology.ambiguous_crossings;

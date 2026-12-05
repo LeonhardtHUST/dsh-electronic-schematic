@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { readSpec, validateIR } from '../core/data.js';
 import { resolveCrossing } from '../core/crossings.js';
+import { CROSSING_ONLY_FIELDS } from '../core/crossing-targets.js';
 import { validateIRLifecycle } from '../core/ir-lifecycle.js';
 import { resolveReader } from '../core/routing.js';
 import { ProtocolError } from './protocol.js';
@@ -255,21 +256,6 @@ function downgradeStatus(ir) {
   ir.read_status = 'provisional';
   return { claimed, downgraded: true };
 }
-
-// Keys that only a crossing observation may carry. An uncertainty that repeats
-// them could be mistaken for a crossing record after a human confirmation.
-const CROSSING_ONLY_FIELDS = [
-  'wire_a',
-  'wire_b',
-  'xy',
-  'resolution',
-  'geometry',
-  'dot',
-  'bridge',
-  'endpoint_touches_other_wire',
-  'user_confirmation',
-  'reason',
-];
 
 /** Reader observations are never a record of the user's review. */
 function rejectReviewFields(ir) {
