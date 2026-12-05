@@ -1,5 +1,5 @@
 import { assertSafeData, has, uniqueIds, validateIR } from './data.js';
-import { resolveCrossing } from './crossings.js';
+import { crossingLocation, resolveCrossing } from './crossings.js';
 
 export class UnionFind {
   constructor(items) {
@@ -22,6 +22,38 @@ export class UnionFind {
     if (x !== y) this.parent.set(y, x);
   }
 }
+const SITE_OBSERVATIONS = [
+  ['resolution', 'conflicting resolutions'],
+  ['geometry', 'conflicting geometry'],
+  ['dot', 'conflicting dot observations'],
+  ['bridge', 'conflicting bridge observations'],
+  ['endpoint_touches_other_wire', 'conflicting endpoint contacts'],
+];
+
+function rememberSite(sites, key, crossing) {
+  const evidence = sites.get(key);
+  if (!evidence) {
+    // Most sites have one observation. Refer to it directly instead of
+    // allocating provenance objects for every field on that path.
+    sites.set(key, { first: crossing });
+    return;
+  }
+  for (const [field, diagnostic] of SITE_OBSERVATIONS) {
+    const value = crossing[field];
+    if (value === undefined || value === 'unknown') continue;
+    const first = evidence.first[field];
+    const previous =
+      first === undefined || first === 'unknown' ? evidence.additional?.[field] : evidence.first;
+    if (previous && previous[field] !== value)
+      throw new Error(
+        `crossings ${previous.id}, ${crossing.id}: ${diagnostic} at the same crossing site`,
+      );
+    // Only allocate supplemental provenance when a later reading supplies a
+    // definite field missing in the first one. Never replace that evidence.
+    if (!previous) (evidence.additional ??= {})[field] = crossing;
+  }
+}
+
 export function extractTopology(doc) {
   assertSafeData(doc);
   const { wires = [], crossings = [] } = doc.observations ?? {};
@@ -43,6 +75,8 @@ export function extractTopology(doc) {
       pinOwner.set(pin, w.id);
     }
   }
+  const sites = new Map();
+  const determinatePairs = new Map();
   for (const cross of crossings) {
     if (!names.has(cross.wire_a) || !names.has(cross.wire_b))
       throw new Error(`crossing ${cross.id}: references unknown wires`);
@@ -50,8 +84,27 @@ export function extractTopology(doc) {
       throw new Error(`crossing ${cross.id}: must reference distinct wires`);
     if (!['connected', 'disconnected', 'ambiguous'].includes(cross.resolution))
       throw new Error(`crossing ${cross.id}: invalid resolution`);
+    const { pair, site } = crossingLocation(cross);
+    if (site !== null) rememberSite(sites, site, cross);
+    if (cross.resolution === 'ambiguous') {
+      ambiguous.push(cross.id);
+      continue;
+    }
+    // Without positions we cannot tell whether opposing decisions describe
+    // separate crossings. Refuse the assertion rather than guessing a merge.
+    const decisions = determinatePairs.get(pair) ?? new Map();
+    const opposite = cross.resolution === 'connected' ? 'disconnected' : 'connected';
+    const conflicting = decisions.get(opposite);
+    if (conflicting && (site === null || conflicting.unlocatedId !== undefined))
+      throw new Error(
+        `crossings ${conflicting.unlocatedId ?? conflicting.id}, ${cross.id}: cannot distinguish opposed crossing locations`,
+      );
+    decisions.set(cross.resolution, {
+      id: cross.id,
+      unlocatedId: site === null ? cross.id : decisions.get(cross.resolution)?.unlocatedId,
+    });
+    determinatePairs.set(pair, decisions);
     if (cross.resolution === 'connected') uf.union(cross.wire_a, cross.wire_b);
-    if (cross.resolution === 'ambiguous') ambiguous.push(cross.id);
   }
   const groups = new Map();
   for (const w of wires) {
@@ -150,6 +203,10 @@ export function analyzeIR(ir) {
   if (!validation.valid) return { ...validation, crossings: [], topology: null };
   const errors = [],
     interpretation = ir.interpretation;
+  // A direct IR submission can still describe an image observation. Treat an
+  // explicit Reader record as image-derived too, regardless of the source label.
+  const imageDerived =
+    ['photo', 'scan', 'screenshot'].includes(ir.source.kind) || has(ir.provenance ?? {}, 'reader');
   const crossings = ir.observations.crossings.map((cross) => {
     const observed = resolveCrossing(cross, {
       convention: interpretation.crossing_convention,
@@ -159,6 +216,13 @@ export function analyzeIR(ir) {
       has(cross, key),
     );
     const userConfirmed = cross.user_confirmation?.kind === 'user-confirmation';
+    if (imageDerived && !userConfirmed && !hasEvidence && cross.resolution !== 'ambiguous') {
+      errors.push(
+        `crossing ${cross.id}: a determinate image crossing requires local observation evidence or user confirmation`,
+      );
+      // Do not let a rejected image claim join traces in the diagnostic topology.
+      return { ...cross, ...observed };
+    }
     if (!userConfirmed && hasEvidence && cross.resolution !== observed.resolution)
       errors.push(
         `crossing ${cross.id}: declared ${cross.resolution} conflicts with evidence (${observed.resolution})`,
@@ -177,5 +241,9 @@ export function analyzeIR(ir) {
   } catch (error) {
     errors.push(error.message);
   }
-  return { valid: errors.length === 0, errors: [...new Set(errors)], crossings, topology };
+  const valid = errors.length === 0;
+  // Keep the normalized groups for diagnosis without advertising readiness
+  // when observations contradict declarations or terminal assignments.
+  if (topology && !valid) topology.safe_for_full_netlist = false;
+  return { valid, errors: [...new Set(errors)], crossings, topology };
 }

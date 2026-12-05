@@ -40,16 +40,51 @@ for (const [event, options, expected] of [
   [x(), { convention: 'plain_bridge', convention_verified: false }, 'ambiguous'],
   [x({ dot: 'present', bridge: 'present' }), {}, 'ambiguous'],
   [x({ geometry: 'T', endpoint_touches_other_wire: true }), {}, 'connected'],
+  [x({ geometry: 'T', endpoint_touches_other_wire: true, dot: 'unknown' }), {}, 'connected'],
+  [x({ geometry: 'T', endpoint_touches_other_wire: true, bridge: 'unknown' }), {}, 'ambiguous'],
+  [x({ geometry: 'T', endpoint_touches_other_wire: false, bridge: 'present' }), {}, 'disconnected'],
+
   [x({ geometry: 'T' }), {}, 'ambiguous'],
   [x({ geometry: 'collinear' }), {}, 'ambiguous'],
   [x({ dot: 'unknown' }), {}, 'ambiguous'],
 ])
   test(`crossing ${JSON.stringify(event)} ${JSON.stringify(options)}`, () =>
     assert.equal(resolveCrossing(event, options).resolution, expected));
+test('an omitted bridge observation is not evidence that a T touch lacks a bridge', () => {
+  const event = x({ geometry: 'T', endpoint_touches_other_wire: true });
+  delete event.bridge;
+  assert.equal(resolveCrossing(event).resolution, 'ambiguous');
+});
+
+test('a verified convention does not turn missing crossing geometry into a bare X', () => {
+  const observed = x();
+  const unspecified = { ...observed };
+  delete unspecified.geometry;
+  for (const [convention, expected] of [
+    ['dot_plain', 'disconnected'],
+    ['plain_bridge', 'connected'],
+  ]) {
+    const options = { convention, convention_verified: true };
+    assert.equal(resolveCrossing(observed, options).resolution, expected);
+    assert.equal(resolveCrossing(unspecified, options).resolution, 'ambiguous');
+    assert.equal(
+      resolveCrossing({ ...unspecified, dot: 'present' }, options).resolution,
+      'connected',
+    );
+    assert.equal(
+      resolveCrossing({ ...unspecified, bridge: 'present' }, options).resolution,
+      'disconnected',
+    );
+  }
+});
+
 test('convention inference is never verified by image marks alone', () => {
   assert.equal(inferConvention([x({ bridge: 'present' })]).convention, 'unknown');
   assert.ok(inferConvention([x({ bridge: 'present' })]).candidates.includes('plain_bridge'));
-  const result = inferConvention([x({ dot: 'present' }), x({ id: 'x2', bridge: 'present' })]);
+  const result = inferConvention([
+    x({ dot: 'present', xy: [10, 20] }),
+    x({ id: 'x2', bridge: 'present', xy: [30, 40] }),
+  ]);
   assert.equal(result.convention, 'dot_bridge');
   assert.equal(result.certainty, 'suggestive');
   assert.equal(inferConvention([]).certainty, 'insufficient');
@@ -58,6 +93,63 @@ test('convention inference is never verified by image marks alone', () => {
   assert.throws(() => resolveCrossing(x({ dot: 'maybe' })));
   assert.throws(() => resolveCrossing(x({ geometry: 'Y' })));
 });
+test('only an observed X geometry contributes to X convention hints', () => {
+  const dot = x({ dot: 'present', xy: [10, 20] });
+  const bridge = x({ id: 'x2', bridge: 'present', xy: [30, 40] });
+  const unspecified = { ...dot };
+  delete unspecified.geometry;
+  assert.deepEqual(inferConvention([unspecified, bridge]), inferConvention([bridge]));
+  assert.equal(
+    resolveCrossing(unspecified).resolution,
+    'connected',
+    'a direct dot still counts locally',
+  );
+  assert.deepEqual(
+    inferConvention([unspecified, { ...dot, id: 'repeat' }, bridge]),
+    inferConvention([dot, bridge]),
+  );
+});
+
+test('conflicting marks at one crossing do not count as distinct evidence for a convention', () => {
+  const conflict = x({ xy: [10, 20], dot: 'present', bridge: 'present' });
+  const snapshot = structuredClone(conflict);
+  const dot = x({ id: 'x2', xy: [20, 30], dot: 'present' });
+  const bridge = x({ id: 'x3', xy: [30, 40], bridge: 'present' });
+  assert.equal(resolveCrossing(conflict).evidence_strength, 'conflict');
+  for (const evidence of [[], [dot], [bridge], [dot, bridge]])
+    assert.deepEqual(inferConvention([conflict, ...evidence]), inferConvention(evidence));
+  assert.deepEqual(conflict, snapshot);
+});
+
+test('convention hints count exact crossing sites, not duplicate or opposing IDs', () => {
+  const dot = x({ xy: [10, 20], dot: 'present' });
+  const duplicate = x({
+    id: 'second-dot',
+    wire_a: 'w2',
+    wire_b: 'w1',
+    xy: [10, 20],
+    dot: 'present',
+  });
+  const bridge = x({ id: 'bridge', wire_a: 'w2', wire_b: 'w1', xy: [10, 20], bridge: 'present' });
+  const nextSite = { ...bridge, id: 'next-site', xy: [10, 21] };
+  const before = structuredClone([dot, duplicate, bridge, nextSite]);
+  assert.deepEqual(inferConvention([dot, duplicate]), inferConvention([dot]));
+  assert.deepEqual(
+    inferConvention([dot, { ...duplicate, dot: 'unknown' }]),
+    inferConvention([dot]),
+  );
+  assert.deepEqual(inferConvention([dot, { ...duplicate, dot: 'absent' }]), inferConvention([]));
+  assert.deepEqual(inferConvention([dot, duplicate, bridge]), inferConvention([]));
+  assert.deepEqual(
+    inferConvention([bridge, dot, duplicate, nextSite]),
+    inferConvention([nextSite]),
+  );
+  assert.deepEqual(inferConvention([dot, nextSite]).evidence, { dots: 1, bridges: 1 });
+  const t = { ...duplicate, geometry: 'T' };
+  assert.deepEqual(inferConvention([dot, t]), inferConvention([]));
+  assert.deepEqual([dot, duplicate, bridge, nextSite], before);
+});
+
 test('ambiguous traces never union; explicit connected/disconnected trace behavior', () => {
   const doc = ambiguous();
   const topology = extractTopology(doc);
@@ -83,6 +175,262 @@ test('scoped labels and shared terminal references form connected groups', () =>
   for (const wire of doc.observations.wires) wire.pins = ['R1.1'];
   assert.equal(extractTopology(doc).groups.length, 1);
 });
+test('independent same-scope labels do not decide an ambiguous or disconnected local crossing', () => {
+  const ir = ambiguous();
+  ir.components[1].terminals['1'] = 'NET_B';
+  for (const [i, wire] of ir.observations.wires.entries()) {
+    wire.net_labels = ['NET_B'];
+    wire.label_scope = `sheet${i + 1}`;
+  }
+  const isolated = analyzeIR(ir);
+  assert.equal(isolated.valid, true);
+  assert.equal(
+    isolated.topology.groups.length,
+    2,
+    'same printed name in different scopes is not a link',
+  );
+
+  ir.observations.wires[1].label_scope = ir.observations.wires[0].label_scope;
+  const unresolved = analyzeIR(ir);
+  assert.equal(unresolved.valid, true);
+  assert.equal(unresolved.topology.groups.length, 1, 'explicit scoped net evidence is independent');
+  assert.equal(unresolved.crossings[0].resolution, 'ambiguous');
+  assert.equal(unresolved.topology.safe_for_full_netlist, false);
+
+  Object.assign(ir.observations.crossings[0], { bridge: 'present', resolution: 'disconnected' });
+  ir.uncertainties = [];
+  const bridged = analyzeIR(ir);
+  assert.equal(bridged.valid, true);
+  assert.equal(
+    bridged.topology.groups.length,
+    1,
+    'non-connection at an intersection is not global net inequality',
+  );
+  assert.equal(bridged.crossings[0].resolution, 'disconnected');
+  assert.equal(bridged.topology.safe_for_full_netlist, true);
+});
+
+test('different IDs and reversed wire order must not resolve conflicting observations at one site', () => {
+  const ir = rc();
+  const dot = x({ xy: [10, 20], dot: 'present', resolution: 'connected' });
+  const bridge = x({
+    id: 'x2',
+    wire_a: 'w2',
+    wire_b: 'w1',
+    xy: [10, 20],
+    bridge: 'present',
+    resolution: 'disconnected',
+  });
+  ir.observations = { wires: [{ id: 'w1' }, { id: 'w2' }], crossings: [dot, bridge] };
+  ir.uncertainties = [];
+  for (const crossings of [
+    [dot, bridge],
+    [bridge, dot],
+  ]) {
+    ir.observations.crossings = crossings;
+    const before = structuredClone(ir);
+    assert.equal(validateIR(ir).valid, true);
+    const analysis = analyzeIR(ir);
+    assert.equal(analysis.valid, false);
+    assert.equal(analysis.topology, null);
+    assert.match(analysis.errors.join('; '), /conflicting resolutions at the same crossing site/u);
+    assert.throws(() => exportSpice(ir), /conflicting resolutions at the same crossing site/u);
+    assert.deepEqual(ir, before);
+  }
+  // A local bridge does not undo a connection between the same wires elsewhere.
+  bridge.xy = [10, 21];
+  const separate = analyzeIR(ir);
+  assert.equal(separate.valid, true);
+  assert.deepEqual(
+    separate.topology.groups.map(({ wires }) => wires),
+    [['w1', 'w2']],
+  );
+  // Identical positions of different wire pairs are not one observation.
+  ir.observations.wires.push({ id: 'w3' });
+  ir.observations.crossings = [dot, { ...bridge, wire_b: 'w3', xy: dot.xy }];
+  const otherPair = analyzeIR(ir);
+  assert.equal(otherPair.valid, true);
+  assert.deepEqual(
+    otherPair.topology.groups.map(({ wires }) => wires),
+    [['w1', 'w2'], ['w3']],
+  );
+  ir.observations.wires.pop();
+  // One unresolved local observation is valid and never merges the traces.
+  ir.observations.crossings = [{ ...dot, bridge: 'present', resolution: 'ambiguous' }];
+  ir.uncertainties = [{ target: dot.id, question: 'Are the two conductors connected here?' }];
+  const unresolved = analyzeIR(ir);
+  assert.equal(unresolved.valid, true);
+  assert.deepEqual(unresolved.topology.ambiguous_crossings, [dot.id]);
+  assert.equal(unresolved.topology.groups.length, 2);
+});
+
+test('equal resolutions do not hide explicit T and X observations at one site', () => {
+  const ir = rc();
+  const fourArms = x({ xy: [10, 20], dot: 'present', resolution: 'connected' });
+  const t = { ...fourArms, id: 't', wire_a: 'w2', wire_b: 'w1', geometry: 'T' };
+  const withoutGeometry = { ...fourArms, id: 'unspecified' };
+  delete withoutGeometry.geometry;
+  ir.observations = { wires: [{ id: 'w1' }, { id: 'w2' }], crossings: [] };
+  for (const crossings of [
+    [fourArms, withoutGeometry, t],
+    [t, withoutGeometry, fourArms],
+  ]) {
+    ir.observations.crossings = crossings;
+    const before = structuredClone(ir);
+    assert.equal(validateIR(ir).valid, true);
+    const result = analyzeIR(ir);
+    assert.equal(result.valid, false);
+    assert.equal(result.topology, null);
+    assert.match(result.errors.join('; '), /conflicting geometry at the same crossing site/u);
+    assert.throws(() => exportSpice(ir), /conflicting geometry at the same crossing site/u);
+    assert.deepEqual(ir, before);
+  }
+  ir.observations.crossings = [fourArms, withoutGeometry, { ...t, geometry: 'X' }];
+  assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+  ir.observations.crossings = [fourArms, { ...t, xy: [10, 21] }];
+  assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+});
+
+test('equal local decisions do not hide opposite observed mark states', () => {
+  const ir = rc();
+  ir.interpretation.crossing_convention = 'dot_plain';
+  ir.interpretation.convention_verified = true;
+  ir.observations = { wires: [{ id: 'w1' }, { id: 'w2' }], crossings: [] };
+  for (const [mark, site] of [
+    [
+      'dot',
+      x({
+        xy: [10, 20],
+        geometry: 'T',
+        endpoint_touches_other_wire: true,
+        resolution: 'connected',
+      }),
+    ],
+    ['bridge', x({ xy: [10, 20], resolution: 'disconnected' })],
+  ]) {
+    const present = { ...site, [mark]: 'present' };
+    const absent = { ...site, id: 'other', wire_a: 'w2', wire_b: 'w1', [mark]: 'absent' };
+    const policy = { convention: ir.interpretation.crossing_convention, convention_verified: true };
+    assert.equal(resolveCrossing(present, policy).resolution, site.resolution);
+    assert.equal(resolveCrossing(absent, policy).resolution, site.resolution);
+    const permutations = [
+      [present, absent],
+      [absent, present],
+    ];
+    // A T can still be determined from its contact when dot fill is unknown.
+    if (mark === 'dot') {
+      const unknown = { ...site, id: 'unreadable', dot: 'unknown' };
+      permutations.push(
+        [present, unknown, absent],
+        [absent, unknown, present],
+        [unknown, present, absent],
+      );
+      ir.observations.crossings = [present, unknown];
+      assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+      ir.observations.crossings = [unknown, present, absent];
+      assert.deepEqual(analyzeIR(ir).errors, [
+        'crossings x1, other: conflicting dot observations at the same crossing site',
+      ]);
+    }
+    const diagnostic = new RegExp(
+      `conflicting ${mark} observations at the same crossing site`,
+      'u',
+    );
+    for (const crossings of permutations) {
+      ir.observations.crossings = crossings;
+      assert.equal(validateIR(ir).valid, true);
+      assert.equal(analyzeIR(ir).topology, null);
+      assert.throws(() => exportSpice(ir), diagnostic);
+    }
+    ir.observations.crossings = [present, { ...absent, xy: [10, 21] }];
+    assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+  }
+});
+
+test('same-site T contact observations cannot contradict each other behind a matching dot', () => {
+  const ir = rc();
+  const touching = x({
+    xy: [10, 20],
+    geometry: 'T',
+    dot: 'present',
+    endpoint_touches_other_wire: true,
+    resolution: 'connected',
+  });
+  const gap = {
+    ...touching,
+    id: 'gap',
+    wire_a: 'w2',
+    wire_b: 'w1',
+    endpoint_touches_other_wire: false,
+  };
+  const unreadable = { ...touching, id: 'unreadable' };
+  delete unreadable.endpoint_touches_other_wire;
+  ir.observations = { wires: [{ id: 'w1' }, { id: 'w2' }], crossings: [touching, unreadable] };
+  assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+  for (const crossings of [
+    [touching, unreadable, gap],
+    [gap, unreadable, touching],
+  ]) {
+    ir.observations.crossings = crossings;
+    const before = structuredClone(ir);
+    const result = analyzeIR(ir);
+    assert.equal(result.valid, false);
+    const diagnostic = /conflicting endpoint contacts at the same crossing site/u;
+    assert.match(result.errors.join('; '), diagnostic);
+    assert.throws(() => exportSpice(ir), diagnostic);
+    assert.deepEqual(ir, before);
+  }
+  ir.observations.crossings = [touching, { ...gap, xy: [10, 21] }];
+  assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+});
+
+test('opposed determinate crossings need locations that distinguish the same wire pair', () => {
+  const ir = rc();
+  const dot = x({ dot: 'present', resolution: 'connected' });
+  const bridge = x({
+    id: 'bridge',
+    wire_a: 'w2',
+    wire_b: 'w1',
+    bridge: 'present',
+    resolution: 'disconnected',
+  });
+  ir.observations = { wires: [{ id: 'w1' }, { id: 'w2' }], crossings: [] };
+  ir.uncertainties = [];
+  const located = { ...dot, xy: [10, 20] };
+  for (const records of [
+    [dot, bridge],
+    [bridge, dot],
+    [located, bridge],
+    [bridge, located],
+  ]) {
+    ir.observations.crossings = records;
+    assert.equal(validateIR(ir).valid, true, 'xy is optional in the v1 envelope');
+    const result = analyzeIR(ir);
+    assert.equal(result.valid, false);
+    assert.equal(result.topology, null);
+    assert.match(result.errors.join('; '), /cannot distinguish opposed crossing locations/u);
+    assert.throws(() => exportSpice(ir), /cannot distinguish opposed crossing locations/u);
+    assert.deepEqual(inferConvention(records).evidence, { dots: 0, bridges: 0 });
+  }
+  ir.observations.crossings = [dot];
+  assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+  assert.deepEqual(inferConvention([dot]).evidence, { dots: 1, bridges: 0 });
+  ir.observations.crossings.push({ ...dot, id: 'repeat' });
+  assert.equal(
+    analyzeIR(ir).topology.safe_for_full_netlist,
+    true,
+    'agreeing decisions do not oppose',
+  );
+  assert.deepEqual(inferConvention(ir.observations.crossings).evidence, { dots: 0, bridges: 0 });
+  ir.observations.crossings = [located, { ...bridge, xy: [10, 21] }];
+  assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+  assert.deepEqual(inferConvention(ir.observations.crossings).evidence, { dots: 1, bridges: 1 });
+  ir.observations.wires.push({ id: 'w3' });
+  ir.observations.crossings = [dot, { ...bridge, wire_b: 'w3' }];
+  assert.equal(analyzeIR(ir).topology.safe_for_full_netlist, true);
+  assert.deepEqual(inferConvention(ir.observations.crossings).evidence, { dots: 1, bridges: 1 });
+});
+
 test('conflicting observed labels and semantic assignments report errors', () => {
   const doc = ambiguous();
   doc.observations.crossings[0].resolution = 'connected';

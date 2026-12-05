@@ -171,6 +171,111 @@ function readerRequest(extra = {}) {
 
 beforeEach(() => clearCatalogCache());
 
+test('Reader prompt separates line marks, continuation references and net-label evidence', async () => {
+  const { operations, startCalls } = makeReaderHarness();
+  const { agent } = makeAgent();
+  const result = await operations.operate(readerRequest(), { agent, attachments: [DURABLE_IMAGE] });
+  assert.equal(startCalls.length, 1, result.error?.message);
+  const [{ prompt }] = startCalls;
+  assert.equal(prompt[0].type, 'text');
+  assert.match(prompt[0].text, /S01415-like access mark.*not electrical junction evidence/u);
+  assert.match(
+    prompt[0].text,
+    /geometry "other" and resolution "ambiguous" with a linked uncertainty/u,
+  );
+  assert.match(prompt[0].text, /preserve each conductor/u);
+  assert.match(
+    prompt[0].text,
+    /physical bundle or a graphical overlap of distinct connecting lines/u,
+  );
+  assert.match(prompt[0].text, /S01414-like directed connection.*actual electrical connection/u);
+  assert.match(
+    prompt[0].text,
+    /slant points toward the connection point, not the direction of current or signal flow/u,
+  );
+  assert.match(
+    prompt[0].text,
+    /hollow terminal ring \(S00017-like\).*filled junction dot \(S00016-like\)/u,
+  );
+  assert.match(prompt[0].text, /a filled disk may mark a single labelled component endpoint/u);
+  assert.match(
+    prompt[0].text,
+    /require local wire geometry before recording a junction at a crossing/u,
+  );
+  assert.match(prompt[0].text, /role of the mark is unclear at a known crossing.*dot "unknown"/u);
+  assert.match(prompt[0].text, /do not invent a crossing at an isolated endpoint/u);
+  assert.match(prompt[0].text, /do not record dot "absent": record dot "unknown"/u);
+  assert.match(prompt[0].text, /S00021-like offset double T.*two separate T observations/u);
+  assert.match(prompt[0].text, /other contact.*preserve its uncertainty/u);
+  assert.match(prompt[0].text, /background grid points.*not junction dots/u);
+  assert.match(
+    prompt[0].text,
+    /same pair of traces at the same location.*linked uncertainty on one crossing/u,
+  );
+  assert.match(
+    prompt[0].text,
+    /Use "unknown" for disputed dot or bridge.*omit disputed geometry or endpoint contact/u,
+  );
+  assert.match(
+    prompt[0].text,
+    /independent local evidence.*keep the supported decision.*use "ambiguous"/u,
+  );
+  assert.match(prompt[0].text, /Do not split conflicting readings of one site into multiple IDs/u);
+  assert.match(prompt[0].text, /only when both sites are locatable.*never invent coordinates/u);
+  assert.match(
+    prompt[0].text,
+    /S01467 at an output.*not a wire junction or an additional terminal/u,
+  );
+  assert.match(prompt[0].text, /extend through it; do not infer a break or a junction dot/u);
+  assert.match(
+    prompt[0].text,
+    /rectangular logic.*defaults to left inputs and right outputs.*explicit cues can support reversed signal flow/u,
+  );
+  assert.match(
+    prompt[0].text,
+    /ellipsis.*not individually observed pins.*do not invent a pin count/u,
+  );
+  assert.match(prompt[0].text, /distributed logic connection \(dot-AND\/dot-OR\)/u);
+  assert.match(prompt[0].text, /record the function mark and the adjacent diamond separately/u);
+  assert.match(
+    prompt[0].text,
+    /Do not invent an extra gate or infer a conductive tie from either mark alone/u,
+  );
+  assert.match(prompt[0].text, /Preserve explicit conductor ties and any uncertainty separately/u);
+  assert.match(prompt[0].text, /reciprocal endpoint references; the gap alone does not establish/u);
+  assert.match(
+    prompt[0].text,
+    /S01318-like optical link.*S01863-like wireless association.*not conductive nets/u,
+  );
+  assert.match(prompt[0].text, /continuous line carrying a wireless qualifier.*do not merge/u);
+  assert.match(prompt[0].text, /S00144.*S00147.*mechanical linkage.*not electrically connect/u);
+  assert.match(prompt[0].text, /ambiguous link kind.*keep the electrical connection unresolved/u);
+  assert.match(prompt[0].text, /repeated or separated symbol fragments.*one physical device/u);
+  assert.match(
+    prompt[0].text,
+    /reference designator alone.*not a net label.*not evidence of a shared terminal/u,
+  );
+  assert.match(prompt[0].text, /explicitly depicted internal links.*do not invent hidden ones/u);
+  assert.match(prompt[0].text, /a terminal identifier can appear in a break in the drawn lead/u);
+  assert.match(prompt[0].text, /Do not infer a disconnection from that break alone/u);
+  assert.match(
+    prompt[0].text,
+    /one drawn terminal can represent multiple physical pins.*explicit supporting pin mapping/u,
+  );
+  assert.match(prompt[0].text, /technical data.*separate from net labels/u);
+  assert.match(prompt[0].text, /independently supported as a net label in the same scope/u);
+  assert.match(
+    prompt[0].text,
+    /general earth \(S00200\).*protective earth \(S00202\).*functional earth \(S01408\)/u,
+  );
+  assert.match(prompt[0].text, /Do not merge PE, FE, chassis or signal returns/u);
+  assert.match(
+    prompt[0].text,
+    /Do not set spice_ground from an earthing glyph or a GND label alone; require an explicit simulator reference designation/u,
+  );
+  assert.deepEqual(prompt[1], DURABLE_IMAGE);
+});
+
 test(
   'collectImages enforces the combined image budget before admitting encoded parts',
   { timeout: 5000 },
