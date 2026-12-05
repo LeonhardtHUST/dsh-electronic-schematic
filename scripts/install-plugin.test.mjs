@@ -23,7 +23,8 @@ const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const REPO_MANIFEST_PATH = join(REPO, 'package.json');
 const REPO_CLIENT_PATH = join(REPO, 'dist', 'client.js');
 const PROFILE = 'e2e';
-const DSH_HOME = '/virtual/dsh-home';
+// Anchor the fake home exactly as the CLI does on this platform.
+const DSH_HOME = resolve('/virtual/dsh-home');
 const PROFILE_DIR = join(DSH_HOME, 'profiles', PROFILE);
 const PROFILE_MANIFEST_PATH = join(PROFILE_DIR, 'package.json');
 const ARTIFACTS_DIR = join(REPO, '.dsh-install');
