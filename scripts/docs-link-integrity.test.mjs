@@ -18,16 +18,17 @@ const inGitCheckout = () => {
     return false;
   }
 };
-const files = execFileSync(
-  'git',
-  ['ls-files', 'README.md', 'PLAN.md', 'docs/*.md', 'docs/**/*.md'],
-  {
+let files = [];
+try {
+  files = execFileSync('git', ['ls-files', 'README.md', 'PLAN.md', 'docs/*.md', 'docs/**/*.md'], {
     cwd: root,
     encoding: 'utf8',
-  },
-)
-  .trim()
-  .split('\n');
+  })
+    .trim()
+    .split('\n');
+} catch {
+  files = [];
+}
 
 // Relative Markdown links in the delivery documentation are traceability, not
 // decoration: T01–T18 and every evidence boundary point at them.
