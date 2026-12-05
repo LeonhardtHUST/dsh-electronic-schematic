@@ -52,30 +52,7 @@ SPICE 只支持具有明确 `spice_value`、有序端子 `1`/`2` 的 R/C/L/V/I�
 
 ## 安全与证据边界
 
-- **严格预设失败关闭**：`gbt-strict`、`iec-standard` 等严格档位在存在未核验图元时返回 `SYMBOL_UNVERIFIED`，不会降级输出。单次调用可显式选择非严格预设，但 IR 内的 `render_request` 不能把操作者配置的严格档位换成非严格档位。
-- **人工复核需凭据**：只有工作台的 `confirm_crossing` 在当前 Host 进程写出的复核记录才能授权导出与分析；自报的 `user_confirmation`／`resolution_status`、`validate` 现发的修订状态、跨文档搬运或被改判取代的旧记录都返回 `IR_CONFIRMATION_UNVERIFIED`。门禁位于操作分派层，对所有携带 IR 的动作生效。
-- **证据按字节绑定**：归档 SVG、求解器输入输出与标准原件摘要都以 SHA-256 绑定原始字节；文本文件统一以 LF 检出，避免跨平台换行改变摘要。
-- **不自动执行**：生成的 TeX／Python／SPICE 不会自动运行，仿真与机械后端执行需要单独的受信 runner 与授权。
-
-## 提交规范
-
-已配置 `@commitlint/config-angular`，并要求 subject 含汉字：
-
-```text
-feat(core): 增加交叉点证据校验
-fix(reader): 拒绝未授权的模型路由
-```
-
-纯英文 subject 或不符合 Angular 类型的提交应被拒绝。安装依赖后由仓库级 commit-msg hook 校验；CI 也可使用 `vp run commitlint -- --from <base> --to HEAD`。项目不会自动 commit 或 push。
-
-## 设计与进度
-
-- [实施计划](PLAN.md)
-- [实现约定与 DSH 接口](docs/ARCHITECTURE.md)
-- [子智能体模型路由名录](docs/MODEL-ROUTING.md)
-- [项目开发约束](AGENTS.md)
-- [原始规范](spec/dsh-schematic-spec/README.md)
-
-本节链接指向源码仓库；安装归档只保留运行资产和插件详情。
-
-最终验证命令、安装结果和未验证范围以交付记录为准。没有已连接浏览器时，不能用构建成功代替 GUI 视觉验收。
+- **严格预设失败关闭**：`gbt-strict`、`iec-standard` 两个严格档位当前对所有渲染请求都返回 `SYMBOL_UNVERIFIED`——门禁按预设档位判定，尚无已发布的核验图元，不做逐图元放行，也不降级输出。单次调用可显式选择非严格预设（`default`、`ieee-classic`、`custom`、`legacy-textbook`），但 IR 内的 `render_request` 不能把操作者配置的严格档位换成非严格档位。
+- **人工复核需凭据**：只有 `confirm_crossing`（工作台与 `/schematic` 命令入口；模型工具不暴露该动作）在当前 Host 进程写出的复核记录才能授权导出与分析；凭据按记录类型、`document_id` 与拓扑指纹绑定，进程重启或插件重载后需重新确认。自报的 `user_confirmation`／`resolution_status`、`validate` 现发的修订状态、跨文档或改变电气拓扑后的搬运、以及被改判取代的旧记录，在导出与只读分析入口返回 `IR_CONFIRMATION_UNVERIFIED`（拓扑无法指纹时以 `IR_INVALID` 失败）。门禁位于操作分派层，覆盖除 `validate`／`confirm_crossing`／`reader` 外的所有携带 IR 的动作。`document_id` 由文档自报，Host 没有独立的文档身份认证。
+- **证据按字节绑定**：归档 SVG、求解器归档输入/原始输出、标准原件摘要与回读回执都以 SHA-256 绑定其原始字节（运行时仿真回执绑定的是规范化样本摘要，不是求解器 stdout 字节）。源码与常规文本按 `eol=lf` 检出；需要逐字节复现的归档（`-text` 标记的 SVG／TeX／Python／`.cir`／samples.json 与 `spec/delivery-v1.0/**`）不做换行归一，保留提交字节。
+- **不自动执行**：生成的 TeX／Python／SPICE 不会自动运行；机械后端与仿真执行需要受信 runner 与逐次授权，缺任一即拒绝。
