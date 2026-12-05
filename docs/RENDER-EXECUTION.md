@@ -20,7 +20,7 @@
 vp exec node scripts/verify-render-receipt.mjs execution-data.json schematic.tex schematic-rendered.svg
 ```
 
-[校验器](../scripts/verify-render-receipt.mjs)仅接受标为 `executed` 的执行回执数据；检查后端、格式、版本字段和长度约束，解码规范 Base64，并比较两份落盘文件的原始字节和 SHA-256。不去除源码 BOM，不规范化换行。回执须为不带 BOM 的 UTF-8 JSON，最多 18 MiB；源码和产物沿用 1,000,000 字节和 8 MiB 上限。退出码 `0` 表示匹配，`2` 表示不匹配（两者均输出 JSON），`1` 表示用法、文件或回执无效。
+[校验器](../scripts/verify-render-receipt.mjs)仅接受标为 `executed` 的执行回执数据；检查后端、格式、版本字段和长度约束，解码规范 Base64，并比较两份落盘文件的原始字节和 SHA-256。不去除源码 BOM，不规范化换行。回执须为不带 BOM 的 UTF-8 JSON，最多 18 MiB；含重复键（包括转义后同名或嵌套重复）时直接拒绝，不采用最后一项。源码和产物沿用 1,000,000 字节和 8 MiB 上限。退出码 `0` 表示匹配，`2` 表示不匹配（两者均输出 JSON），`1` 表示用法、文件或回执无效。
 
 `scope: supplied-receipt-bytes-only` 只证明给定字节与给定回执一致。自行构造的回执也可以匹配，不能凭 `matches: true` 证明授权、实际工具版本、产物格式或来源。脚本不提取连通性，不执行源码，不打开产物查看器，也不修改文件。应在受信证据目录中保存原始回执，不发布其中的会话数据。
 
@@ -51,11 +51,11 @@ vp exec node scripts/verify-rlc-readback.mjs schemdraw diagram.py diagram.svg re
 vp exec node scripts/verify-rlc-run.mjs circuitikz execution-data.json schematic.tex schematic-rendered.svg readback.json
 ```
 
-该命令先核对执行回执和文件的字节，要求后端与参数一致、回执声明为 `svg`，再比对供给的端子分组及参考地。源码与产物各只读取一次，两项检查使用同一份已读入内存的字节；执行回执、后端或格式声明不匹配时，不读取回读记录。这不锁定文件，也不是跨文件的原子快照；核对时仍须使用不会同时被修改的证据目录。`0` 表示匹配，`2` 表示不匹配并在 JSON 中给出原因，`1` 表示用法、文件或回执无效。`scope: supplied-receipt-and-groups-only` 不证明文件真是 SVG、回执获授权或分组来自产物，也不替代图面检查与独立取证。
+该命令先核对执行回执和文件的字节，要求后端与参数一致、回执声明为 `svg`，再比对供给的端子分组及参考地。源码与产物各只读取一次，两项检查使用同一份已读入内存的字节；执行回执含重复键时在读取源码、产物或回读记录之前拒绝；执行字节、后端或格式声明不匹配时也不读取回读记录。这不锁定文件，也不是跨文件的原子快照；核对时仍须使用不会同时被修改的证据目录。`0` 表示匹配，`2` 表示不匹配并在 JSON 中给出原因，`1` 表示用法、文件或回执无效。`scope: supplied-receipt-and-groups-only` 不证明文件真是 SVG、回执获授权或分组来自产物，也不替代图面检查与独立取证。
 
 ### 把图面网标转录为回读记录
 
-独立复核者先从实际图面记录器件和端子、各端子的逐字网标，以及由图面明确指出的参考地标签。保存转录时对应的原始 SVG 摘要；不要从预期 IR 或生成源码抄录。对只凭可见网标判断连接的图，可将转录整理为无 BOM 的 UTF-8 JSON（最多 64 KiB）：
+独立复核者先从实际图面记录器件和端子、各端子的逐字网标，以及由图面明确指出的参考地标签。保存转录时对应的原始 SVG 摘要；不要从预期 IR 或生成源码抄录。对只凭可见网标判断连接的图，可将转录整理为无 BOM 的 UTF-8 JSON（最多 64 KiB）。转录文件不得包含重复键；重复的参考网字段或同一端子块中转义后同名的网标字段在构建分组前即拒绝：
 
 - 顶层仅有 `schema_version: "schematic-label-observations/1.0"`、`artifact_sha256`、`terminals` 与 `reference_ground_label`。
 - `terminals` 为 1–256 项，每项仅包含 `component_id`、`terminal_id`、`net_label`。重复端子拒绝；网标按精确字符串分组，不修剪空白、折叠大小写或合并近似字形。字符串须非空、没有首尾空白，不超过 128 个 UTF-16 代码单元；拒绝控制字符和未配对代理项。
@@ -82,14 +82,26 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 `vp exec node --test tests/render/executor.test.js tests/host/host.test.js` 覆盖无 runner 拒绝、请求白名单、模拟产物的摘要与大小边界，以及源码生成不受影响。测试不启动真实后端。第 84 轮已在隔离环境直接执行两后端并完成独立回读（[证据](evidence/rlc-backends/README.md)）；Host `render_execute` 受信 runner 仍未接通，双后端实测覆盖固定 RLC 与固定反相/同相运放夹具。
 
+### 无源图元的样式覆盖
+
+非严格 SVG、CircuiTikZ 与 Schemdraw 入口都按标准家族选择现有普通无源画法。电阻的显式 `rectangular`（GB/T、IEC）或 `zigzag`（IEEE）只有与已有实现相符才接受；其他样式和跨用两种实现均返回 `RENDER_UNSUPPORTED`。电容和电感当前仅支持 `default`，不把请求的极性或磁芯变体降级为普通图元。此检查不增加任何新形状或标准许可；两个机械入口仅核对源码选择和内置预览，不证明后端执行。
+
+### 理想直流电压源的样式覆盖
+
+`energy.dc_voltage_source` 根据家族选择已经实现的理想源候选，只接受 `style: default`。在 SVG、CircuiTikZ 或 Schemdraw 请求 `cell`、`battery` 等其他样式时返回 `RENDER_UNSUPPORTED`，不会继续生成理想源再把报告标成长短线样式。`energy` 类目选择的标准与 [S00206 实际参考](SYMBOL-AUDIT.md#理想电压源-s00206gbt-内置-svg)仍分开披露。这不是长短线变体实现，不改 IR、SPICE 或严格门禁。
+
+### 无标准映射的通用候选
+
+直接调用渲染器时，通用电流源、运放、SPST、单端子占位和固定器件封装预览不接受针对其精确类型的 `component_overrides`，返回 `RENDER_UNSUPPORTED`，不忽略明确的变体请求。分类覆盖仍可作用于同图支持该分类选项的其他元件；例如 `energy` 选 IEC 可改变电压源候选，但不为电流源指定 IEC 来源。Host 的 AND/OR 覆盖白名单及逐位号规则不变。
+
 ### 二输入 AND/OR 源码候选
 
 [固定混合门夹具](../tests/fixtures/mixed-gates.ir.json)现支持两种候选源码。只接受已确认或原生数字 IR、显式 `A/B/Y`，无未决项、封装/供电或器件模型；不从图片候选推断门型或端子。默认非严格预设保持源 IR 的拓扑，源文件本身不执行。
 
-| 后端                                                                                                | 门形选择                                                                | 端子锚点与拒绝                                                                                        |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| CircuiTikZ（本机 1.6.6 源码核查）                                                                   | `ieeestd and/or port` 特征形；`european and/or port` 矩形，标识由库绘制 | 显式双输入，`in 1` 上、`in 2` 下、`out` 右；生成内部节点 ID，转义外部网标                             |
-| [Schemdraw 0.23](https://raw.githubusercontent.com/cdelker/schemdraw/0.23/schemdraw/logic/logic.py) | `logic.And/Or(inputs=2)` 特征形；矩形显式拒绝，不用其他门形替换         | `in1`/`in2`/`out` 映射 `A/B/Y`；含逻辑门的文件固定 SVG 文本模式，对 `&` 做一次编码，拒绝 `$` 数学文本 |
+| 后端                                                                                                | 门形选择                                                                | 端子锚点与拒绝                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CircuiTikZ（本机 1.6.6 源码核查）                                                                   | `ieeestd and/or port` 特征形；`european and/or port` 矩形，标识由库绘制 | 显式双输入，`in 1` 上、`in 2` 下、`out` 右；生成内部节点 ID，转义外部网标                                                                                                                                                                                                                       |
+| [Schemdraw 0.23](https://raw.githubusercontent.com/cdelker/schemdraw/0.23/schemdraw/logic/logic.py) | `logic.And/Or(inputs=2)` 特征形；矩形显式拒绝，不用其他门形替换         | `in1`/`in2`/`out` 映射 `A/B/Y`；含逻辑门的文件固定 SVG 文本模式，按 [0.23 文本后端](https://raw.githubusercontent.com/cdelker/schemdraw/0.23/schemdraw/backends/svgtext.py) 的解析方式编码 `&`；拒绝 `$` 和会被 `splitlines()` 拆行的标签（含 NEL、Unicode 行／段分隔符），不将同一网标拆成多行 |
 
 复验 `vp exec node --test tests/render/mixed-gates.test.js`。源级测试检查不同门形、六个端子组、引脚锚点、标签转义和拒绝分支；严格预设仍返回 `SYMBOL_UNVERIFIED`，真实 provisional 存档仍拒绝机械源。这不是编译、实际 SVG 回读、标准核验或 Host runner 证据。[固定源码清单与回读规程](evidence/mixed-gates-source/README.md)冻结三份候选的字节摘要；只读核对器可检测摘要不符、误用当前内置 SVG 和错误端子组。用户本轮逐次授权后，三份候选已在隔离目录实际执行（CircuiTikZ 两份 + Schemdraw 0.23），并[从实际 SVG 几何回读](evidence/mixed-gates-source/README.md#本轮获授权执行结果)端子分组、门形与体内标记，三份均与固定 IR 一致。
 
