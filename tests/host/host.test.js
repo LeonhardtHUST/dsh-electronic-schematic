@@ -1440,6 +1440,52 @@ test('self-declared human review cannot authorize netlist or render exports', as
   assert.notEqual(reviewed.error?.code, 'IR_CONFIRMATION_UNVERIFIED');
 });
 
+test('a confirmed document needs reconfirmation after the Host restarts', async () => {
+  const ir = clone(AMBIGUOUS);
+  ir.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const confirmOn = async (operations) => {
+    const validated = await operations.operate({ action: 'validate', ir });
+    const state = validated.data.revision_state;
+    const confirmed = await operations.operate({
+      action: 'confirm_crossing',
+      ir: { ...ir, revision_state: state },
+      options: {
+        crossingConfirmation: {
+          crossingId: 'x1',
+          resolution: 'connected',
+          expectedRevision: state.revision,
+          expectedHash: state.hash,
+          note: '人工确认',
+          evidence: { kind: 'user-confirmation', note: '人工确认' },
+        },
+      },
+    });
+    assert.equal(confirmed.ok, true, confirmed.error?.message);
+    return confirmed.data;
+  };
+  // First process writes the confirmation.
+  const first = await confirmOn(apply(makeContext().ctx, {}));
+  // A new plugin instance stands in for a restarted Host: the issued record is gone.
+  const restarted = apply(makeContext().ctx, {});
+  const document = { ...first.ir, revision_state: first.revision_state };
+  const stale = await restarted.operate({
+    action: 'render',
+    ir: document,
+    options: { backend: 'svg' },
+  });
+  assert.equal(stale.ok, false);
+  assert.equal(stale.error.code, 'IR_CONFIRMATION_UNVERIFIED');
+  // The review panel still lists the crossing, so the human can confirm again.
+  const reconfirmed = await confirmOn(restarted);
+  const rendered = await restarted.operate({
+    action: 'render',
+    ir: { ...reconfirmed.ir, revision_state: reconfirmed.revision_state },
+    options: { backend: 'svg' },
+  });
+  assert.equal(rendered.ok, true, rendered.error?.message);
+  assert.match(rendered.data.svg, /x1: connected/);
+});
+
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
   const ir = clone(AMBIGUOUS);
   // Align the semantic claim for this positive confirmation path. The original
