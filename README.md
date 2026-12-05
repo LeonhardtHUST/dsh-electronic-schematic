@@ -56,3 +56,12 @@ SPICE 只支持具有明确 `spice_value`、有序端子 `1`/`2` 的 R/C/L/V/I�
 - **人工复核需凭据**：只有 `confirm_crossing`（工作台与 `/schematic` 命令入口；模型工具不暴露该动作）在当前 Host 进程写出的复核记录才能授权导出与分析；凭据按记录类型、`document_id` 与拓扑指纹绑定，进程重启或插件重载后需重新确认。自报的 `user_confirmation`／`resolution_status`、`validate` 现发的修订状态、跨文档或改变电气拓扑后的搬运、以及被改判取代的旧记录，在导出与只读分析入口返回 `IR_CONFIRMATION_UNVERIFIED`（拓扑无法指纹时以 `IR_INVALID` 失败）。门禁位于操作分派层，覆盖除 `validate`／`confirm_crossing`／`reader` 外的所有携带 IR 的动作。`document_id` 由文档自报，Host 没有独立的文档身份认证。
 - **证据按字节绑定**：归档 SVG、求解器归档输入/原始输出、标准原件摘要与回读回执都以 SHA-256 绑定其原始字节（运行时仿真回执绑定的是规范化样本摘要，不是求解器 stdout 字节）。源码与常规文本按 `eol=lf` 检出；需要逐字节复现的归档（`-text` 标记的 SVG／TeX／Python／`.cir`／samples.json 与 `spec/delivery-v1.0/**`）不做换行归一，保留提交字节。
 - **不自动执行**：生成的 TeX／Python／SPICE 不会自动运行；机械后端与仿真执行需要受信 runner 与逐次授权，缺任一即拒绝。
+
+## 提交规范
+
+已配置 `@commitlint/config-angular`，并要求 subject 含汉字：
+
+```text
+feat(core): 增加交叉点证据校验
+fix(reader): 拒绝未授权的模型路由
+```
