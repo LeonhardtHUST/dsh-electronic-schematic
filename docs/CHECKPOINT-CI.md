@@ -1,0 +1,26 @@
+# GitHub CI 双平台检查点
+
+本文记录 `Plugin checks` 工作流在 GitHub 上的实际运行结果与对应修复。CI 运行是外部证据，**不代表**安装、真实 Reader、后端执行或 T01–T18 状态变化。
+
+## 已观察的运行
+
+| 提交                                        | 运行                                                                                              | 结果    | 失败平台                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------- |
+| `8b1b6f4` docs(audit): 记录 S00555 独立复看 | [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | failure | windows-latest（ubuntu-latest 亦有 1 项） |
+| 前一提交                                    | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure | windows-latest                            |
+
+日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
+
+1. **行尾**：证据按 LF 字节记录，而 Windows 检出把文本转成 CRLF。受影响：工作台重绘对比、单页客户端归档摘要、运放归档回执、RLC 文本回读、T16 提示序列、桥接图样字节。
+2. **本地原件**：文档链接指向 `docs/standards/**`，该目录是本地忽略的标准原件，CI 检出没有这些文件。
+3. **路径**：安装脚本测试硬编码 POSIX 路径，Windows 上 `resolve` 会加盘符前缀，桩文件表与代码查询错位。
+
+## 对应修复
+
+- `1e1d05c`：`.gitattributes` 改为 `* text=auto eol=lf`，所有平台以 LF 检出文本；文档链接检查跳过本地标准原件但仍拒绝跟踪它们；安装测试期望值改用 `resolve`。
+- `1c8615a`：假 `DSH_HOME` 用 `resolve('/virtual/dsh-home')` 锚定，与 CLI 的 `resolve(cwd, dshHome)` 在 Windows 上一致。
+- `40522b7`：交接记录根因、修复与未验证状态。
+
+## 未验证
+
+截至 `40522b7`，远端 `master` 仍停在 `8b1b6f4`，本地领先 4 个提交，**修复后的 CI 尚未运行**。本文件不把本地 Linux 回归（1458/1458）当作双平台证据；同步后须重读新运行日志并在本文件更新结果。
