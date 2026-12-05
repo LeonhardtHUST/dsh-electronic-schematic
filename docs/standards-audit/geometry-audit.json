@@ -9,28 +9,42 @@
       "actual": 5,
       "expected": 5,
       "matches": true,
-      "note": "矩形体宽高比（记录为 120×24）"
+      "note": "R1 矩形体宽高比（记录为 120×24）；两侧引线从端子圆心接至体框中点"
+    },
+    {
+      "id": "passive.resistor.zigzag",
+      "actual": 24,
+      "expected": 24,
+      "matches": true,
+      "note": "IEEE 预览 R1 七段交替折线（主体跨 120）；两端回到轴线并与引线、端子圆心相接。读数为峰谷高差"
     },
     {
       "id": "passive.capacitor.plates",
       "actual": 16,
       "expected": 16,
       "matches": true,
-      "note": "两极板间距（记录为 16）"
+      "note": "等长平行极板的间距（实现值 16）；两侧同轴引线各止于一片极板的中点"
     },
     {
       "id": "passive.inductor.semicircles",
       "actual": 15,
       "expected": 15,
       "matches": true,
-      "note": "半圆半径；记录口径为单弧跨 30、弧高 15"
+      "note": "四个等半径半圆、两侧同轴引线；记录为单弧跨 30、弧高 15"
     },
     {
       "id": "power.dc-voltage-source.circle",
       "actual": 64,
       "expected": 64,
       "matches": true,
-      "note": "与端子共轴、实际画在圆内的线段长度"
+      "note": "轴线从一侧端子圆心穿过主体至另一侧端子圆心；读数仅为圆内直径"
+    },
+    {
+      "id": "energy.dc-current-source.transverse-diameter",
+      "actual": 64,
+      "expected": 64,
+      "matches": true,
+      "note": "I1 圆内直径垂直于端子轴，两侧引线止于圆周，不含箭头笔画；读数只锁定内置通用候选"
     },
     {
       "id": "analog.opamp.triangle",
@@ -44,42 +58,77 @@
       "actual": 0.005,
       "expected": 0,
       "matches": true,
-      "note": "供电引线与轮廓间隙"
+      "note": "两根供电引线须从各自端子圆心起笔；取各自斜边处的最大偏差（允许坐标舍入）"
     },
     {
       "id": "logic.and.distinctive",
       "actual": 72,
       "expected": 72,
       "matches": true,
-      "note": "特征形与门体高（记录为 72）"
+      "note": "U1 特征形与门体高；A/B 接平背，Y 接半圆弧中点（实现值）"
+    },
+    {
+      "id": "logic.or.distinctive",
+      "actual": 15,
+      "expected": 15,
+      "matches": true,
+      "note": "U2 特征形或门弧背凹进量；三根引线经曲线或尖端接到各自端子（实现值）"
     },
     {
       "id": "logic.and.rectangular",
       "actual": 72,
       "expected": 72,
       "matches": true,
-      "note": "矩形门体高（Custom IEC 矩形预设）"
+      "note": "U1 与门矩形体高、三引线接点及体内 & 标记（实现值）"
+    },
+    {
+      "id": "logic.or.rectangular",
+      "actual": 72,
+      "expected": 72,
+      "matches": true,
+      "note": "U2 或门矩形体高、三引线接点及体内 ≥1 标记（实现值）"
     },
     {
       "id": "switch.spst.blade",
       "actual": 0,
       "expected": 0,
       "matches": true,
-      "note": "闭合刀片两端的垂直差（应为水平直线）"
+      "note": "SW1 闭态刀片水平，并接到两侧内圈边缘"
     },
     {
       "id": "switch.spst.open-blade",
       "actual": 25,
       "expected": 25,
       "matches": true,
-      "note": "开态刀片末端相对枢轴的抬升量（实现值，不是标准间隙）"
+      "note": "合成声明开态：SW1 尖端脱离内圈；读数是垂直抬升，不是环面净距或常态判定"
     },
     {
       "id": "switch.spst.terminals",
       "actual": 2,
       "expected": 2,
       "matches": true,
-      "note": "两个内侧触点圆环计数（半径 4）"
+      "note": "SW1 闭态两内圈与外端同轴，分别有引线相接（半径为候选值 4）"
+    },
+    {
+      "id": "connection.junction-dot",
+      "actual": 5,
+      "expected": 5,
+      "matches": true,
+      "note": "Default 图例的带点 T 与带点 X 各有一个与两轴相接的实心点；共同半径仅为内置实现值"
+    },
+    {
+      "id": "device.ads8681w.adc",
+      "actual": 16,
+      "expected": 16,
+      "matches": true,
+      "note": "ADS8681W 全显内置预览：四域编号脚各有独立圆心与 165 单位引线；脚名和夹具网标分读，不核功能图元或封装合规"
+    },
+    {
+      "id": "device.lm393p.comparator",
+      "actual": 8,
+      "expected": 8,
+      "matches": true,
+      "note": "LM393P 全显内置预览：A/B 两单元的输入符号、OC 注记与六个信号端子，另核两个共享供电端子；不证明输出级或封装合规"
     }
   ]
 }

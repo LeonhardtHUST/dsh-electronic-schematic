@@ -79,6 +79,21 @@ for (const [name, options, system, shape] of previews) {
       assert.deepEqual(row.terminals, component.terminals);
       assert.equal(row.symbol_origin.system, system);
       assert.equal(row.logic_shape, shape);
+      if (shape === 'rectangular') {
+        assert.equal(
+          row.symbol_origin.symbol_identifier,
+          component.id === 'U1' ? 'S01567' : 'S01566',
+        );
+        assert.equal(row.symbol_origin.audit, 'pending-per-symbol');
+        if (system === 'IEC') {
+          assert.equal(row.symbol_origin.standard, 'IEC 60617:2025-06-03 snapshot');
+          assert.equal(row.symbol_origin.selected_standard, 'IEC 60617:2026 DB');
+        } else {
+          assert.equal(row.symbol_origin.standard, 'GB/T 4728.12-2022');
+        }
+      } else {
+        assert.equal(row.symbol_origin.symbol_identifier, undefined);
+      }
       const body = gateBody(result.svg, component.id, shape);
       for (const [pin, net] of Object.entries(component.terminals)) {
         const group = new RegExp(
@@ -323,6 +338,24 @@ test('T03 Schemdraw logic drawings reject math delimiters in text labels', () =>
   });
 });
 
+test('T03 Schemdraw text-mode gate source rejects labels the backend would split', () => {
+  for (const separator of ['\n', '\r', '\r\n', '\u0085', '\u2028', '\u2029']) {
+    const ir = fixture();
+    renameFirstInput(ir, `INPUT${separator}A`);
+    const before = structuredClone(ir);
+    assert.equal(validateIRLifecycle(ir).valid, true);
+    assert.throws(() => renderSchematic(ir, { backend: 'schemdraw' }), {
+      code: 'RENDER_UNSUPPORTED',
+      message: /single-line labels/u,
+    });
+    assert.deepEqual(ir, before);
+  }
+  const ir = fixture();
+  const literal = 'A&amp;B<C>';
+  renameFirstInput(ir, literal);
+  assert.match(renderSchematic(ir, { backend: 'schemdraw' }).source, /A: A&amp;amp;B<C>/u);
+});
+
 for (const [name, options] of previews.filter(([, , , shape]) => shape === 'rectangular')) {
   test(`T03 ${name} keeps rectangular gates in CircuiTikZ and fails closed in Schemdraw`, () => {
     const ir = fixture();
@@ -332,6 +365,11 @@ for (const [name, options] of previews.filter(([, , , shape]) => shape === 'rect
     assert.equal(result.report.claim_strict_compliance, false);
     assertTexGates(result.source, 'european');
     assertSourceLabels(result.source, 'circuitikz', expectedGateLabels('circuitikz'));
+    for (const row of result.report.components.filter((row) => row.logic_shape === 'rectangular')) {
+      assert.equal(row.symbol_origin.symbol_identifier, undefined);
+      assert.equal(row.symbol_origin.selected_standard, undefined);
+      assert.equal(row.symbol_origin.standard, options.category_overrides.logic_basic.standard);
+    }
     // Schemdraw has no approved rectangular mapping yet; never substitute a distinctive gate.
     assert.throws(() => renderSchematic(ir, { ...options, backend: 'schemdraw' }), {
       code: 'RENDER_UNSUPPORTED',

@@ -131,6 +131,14 @@ export function logicPythonText(value) {
       code: 'RENDER_UNSUPPORTED',
     });
   }
+  // Schemdraw 0.23 text_tosvg splits Python's logical lines before placing
+  // tspans. In the net-labelled layout one label must stay in one row.
+  // Other C0 line breaks are already disallowed by py()'s text validation.
+  if (/[\n\r\u0085\u2028\u2029]/u.test(value)) {
+    throw Object.assign(new Error('Schemdraw logic diagrams require single-line labels'), {
+      code: 'RENDER_UNSUPPORTED',
+    });
+  }
   return py(value.replaceAll('&', '&amp;'));
 }
 

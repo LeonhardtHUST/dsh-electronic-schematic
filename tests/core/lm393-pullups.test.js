@@ -177,6 +177,7 @@ function pinGroup(svg, pin, net, polarity) {
       texts.some((text) => text.includes(polarity)),
       `pin ${pin} polarity ${polarity}`,
     );
+  return matches[0][2];
 }
 function pullups(svg) {
   for (const [id, output] of [
@@ -251,8 +252,77 @@ for (const shared_power_unit of ['inline', 'separate']) {
     });
   }
 }
+test('T09 LM393P candidate geometry attaches each physical signal lead to its own unit', () => {
+  const { svg, report } = preview(fixture(), 'show', 'separate');
+  const bodies = [
+    ...svg.matchAll(
+      /<g data-component="U1" data-unit="([AB])"[^>]*>([\s\S]*?)(?=<g data-component=|<\/svg>)/gu,
+    ),
+  ];
+  assert.deepEqual(
+    bodies.map(([, unit]) => unit),
+    ['A', 'B'],
+  );
+  for (const [[, unit, body], pins] of [
+    [
+      bodies[0],
+      [
+        ['3', 'IN_A', '+'],
+        ['2', 'REF_A', '−'],
+        ['1', 'OUT_A', null],
+      ],
+    ],
+    [
+      bodies[1],
+      [
+        ['5', 'IN_B', '+'],
+        ['6', 'REF_B', '−'],
+        ['7', 'OUT_B', null],
+      ],
+    ],
+  ]) {
+    const triangle = /<path d="M([\d.]+) ([\d.]+) V([\d.]+) L([\d.]+) ([\d.]+) Z"/u.exec(body);
+    assert.ok(triangle, `unit ${unit} has its own candidate body`);
+    const [left, top, bottom, tip, center] = triangle.slice(1).map(Number);
+    assert.ok(top < center && center < bottom && left < tip);
+    for (const [pin, net, polarity] of pins) {
+      const lead = /<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/u.exec(
+        pinGroup(body, pin, net, polarity),
+      );
+      assert.ok(lead, `unit ${unit} pin ${pin} has a lead`);
+      const [inner, y, outer, endY] = lead.slice(1).map(Number);
+      assert.equal(y, endY);
+      if (!polarity) {
+        assert.equal(inner, tip);
+        assert.equal(y, center);
+        assert.ok(outer > tip);
+      } else {
+        assert.equal(inner, left);
+        assert.ok(outer < left);
+        assert.ok(polarity === '+' ? top < y && y < center : center < y && y < bottom);
+        const mark = [
+          ...body.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([+−])<\/text>/gu),
+        ].filter(([, , , mark]) => mark === polarity);
+        assert.equal(mark.length, 1);
+        const [x, baseline] = mark[0].slice(1, 3).map(Number);
+        const halfHeight = baseline < center ? center - top : bottom - center;
+        const boundary = left + (tip - left) * (1 - Math.abs(baseline - center) / halfHeight);
+        assert.ok(left < x && x < boundary, 'polarity label anchor is inside the triangle');
+        assert.ok(Math.abs(baseline - y) <= 5, 'polarity label is next to its input lead');
+      }
+    }
+    assert.match(body, />OC<\/text>/u);
+  }
+  const { symbol_origin, audit_records } = report.components.find(({ id }) => id === 'U1');
+  assert.equal(symbol_origin.audit, 'not-registered');
+  assert.equal(symbol_origin.standard, null);
+  assert.equal(symbol_origin.symbol_identifier, undefined);
+  assert.ok(audit_records.includes('device.lm393p.comparator'));
+});
+
 test('T09 SVG engineering hidden supply still renders the separate power unit', () => {
   const result = preview(fixture(), 'hide', 'separate', {}, 'engineering_schematic');
+  assert.match(result.svg, /Reference ground \(SPICE node 0\): GND/u);
   assert.match(result.svg, /data-component="U1" data-package-power="separate"/);
   pinGroup(result.svg, '4', 'GND');
   pinGroup(result.svg, '8', 'VCC_IC');
@@ -349,6 +419,18 @@ const omittedReport = [
     rail_net: 'V_PULLUP',
   },
 ];
+test('T09 a pull-up note alone does not supply a visible terminal for node zero', () => {
+  const ir = markedFixture();
+  delete ir.nets.GND.spice_ground;
+  ir.nets.V_PULLUP.spice_ground = true; // Synthetic display probe only.
+  const shown = preview(ir, 'show', 'separate');
+  const omitted = omit(ir);
+  assert.match(shown.svg, /Reference ground \(SPICE node 0\): V_PULLUP/u);
+  assert.equal(omitted.report.omitted_pullups.length, 2);
+  assert.doesNotMatch(omitted.svg, /Reference ground \(SPICE node 0\)/u);
+  assert.equal(omitted.report.topology_fingerprint, shown.report.topology_fingerprint);
+});
+
 test('T09 explicit branches do not omit anything under default pullup policy', () => {
   const result = preview(markedFixture(), 'show', 'inline');
   pullups(result.svg);

@@ -51,6 +51,88 @@ test('every glyph record is reviewable and none claims release', () => {
   }
 });
 
+const measurementOwner = new Map([
+  ['energy.dc-current-source.transverse-diameter', 'energy.dc-current-source.circle-arrow'],
+  ['analog.opamp.supply-stub', 'analog.opamp.triangle'],
+  ['switch.spst.open-blade', 'switch.spst.blade'],
+  ['switch.spst.terminals', 'switch.spst.blade'],
+]);
+
+function assertGeometryLinks(records, measurements) {
+  const owners = new Map();
+  for (const record of records) {
+    if (!Object.hasOwn(record, 'builtin_geometry_checks')) continue;
+    assert.match(record.our_backend, /^builtin-svg(?:（[^）]+）)?$/u, record.id);
+    assert.ok(
+      Array.isArray(record.builtin_geometry_checks) && record.builtin_geometry_checks.length,
+      `${record.id}: expected nonempty geometry links`,
+    );
+    for (const id of record.builtin_geometry_checks) {
+      assert.equal(owners.has(id), false, `multiple records claim ${id}`);
+      owners.set(id, record.id);
+    }
+  }
+  const expected = new Map(measurements.map(({ id }) => [id, measurementOwner.get(id) ?? id]));
+  assert.equal(expected.size, measurements.length, 'duplicate geometry measurement IDs');
+  for (const [id, owner] of expected)
+    assert.equal(owners.get(id), owner, `wrong or missing owner: ${id}`);
+  for (const id of owners.keys())
+    assert.ok(expected.has(id), `unknown geometry measurement: ${id}`);
+}
+
+const storedGeometry = () =>
+  JSON.parse(
+    readFileSync(
+      new URL('../../docs/standards-audit/geometry-audit.json', import.meta.url),
+      'utf8',
+    ),
+  );
+
+test('every stored candidate geometry reading links to exactly one built-in glyph record', () => {
+  const geometry = storedGeometry();
+  assert.equal(geometry.scope, 'builtin-preview-candidate-geometry-only');
+  assert.equal(geometry.runtime_release, false);
+  assertGeometryLinks(load().records, geometry.measured);
+});
+
+test('geometry links cannot be stale, borrowed, duplicated or assigned to another backend', () => {
+  const { measured } = storedGeometry();
+  for (const [change, reason] of [
+    [
+      (record) => record.builtin_geometry_checks.push('stale.contract'),
+      /unknown geometry measurement/u,
+    ],
+    [
+      (record) => {
+        record.builtin_geometry_checks = [];
+      },
+      /expected nonempty geometry links/u,
+    ],
+    [
+      (record) => record.builtin_geometry_checks.push('passive.capacitor.plates'),
+      /multiple records claim/u,
+    ],
+    [
+      (record) => {
+        record.our_backend = 'builtin-svg + circuitikz';
+      },
+      /passive\.resistor\.rect/u,
+    ],
+  ]) {
+    const { records } = load();
+    change(records.find(({ id }) => id === 'passive.resistor.rect'));
+    assert.throws(() => assertGeometryLinks(records, measured), reason);
+  }
+  const { records } = load();
+  const and = records.find(({ id }) => id === 'logic.and.rectangular');
+  const or = records.find(({ id }) => id === 'logic.or.rectangular');
+  [and.builtin_geometry_checks, or.builtin_geometry_checks] = [
+    or.builtin_geometry_checks,
+    and.builtin_geometry_checks,
+  ];
+  assert.throws(() => assertGeometryLinks(records, measured), /wrong or missing owner/u);
+});
+
 test('a partial or unchecked conformance never reads as a verified claim', () => {
   const doc = load();
   for (const record of doc.records) {

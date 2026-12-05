@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { exportSpice, topologyFingerprint, validateIRLifecycle } from '../../src/core/index.js';
 import { renderSchematic } from '../../src/render/index.js';
+import { measureGeometry } from '../../scripts/audit-glyph-geometry.mjs';
 
 const archive = new URL('../../docs/evidence/reader-photo/reader.ir.json', import.meta.url);
 const svgOptions = { backend: 'svg', preset: 'default' };
@@ -109,6 +110,105 @@ test('an explicit open or closed switch draws the blade clear of or touching the
     if (state === 'open') assert.ok(tipY < axis - rightRadius);
     else assert.equal(tipY, axis);
   }
+});
+
+test('SPST audit reads the visible net labels in each fixture terminal slot', () => {
+  const closed = renderSchematic(syntheticSwitch('closed'), svgOptions).svg;
+  const open = renderSchematic(syntheticSwitch('open'), svgOptions).svg;
+  const label = /<text x="190" y="\d+"[^>]*>GND<\/text>/u.exec(closed)?.[0];
+  assert.ok(label);
+  for (const [name, changed] of [
+    [
+      'visible name differs from attributes',
+      closed.replace(label, label.replace('>GND<', '>OUT<')),
+    ],
+    [
+      'self-consistent swapped labels and attributes',
+      closed
+        .replace('data-net-1="GND" data-net-2="OUT"', 'data-net-1="OUT" data-net-2="GND"')
+        .replace(label, label.replace('>GND<', '>OUT<'))
+        .replace(/(<text x="510" [^>]*>)OUT(<\/text>)/u, '$1GND$2'),
+    ],
+    ['correct name on wrong side', closed.replace(label, label.replace('x="190"', 'x="510"'))],
+    ['duplicate label', closed.replace(label, label + label)],
+  ]) {
+    assert.ok(changed !== closed, name);
+    const readings = measureGeometry({ switchClosedSvg: changed, switchOpenSvg: open });
+    assert.equal(readings.find(({ id }) => id === 'switch.spst.blade').matches, false, name);
+    assert.equal(readings.find(({ id }) => id === 'switch.spst.terminals').matches, false, name);
+    assert.equal(readings.find(({ id }) => id === 'switch.spst.open-blade').matches, true, name);
+  }
+});
+
+test('SPST geometry cannot be supplied by an uninstantiated definition or non-element text', () => {
+  const closed = renderSchematic(syntheticSwitch('closed'), svgOptions).svg;
+  const open = renderSchematic(syntheticSwitch('open'), svgOptions).svg;
+  const group = /<g\b[^>]*data-component="SW1"[^>]*>[\s\S]*?<\/g>/u.exec(closed)?.[0];
+  assert.ok(group);
+  for (const hidden of [
+    `<defs><defs />${group}</defs>`,
+    `<symbol id="decoy">${group}</symbol>`,
+    `<!--${group}-->`,
+    `<![CDATA[${group}]]>`,
+    `<defs><symbol>${group}</defs></symbol>`,
+  ]) {
+    const readings = measureGeometry({
+      switchClosedSvg: closed.replace(group, hidden),
+      switchOpenSvg: open,
+    });
+    assert.equal(readings.find(({ id }) => id === 'switch.spst.blade').matches, false);
+    assert.equal(readings.find(({ id }) => id === 'switch.spst.terminals').matches, false);
+    assert.equal(readings.find(({ id }) => id === 'switch.spst.open-blade').matches, true);
+  }
+  const decoy = `<symbol id="unused" transform="scale(2)">${group}</symbol>`;
+  const readings = measureGeometry({
+    switchClosedSvg: closed.replace('</svg>', `${decoy}</svg>`),
+    switchOpenSvg: open,
+  });
+  assert.ok(
+    readings.filter(({ id }) => id.startsWith('switch.spst.')).every(({ matches }) => matches),
+  );
+});
+
+test('SPST audit binds the blade, contact rings and outer leads to SW1 and its stated position', () => {
+  const closed = renderSchematic(syntheticSwitch('closed'), svgOptions).svg;
+  const open = renderSchematic(syntheticSwitch('open'), svgOptions).svg;
+  const read = (switchClosedSvg, switchOpenSvg) =>
+    measureGeometry({ switchClosedSvg, switchOpenSvg }).filter(({ id }) =>
+      id.startsWith('switch.'),
+    );
+  assert.deepEqual(
+    read(closed, open).map(({ actual }) => actual),
+    [0, 25, 2],
+  );
+  for (const [name, invalid] of [
+    ['different designator', closed.replace('data-component="SW1"', 'data-component="SW2"')],
+    [
+      'ring displaced from blade axis',
+      closed.replace(/(cx="410" cy=")(\d+)/u, (_, prefix, y) => `${prefix}${Number(y) + 25}`),
+    ],
+    ['detached external lead', closed.replace('x2="290"', 'x2="288"')],
+    [
+      'redrawn with different contact span',
+      closed
+        .replace('cx="290"', 'cx="300"')
+        .replace('x2="290"', 'x2="300"')
+        .replace('x1="294"', 'x1="304"'),
+    ],
+    [
+      'wrong stated position',
+      closed.replace('data-switch-state="closed"', 'data-switch-state="open"'),
+    ],
+  ]) {
+    assert.notEqual(invalid, closed, name);
+    const [blade, openBlade, rings] = read(invalid, open);
+    assert.equal(blade.matches, false, name);
+    assert.equal(rings.matches, false, name);
+    assert.equal(openBlade.matches, true, name);
+  }
+  const [blade, openBlade] = read(closed, open.replace('x2="406"', 'x2="388"'));
+  assert.equal(blade.matches, true);
+  assert.equal(openBlade.matches, false);
 });
 
 for (const [label, mutate] of [

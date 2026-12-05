@@ -41,6 +41,36 @@ test('a net named GND without a simulator reference has no reference legend', ()
   assert.match(result.svg, />GND<\/text>/u);
 });
 
+test('earth and return names do not merge or select node zero across outputs', () => {
+  const ir = fixture();
+  ir.nets = { VIN: {}, VOUT: {}, PE: {}, FE: {}, GND: {} };
+  ir.components[0].terminals['2'] = 'PE';
+  ir.components[2].terminals['2'] = 'FE';
+  const before = structuredClone(ir);
+  assert.throws(() => exportSpice(ir), /require exactly one explicit SPICE reference ground/u);
+  const names = ['PE', 'FE', 'GND'];
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    const result = renderSchematic(ir, { backend });
+    assert.doesNotMatch(result.svg, /data-reference-ground/u);
+    for (const [i, id] of ['V1', 'L1', 'C1'].entries())
+      assert.equal(result.report.components.find((row) => row.id === id)?.terminals['2'], names[i]);
+    for (const net of names) assert.ok(result.svg.includes(`>${net}</text>`));
+    if (result.source) assert.doesNotMatch(result.source, /SPICE node 0/u);
+  }
+  assert.deepEqual(ir, before);
+
+  ir.nets.VOUT.spice_ground = true;
+  const netlist = exportSpice(ir);
+  assert.match(netlist, /^V1 VIN PE DC 10$/mu);
+  assert.match(netlist, /^L1 0 FE 10m$/mu);
+  assert.match(netlist, /^C1 0 GND 100n$/mu);
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    const result = renderSchematic(ir, { backend });
+    assert.match(result.svg, /data-reference-ground="Reference ground \(SPICE node 0\): VOUT"/u);
+    assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
+  }
+});
+
 test('two explicit reference grounds keep the legend out and warn instead', () => {
   const ir = fixture();
   ir.nets.VOUT = { ...ir.nets.VOUT, spice_ground: true };
@@ -49,6 +79,41 @@ test('two explicit reference grounds keep the legend out and warn instead', () =
   assert.ok(
     result.warnings.some((warning) => /Multiple explicit reference grounds/u.test(warning)),
   );
+});
+
+test('all backends reject an overlong composite reference legend instead of abbreviating its net', () => {
+  const prefix = 'Reference ground (SPICE node 0): ';
+  const nameAtLimit = 'X'.repeat(499 - prefix.length) + 'Z';
+  for (const suffix of ['', '2']) {
+    const net = nameAtLimit + suffix;
+    const ir = fixture();
+    ir.nets[net] = ir.nets.GND;
+    delete ir.nets.GND;
+    for (const component of ir.components) {
+      if (component.terminals['2'] === 'GND') component.terminals['2'] = net;
+    }
+    const before = structuredClone(ir);
+    for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+      if (!suffix) {
+        const result = renderSchematic(ir, { backend });
+        assert.ok(result.svg.includes(`data-reference-ground="${prefix}${net}"`));
+        assert.ok(result.svg.includes(`>${prefix}${net}</text>`));
+        if (result.source) assert.ok(result.source.includes(prefix + net));
+      } else {
+        assert.throws(() => renderSchematic(ir, { backend }), {
+          code: 'RENDER_UNSUPPORTED',
+          message: /SPICE node 0 legend.*maximum 500/u,
+        });
+        const hidden = renderSchematic(ir, {
+          backend,
+          powerPresentation: { user_settings: { ground_references: 'hide' } },
+        });
+        assert.doesNotMatch(hidden.svg, /data-reference-ground/u);
+        assert.ok(hidden.svg.includes(`>${net}</text>`));
+      }
+    }
+    assert.deepEqual(ir, before);
+  }
 });
 
 test('hiding ground references removes the SVG legend', () => {

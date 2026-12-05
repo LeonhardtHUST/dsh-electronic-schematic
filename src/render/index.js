@@ -11,7 +11,7 @@ import { text, xml, tex, py } from './escape.js';
 import { assertRenderVerification } from './verification.js';
 import { prepareQuadNand, quadNandSvgRows } from './quad-nand.js';
 import { prepareLm393, lm393SvgRows } from './lm393.js';
-import { prepareAds8681w, ads8681wSvgRows } from './ads8681w.js';
+import { prepareAds8681w, ads8681wSvgRows, ads8681wVisibleDomains } from './ads8681w.js';
 import {
   prepareLogicGate,
   logicInstanceOverrides,
@@ -41,22 +41,38 @@ const PREVIEW_CLASS_ALIASES = new Map([
 const WARNING =
   'Limited candidate symbols only; glyph-level standards audit required. No IEEE/IEC/GB/T certification is claimed.';
 const COLORS = { line: '#253447', muted: '#526174', accent: '#b45309' };
-const IEC_VOLTAGE_SOURCE_REFERENCE = 'IEC 60617:2025-06-03 snapshot';
+const IEC_LOCAL_REFERENCE = 'IEC 60617:2025-06-03 snapshot';
+// Original drawings compared with the built-in candidate only. This is not an
+// approval list, and must never be used to describe a mechanical library glyph.
+const SVG_REFERENCES = new Map([
+  ['V', { symbol_identifier: 'S00206', gbt: 'GB/T 4728.2-2018' }],
+  ['R', { symbol_identifier: 'S00555', gbt: 'GB/T 4728.4-2018' }],
+  ['C', { symbol_identifier: 'S00567', gbt: 'GB/T 4728.4-2018' }],
+  ['L', { symbol_identifier: 'S00583', gbt: 'GB/T 4728.4-2018' }],
+]);
+
+const RECTANGULAR_GATE_REFERENCES = new Map([
+  ['logic_basic.and', { symbol_identifier: 'S01567', gbt: 'GB/T 4728.12-2022' }],
+  ['logic_basic.or', { symbol_identifier: 'S01566', gbt: 'GB/T 4728.12-2022' }],
+]);
 
 function renderedSymbolOrigin(row, backend) {
-  if (backend !== 'svg' || row.kind !== 'V') return row.origin;
-  if (row.origin.system === 'GB/T') {
-    return { ...row.origin, standard: 'GB/T 4728.2-2018', symbol_identifier: 'S00206' };
-  }
-  if (row.origin.system === 'IEC') {
-    return {
-      ...row.origin,
-      selected_standard: row.origin.standard,
-      standard: IEC_VOLTAGE_SOURCE_REFERENCE,
-      symbol_identifier: 'S00206',
-    };
-  }
-  return row.origin;
+  if (backend !== 'svg') return row.origin;
+  const reference =
+    row.kind === 'logic-gate' && row.logic_shape === 'rectangular'
+      ? RECTANGULAR_GATE_REFERENCES.get(row.component.type)
+      : SVG_REFERENCES.get(row.kind);
+  if (!reference) return row.origin;
+  const { system, standard: selected_standard } = row.origin;
+  const standard =
+    system === 'GB/T' ? reference.gbt : system === 'IEC' ? IEC_LOCAL_REFERENCE : null;
+  if (!standard) return row.origin;
+  return {
+    ...row.origin,
+    ...(standard !== selected_standard ? { selected_standard } : {}),
+    standard,
+    symbol_identifier: reference.symbol_identifier,
+  };
 }
 function unsupported(message) {
   const error = new Error(message);
@@ -131,7 +147,8 @@ function symbolSvg(kind, system, y, switchState) {
 const OPAMP_SIGNAL_PINS = ['IN_PLUS', 'IN_MINUS', 'OUT'];
 const OPAMP_POWER_PINS = ['V_PLUS', 'V_MINUS'];
 
-// S01782 shape class: 等边三角形. Base 90 -> depth 90*sqrt(3)/2 for an equilateral outline.
+// Independently drawn triangular candidate: base 90 and depth 90*sqrt(3)/2.
+// The S01782 reference drawing is not evidence for this outer contour.
 const OPAMP_BASE = 90;
 const OPAMP_DEPTH = Math.round(((OPAMP_BASE * Math.sqrt(3)) / 2) * 100) / 100;
 /** Half-height of the triangle at `x` from the base, so stubs meet the outline exactly. */
@@ -193,27 +210,31 @@ function crossingSvg(cross, index, y, preset, compatibility) {
   // The observed geometry decides how many arms leave the junction: a T touch is
   // one conductor ending on another, while an X crossing is two through conductors.
   // This is a fixed-side legend, not a reconstruction of the source wire direction.
-  const geometry = cross.geometry === 'T' ? 'T' : 'X';
+  const geometry = cross.geometry ?? 'X';
+  const depictArms = geometry === 'T' || geometry === 'X';
+  const unresolved = cross.resolution === 'ambiguous';
   const glyph =
-    cross.resolution === 'ambiguous'
+    unresolved || !depictArms
       ? null
       : crossingGlyph(preset, cross.resolution === 'connected', {
           geometry,
           historical_override: compatibility === 'standard' ? null : compatibility,
         });
-  let drawing = line(x - 45, markY, x + 45, markY);
-  // Drawing both sides of a T would restate the four-arm crossing glyph. A
-  // disconnected T already fails closed in crossingGlyph, so this arm is only
-  // ever added to a connected or still-unresolved T touch.
-  drawing +=
-    geometry === 'T'
-      ? line(x, markY, x, markY + 30)
-      : glyph?.glyph === 'jump_bridge'
-        ? `<path d="M${x} ${markY - 30} V${markY - 10} Q${x + 20} ${markY} ${x} ${markY + 10} V${markY + 30}"/>`
-        : line(x, markY - 30, x, markY + 30);
+  // Explicit other/collinear observations cannot be represented as X or T.
+  let drawing = '';
+  if (depictArms) {
+    drawing = line(x - 45, markY, x + 45, markY);
+    // A disconnected T already fails closed in crossingGlyph.
+    drawing +=
+      geometry === 'T'
+        ? line(x, markY, x, markY + 30)
+        : glyph?.glyph === 'jump_bridge'
+          ? `<path d="M${x} ${markY - 30} V${markY - 10} Q${x + 20} ${markY} ${x} ${markY + 10} V${markY + 30}"/>`
+          : line(x, markY - 30, x, markY + 30);
+  }
   if (glyph?.glyph === 'junction_dot')
     drawing += `<circle cx="${x}" cy="${markY}" r="5" fill="${COLORS.line}"/>`;
-  if (!glyph)
+  if (unresolved)
     drawing +=
       `<circle cx="${x}" cy="${markY}" r="15" fill="white" stroke="${COLORS.accent}" stroke-dasharray="3 3"/>` +
       label(
@@ -222,7 +243,10 @@ function crossingSvg(cross, index, y, preset, compatibility) {
         '?',
         'text-anchor="middle" fill="#b45309" stroke="none" font-weight="700"',
       );
-  return `<g aria-label="${xml(`${cross.id}: ${cross.resolution}`)}">${drawing}${label(24, markY - 4, `${cross.id}: ${cross.resolution}`, 'stroke="none"')}${label(24, markY + 17, `${cross.wire_a} / ${cross.wire_b}`, 'stroke="none" font-size="12"')}${label(420, markY + 5, glyph?.glyph ?? 'UNRESOLVED', 'stroke="none" font-size="12"')}</g>`;
+  const description = depictArms
+    ? (glyph?.glyph ?? 'UNRESOLVED')
+    : `${unresolved ? 'UNRESOLVED' : 'GEOMETRY NOT DEPICTED'}: ${geometry}`;
+  return `<g aria-label="${xml(`${cross.id}: ${cross.resolution}`)}">${drawing}${label(24, markY - 4, `${cross.id}: ${cross.resolution}`, 'stroke="none"')}${label(24, markY + 17, `${cross.wire_a} / ${cross.wire_b}`, 'stroke="none" font-size="12"')}${label(420, markY + 5, description, 'stroke="none" font-size="12"')}</g>`;
 }
 function omittedPullupSvg(branch, y) {
   const style = 'fill="#253447" font-size="13"';
@@ -396,7 +420,7 @@ function texOpamp(row, index, y) {
   return lines;
 }
 
-function referenceGroundLegend(rows, nets, warnings) {
+function referenceGroundLegend(rows, nets, warnings, omitted) {
   const references = Object.keys(nets).filter((net) => nets[net].spice_ground === true);
   if (references.length > 1) {
     warnings.push('Multiple explicit reference grounds; no SPICE node 0 legend was generated.');
@@ -404,15 +428,30 @@ function referenceGroundLegend(rows, nets, warnings) {
   }
   const [net] = references;
   if (net === undefined) return null;
-  const visible = rows.some(({ terminals, power_terminals, power_presentation }) => {
-    const { ground_references, supply_pins } = power_presentation.display;
+  const visible = rows.some((row) => {
+    const { ground_references, supply_pins } = row.power_presentation.display;
+    if (ground_references !== 'show' || omitted.has(row.component.id)) return false;
+    if (row.kind === 'ads8681w')
+      return ads8681wVisibleDomains(row).some(([, pins]) =>
+        pins.some((pin) => (row.terminals[pin] ?? row.power_terminals[pin]) === net),
+      );
+    // A separate package power unit can be drawn even when gate supply pins
+    // are hidden. A presentation request alone does not describe visibility.
+    const supplyVisible = row.supply_pins_rendered ?? supply_pins === 'show';
     return (
-      ground_references === 'show' &&
-      (Object.values(terminals).includes(net) ||
-        (supply_pins === 'show' && Object.values(power_terminals ?? {}).includes(net)))
+      Object.values(row.terminals).includes(net) ||
+      (supplyVisible &&
+        Object.values(row.power_unit_connections ?? row.power_terminals ?? {}).includes(net))
     );
   });
-  return visible ? `Reference ground (SPICE node 0): ${net}` : null;
+  if (!visible) return null;
+  // Validate the complete legend before SVG can shorten it. Its text names
+  // an electrical net, unlike the deliberately clipped warning summary.
+  try {
+    return text(`Reference ground (SPICE node 0): ${net}`);
+  } catch (error) {
+    throw unsupported(`SPICE node 0 legend: ${error.message}`);
+  }
 }
 
 function texSource(rows, referenceLegend) {
@@ -438,15 +477,16 @@ function texSource(rows, referenceLegend) {
     const style = row.origin.system === 'IEEE' ? 'american resistors' : 'european resistors';
     const primitive = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I' }[row.kind];
     const caption = tex(`${row.component.id}${row.value ? `: ${row.value}` : ''}`);
-    // Annotate source polarity explicitly, without assuming the library glyph
-    // labels its positive and negative terminals.
-    const polarity =
-      row.kind === 'V'
-        ? ' node[pos=0.25,above,font=\\small]{$+$} node[pos=0.75,above,font=\\small]{$-$}'
-        : '';
     lines.push(
-      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}},*-*]${polarity} (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
+      `\\draw[${style}] (0,${y}) node[left]{${tex(row.terminals['1'])}} to[${primitive},l={${caption}},*-*] (4,${y}) node[right]{${tex(row.terminals['2'])}};`,
     );
+    // A CircuiTikZ bipole expands its own path; the historical inline `pos`
+    // nodes both landed on its right. Anchor annotations to the row instead.
+    if (row.kind === 'V')
+      lines.push(
+        `\\node[below,font=\\small] at (1,${y}) {$+$};`,
+        `\\node[below,font=\\small] at (3,${y}) {$-$};`,
+      );
   }
   if (referenceLegend)
     lines.push(`\\node[anchor=west] at (0,${-rows.length * pitch}) {${tex(referenceLegend)}};`);
@@ -580,6 +620,12 @@ export function renderSchematic(ir, options = {}) {
     WARNING,
     'Net-labelled component-row layout preserves semantic terminal assignments; source image geometry is not reconstructed.',
   ];
+  // Category overrides can apply to other components in a mixed drawing.
+  // A type override, in contrast, explicitly requests a variant for this row.
+  const rejectGenericTypeOverride = (component) => {
+    if (has(component_overrides, component.type))
+      throw unsupported(`${component.id}: generic symbol does not support a type override`);
+  };
   const rows = ir.components.map((component) => {
     const packagePreview =
       backend !== 'svg'
@@ -592,6 +638,7 @@ export function renderSchematic(ir, options = {}) {
               ? prepareAds8681w
               : null;
     if (packagePreview) {
+      rejectGenericTypeOverride(component);
       return {
         ...packagePreview(component, ir, powerPresentation),
         origin: {
@@ -715,23 +762,42 @@ export function renderSchematic(ir, options = {}) {
     text(component.id);
     for (const net of Object.values(component.terminals)) text(net);
     if (opamp) for (const net of Object.values(component.power_terminals)) text(net);
-    const origin =
-      opamp || switchPreview || terminalPreview || component.type === 'energy.dc_current_source'
-        ? {
-            element: component.type,
-            system: opamp || switchPreview || terminalPreview ? null : 'GB/T',
-            standard: null,
-            style: 'generic-unregistered',
-            audit: 'not-registered',
-            compliance: profile.compliance,
-            claim_strict_compliance: false,
-            requires_standards_audit: true,
-          }
-        : resolvePreset(preset, {
-            element: component.type,
-            component_overrides,
-            category_overrides,
-          });
+    const generic =
+      opamp || switchPreview || terminalPreview || component.type === 'energy.dc_current_source';
+    if (generic) rejectGenericTypeOverride(component);
+    const origin = generic
+      ? {
+          element: component.type,
+          system: null,
+          standard: null,
+          style: 'generic-unregistered',
+          audit: 'not-registered',
+          compliance: profile.compliance,
+          claim_strict_compliance: false,
+          requires_standards_audit: true,
+        }
+      : resolvePreset(preset, {
+          element: component.type,
+          component_overrides,
+          category_overrides,
+        });
+    // The three backends choose these passive shapes by family, not by
+    // arbitrary style metadata. Never return a different drawing from the
+    // one the report says was requested.
+    if (component.type.startsWith('passive.') && origin.style !== 'default') {
+      const compatibleStyle =
+        component.type === 'passive.resistor'
+          ? origin.system === 'IEEE'
+            ? 'zigzag'
+            : 'rectangular'
+          : null;
+      if (origin.style !== compatibleStyle)
+        throw unsupported(`${component.id}: unsupported passive symbol style for ${origin.system}`);
+    }
+    if (component.type === 'energy.dc_voltage_source' && origin.style !== 'default')
+      throw unsupported(
+        `${component.id}: unsupported voltage-source symbol style for ${origin.system}`,
+      );
     const previewClassAlias =
       backend === 'svg' &&
       ['draft', 'provisional'].includes(ir.read_status) &&
@@ -810,7 +876,7 @@ export function renderSchematic(ir, options = {}) {
       );
     if (row.kind === 'V' && row.origin.system === 'IEC')
       warnings.push(
-        `${row.component.id}: the SVG candidate uses S00206 from the ${IEC_VOLTAGE_SOURCE_REFERENCE}; the selected ${row.origin.standard} and polarity annotation have not been verified.`,
+        `${row.component.id}: the SVG candidate uses S00206 from the ${IEC_LOCAL_REFERENCE}; the selected ${row.origin.standard} and polarity annotation have not been verified.`,
       );
   }
   if (uncertain)
@@ -823,7 +889,7 @@ export function renderSchematic(ir, options = {}) {
     );
   for (const row of rows) warnings.push(...row.power_presentation.warnings);
   // One computation for every backend: the SVG preview also marks SPICE node 0.
-  const referenceLegend = referenceGroundLegend(rows, ir.nets, warnings);
+  const referenceLegend = referenceGroundLegend(rows, ir.nets, warnings, omitted);
   const report = {
     limited: true,
     preset,

@@ -235,6 +235,67 @@ for (const shared_power_unit of ['inline', 'separate']) {
     );
   });
 }
+test('T08 negation circles attach to the four NAND outputs and are not extra pins', () => {
+  const { svg, report } = renderPreview(fixture(), 'show', 'separate');
+  const bodies = [
+    ...svg.matchAll(
+      /<g data-component="U1" data-unit="([A-D])"[^>]*>([\s\S]*?)(?=<g data-component=|<\/svg>)/gu,
+    ),
+  ];
+  assert.deepEqual(
+    bodies.map(([, unit]) => unit),
+    ['A', 'B', 'C', 'D'],
+  );
+  for (const [, unit, body] of bodies) {
+    const outline =
+      /<path d="M[\d.]+ ([\d.]+) H([\d.]+) A([\d.]+) \3 0 0 1 \2 ([\d.]+) H[\d.]+ Z"/u.exec(body);
+    const bubble = [
+      ...body.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="white"\/>/gu),
+    ].filter(([, , , radius]) => Number(radius) > 3);
+    assert.ok(outline, `unit ${unit} has an arc-front candidate body`);
+    assert.equal(
+      bubble.length,
+      1,
+      `unit ${unit} has one negation circle separate from terminal rings`,
+    );
+    const [top, arcX, arcRadius, bottom] = outline.slice(1).map(Number);
+    const [x, y, radius] = bubble[0].slice(1).map(Number);
+    assert.equal(bottom - top, 2 * arcRadius);
+    assert.equal(y, (top + bottom) / 2);
+    assert.equal(x - radius, arcX + arcRadius);
+    const lead = new RegExp(
+      `<g data-pin="${units[unit].Y}"[^>]*><line x1="([\\d.]+)" y1="([\\d.]+)" x2="([\\d.]+)" y2="([\\d.]+)"`,
+      'u',
+    ).exec(body);
+    assert.ok(lead, `unit ${unit} has a lead at the physical output pin`);
+    const [inner, innerY, outer, outerY] = lead.slice(1).map(Number);
+    assert.equal(inner, x + radius);
+    assert.ok(outer > inner);
+    assert.equal(innerY, y);
+    assert.equal(outerY, y);
+    assert.equal([...body.matchAll(/data-pin=/gu)].length, 3);
+  }
+  const { symbol_origin, audit_records } = report.components[0];
+  assert.equal(symbol_origin.audit, 'not-registered');
+  assert.equal(symbol_origin.standard, null);
+  assert.equal(symbol_origin.symbol_identifier, undefined);
+  assert.ok(audit_records.includes('device.sn74hc00n.quad-nand'));
+});
+
+test('T08 node-zero legend follows the visible shared power unit, not the request alone', () => {
+  const ir = fixture();
+  const shown = renderPreview(ir, 'show', 'separate');
+  const hidden = renderPreview(ir, 'hide', 'separate');
+  const engineering = renderPreview(ir, 'hide', 'separate', 'show', 'engineering_schematic');
+  for (const result of [shown, engineering]) {
+    assertVisiblePin(result.svg, '7', 'GND');
+    assert.match(result.svg, /Reference ground \(SPICE node 0\): GND/u);
+  }
+  assert.doesNotMatch(hidden.svg, /Reference ground \(SPICE node 0\)/u);
+  assert.equal(hidden.report.components[0].power_unit_connections['7'], 'GND');
+  assert.equal(engineering.report.topology_fingerprint, hidden.report.topology_fingerprint);
+});
+
 test('T08 engineering hide requires an explicitly separate rendered power unit', () => {
   const result = renderPreview(fixture(), 'hide', 'separate', 'show', 'engineering_schematic');
   assert.match(result.svg, /data-component="U1" data-package-power="separate"/);

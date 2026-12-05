@@ -360,6 +360,36 @@ for (const supply_pins of ['show', 'hide']) {
   }
 }
 
+test('T10 hiding the only visible REFIO terminal also hides its explicit node-zero legend', () => {
+  const ir = fixture();
+  delete ir.nets.AGND.spice_ground;
+  ir.nets.VREF.spice_ground = true; // Synthetic display probe, not a hardware wiring recommendation.
+  const before = structuredClone(ir);
+  const show = preview(ir, { supply_pins: 'show', reference_voltage_pins: 'show' });
+  const hide = preview(ir, { supply_pins: 'show', reference_voltage_pins: 'hide' });
+  assert.match(show.svg, /Reference ground \(SPICE node 0\): VREF/u);
+  assert.doesNotMatch(hide.svg, /Reference ground \(SPICE node 0\)/u);
+  assert.ok(!svgPins(hide.svg).some(([, pin]) => pin === '2'));
+  assert.equal(hide.report.components[0].terminals['2'], 'VREF');
+  assert.equal(show.report.topology_fingerprint, hide.report.topology_fingerprint);
+  assert.deepEqual(ir, before);
+});
+
+test('T10 ground-reference policy hides only the node-zero legend, not visible ADC pins', () => {
+  const ir = fixture();
+  const options = { supply_pins: 'show', reference_voltage_pins: 'show' };
+  const defaults = preview(ir, options, 'digital_logic');
+  const explicit = preview(ir, { ...options, ground_references: 'show' }, 'digital_logic');
+  assert.doesNotMatch(defaults.svg, /data-reference-ground=/u);
+  assert.match(explicit.svg, /Reference ground \(SPICE node 0\): AGND/u);
+  const pinRows = (svg) => svgPins(svg).map(([markup, pin, net]) => ({ markup, pin, net }));
+  const pins = pinRows(defaults.svg);
+  assert.equal(pins.length, 16);
+  assert.ok(pins.some(({ pin, net }) => pin === '1' && net === 'AGND'));
+  assert.deepEqual(pins, pinRows(explicit.svg));
+  assert.equal(defaults.report.topology_fingerprint, explicit.report.topology_fingerprint);
+});
+
 test('T10 hidden domain captions do not remove terminal roles or net labels', () => {
   const ir = fixture();
   const options = { supply_pins: 'show', reference_voltage_pins: 'show' };

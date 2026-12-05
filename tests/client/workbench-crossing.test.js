@@ -710,7 +710,17 @@ test('workbench shows the real Reader run2 review questions and redraws without 
 
   const rendered = await ui.click('render');
   assert.equal(rendered.ok, true, rendered.error?.message);
-  assert.equal(`${rendered.data.svg}\n`, read('preview.svg'));
+  const historical = read('preview.svg');
+  // X2 was archived with generic X strokes even though Reader recorded `other`.
+  // Assert exactly their removal and the explanatory label; all other bytes stay fixed.
+  const oldStrokes =
+    '<g aria-label="X2: ambiguous"><line x1="305" y1="767" x2="395" y2="767" /><line x1="350" y1="737" x2="350" y2="797" />';
+  const oldStatus = '<text x="420" y="772" stroke="none" font-size="12">UNRESOLVED</text>';
+  assert.ok(historical.includes(oldStrokes) && historical.includes(oldStatus));
+  const expected = historical
+    .replace(oldStrokes, '<g aria-label="X2: ambiguous">')
+    .replace(oldStatus, oldStatus.replace('UNRESOLVED', 'UNRESOLVED: other'));
+  assert.equal(`${rendered.data.svg}\n`, expected);
   assert.equal(rendered.data.report.topology_fingerprint, validation.data.topology_fingerprint);
   assert.equal(
     ui.get('className', 'ses-preview').props.src,

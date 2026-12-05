@@ -266,12 +266,10 @@ test('candidate resistor audit binds SVG body, leads and terminal axes without s
     ],
   );
   assert.deepEqual(
-    [...content.matchAll(/<circle cx="(\d+)" cy="(\d+)"[^>]*>/g)].map((match) =>
-      match.slice(1).map(Number),
-    ),
+    [...content.matchAll(/<circle\b[^>]*>/gu)].map(([tag]) => tag),
     [
-      [200, 284],
-      [500, 284],
+      '<circle cx="200" cy="284" r="4" fill="white"/>',
+      '<circle cx="500" cy="284" r="4" fill="white"/>',
     ],
   );
   assert.doesNotMatch(content, /<path\b|marker-(start|mid|end)=/);
@@ -325,6 +323,7 @@ test('GB/T voltage source preview draws an axial diameter without changing termi
   ]);
   const source = gbt.report.components.find(({ id }) => id === 'V1');
   assert.equal(source.symbol_origin.standard, 'GB/T 4728.2-2018');
+  assert.equal(source.symbol_origin.selected_standard, 'GB/T 4728.6-2022');
   assert.equal(source.symbol_origin.symbol_identifier, 'S00206');
   assert.equal(source.symbol_origin.audit, 'pending-per-symbol');
   assert.equal(gbt.report.claim_strict_compliance, false);
@@ -377,6 +376,189 @@ test('non-strict IEC voltage preview discloses its older snapshot without claimi
   assert.equal(exportSpice(ir), EXPECTED_SPICE);
 });
 
+test('a voltage-source style must not be reported unless it is implemented', () => {
+  const ir = clone();
+  const before = structuredClone(ir);
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    const options = { backend, preset: 'custom' };
+    const base = renderSchematic(ir, options);
+    const valid = renderSchematic(ir, {
+      ...options,
+      component_overrides: { 'energy.dc_voltage_source': { style: 'default' } },
+    });
+    assert.deepEqual(valid, base);
+    for (const overrides of [
+      { component_overrides: { 'energy.dc_voltage_source': { style: 'cell' } } },
+      { category_overrides: { energy: { style: 'battery' } } },
+    ]) {
+      assert.throws(() => renderSchematic(ir, { ...options, ...overrides }), {
+        code: 'RENDER_UNSUPPORTED',
+        message: /V1: unsupported voltage-source symbol style/u,
+      });
+    }
+    assert.throws(
+      () =>
+        renderSchematic(ir, {
+          ...options,
+          preset: 'gbt-strict',
+          category_overrides: { energy: { style: 'cell' } },
+        }),
+      {
+        code: 'SYMBOL_UNVERIFIED',
+      },
+    );
+  }
+  assert.deepEqual(ir, before);
+  assert.equal(exportSpice(ir), EXPECTED_SPICE);
+});
+
+test('passive reports disclose only the applicable built-in references', () => {
+  const ir = clone();
+  const before = structuredClone(ir);
+  const options = {
+    preset: 'custom',
+    category_overrides: { passive: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
+  };
+  const gbt = renderSchematic(ir, { backend: 'svg', preset: 'default' });
+  const iec = renderSchematic(ir, { ...options, backend: 'svg' });
+  const ieee = renderSchematic(ir, { backend: 'svg', preset: 'ieee-classic' });
+  const byId = (result, id) => result.report.components.find((row) => row.id === id);
+  for (const [id, symbol_identifier] of [
+    ['R1', 'S00555'],
+    ['C1', 'S00567'],
+    ['L1', 'S00583'],
+  ]) {
+    const candidate = byId(iec, id);
+    assert.equal(candidate.symbol_origin.standard, 'IEC 60617:2025-06-03 snapshot');
+    assert.equal(candidate.symbol_origin.selected_standard, 'IEC 60617:2026 DB');
+    assert.equal(candidate.symbol_origin.symbol_identifier, symbol_identifier);
+    assert.equal(candidate.symbol_origin.audit, 'pending-per-symbol');
+    assert.equal(byId(gbt, id).symbol_origin.standard, 'GB/T 4728.4-2018');
+    assert.equal(byId(gbt, id).symbol_origin.selected_standard, undefined);
+    assert.equal(byId(gbt, id).symbol_origin.symbol_identifier, symbol_identifier);
+    assert.equal(byId(ieee, id).symbol_origin.symbol_identifier, undefined);
+    assert.deepEqual(componentGroups(iec.svg).get(id), componentGroups(gbt.svg).get(id));
+    for (const backend of ['circuitikz', 'schemdraw']) {
+      const source = renderSchematic(ir, { ...options, backend });
+      const row = byId(source, id);
+      assert.equal(row.symbol_origin.symbol_identifier, undefined);
+      assert.equal(row.symbol_origin.standard, 'IEC 60617:2026 DB');
+      assert.equal(source.report.source_execution, 'not-executed');
+      assert.deepEqual(row.terminals, candidate.terminals);
+    }
+  }
+  assert.equal(iec.report.claim_strict_compliance, false);
+  assert.equal(iec.report.topology_fingerprint, topologyFingerprint(ir));
+  assert.deepEqual(ir, before);
+  assert.equal(exportSpice(ir), EXPECTED_SPICE);
+});
+
+test('passive style overrides cannot mislabel the family-selected geometry', () => {
+  const ir = clone();
+  const before = structuredClone(ir);
+  const id = 'passive.resistor';
+  const byId = (result) => result.report.components.find((row) => row.id === 'R1');
+  for (const backend of ['svg', 'circuitikz', 'schemdraw']) {
+    for (const [selection, style, opposite] of [
+      [{ preset: 'custom' }, 'rectangular', 'zigzag'],
+      [
+        {
+          preset: 'custom',
+          category_overrides: { passive: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
+        },
+        'rectangular',
+        'zigzag',
+      ],
+      [{ preset: 'ieee-classic' }, 'zigzag', 'rectangular'],
+    ]) {
+      const options = { backend, ...selection };
+      const base = renderSchematic(ir, options);
+      const same = renderSchematic(ir, { ...options, component_overrides: { [id]: { style } } });
+      assert.equal(same.svg, base.svg);
+      assert.equal(same.source, base.source);
+      assert.equal(byId(same).symbol_origin.style, style);
+      assert.equal(same.report.topology_fingerprint, base.report.topology_fingerprint);
+      assert.throws(
+        () =>
+          renderSchematic(ir, { ...options, component_overrides: { [id]: { style: opposite } } }),
+        {
+          code: 'RENDER_UNSUPPORTED',
+          message: /R1: unsupported passive symbol style/u,
+        },
+      );
+    }
+    for (const [part, style] of [
+      ['passive.capacitor', 'polarized'],
+      ['passive.inductor', 'magnetic-core'],
+    ]) {
+      assert.throws(
+        () =>
+          renderSchematic(ir, {
+            backend,
+            preset: 'custom',
+            component_overrides: { [part]: { style } },
+          }),
+        {
+          code: 'RENDER_UNSUPPORTED',
+          message: /unsupported passive symbol style/u,
+        },
+      );
+    }
+    assert.throws(
+      () =>
+        renderSchematic(ir, {
+          backend,
+          preset: 'custom',
+          category_overrides: { passive: { style: 'unknown' } },
+        }),
+      {
+        code: 'RENDER_UNSUPPORTED',
+        message: /unsupported passive symbol style/u,
+      },
+    );
+    assert.throws(
+      () =>
+        renderSchematic(ir, {
+          backend,
+          preset: 'gbt-strict',
+          component_overrides: { [id]: { style: 'rectangular' } },
+        }),
+      {
+        code: 'SYMBOL_UNVERIFIED',
+      },
+    );
+  }
+  assert.deepEqual(ir, before);
+  assert.equal(exportSpice(ir), EXPECTED_SPICE);
+});
+
+test('CircuiTikZ voltage polarity uses coordinates on the same row, not bipole path positions', () => {
+  for (const moved of [false, true]) {
+    const ir = clone();
+    if (moved) ir.components.push(ir.components.shift());
+    const before = structuredClone(ir);
+    const expectedSpice = exportSpice(ir);
+    const result = renderSchematic(ir, { backend: 'circuitikz' });
+    const y = moved ? -3 * 2.4 : 0;
+    assert.deepEqual(
+      result.source.split('\n').filter((line) => /\{\$[+-]\$\}/u.test(line)),
+      [
+        `\\node[below,font=\\small] at (1,${y}) {$+$};`,
+        `\\node[below,font=\\small] at (3,${y}) {$-$};`,
+      ],
+    );
+    assert.doesNotMatch(result.source, /node\[pos=/u);
+    assert.deepEqual(result.report.components.find(({ id }) => id === 'V1').terminals, {
+      1: 'VIN',
+      2: 'GND',
+    });
+    assert.equal(result.report.topology_fingerprint, topologyFingerprint(ir));
+    assert.equal(result.report.source_execution, 'not-executed');
+    assert.deepEqual(ir, before);
+    assert.equal(exportSpice(ir), expectedSpice);
+  }
+});
+
 test('both mechanical sources keep the golden terminal labels and are not executed', () => {
   const tex = renderSchematic(clone(), { backend: 'circuitikz', preset: 'default' });
   assert.equal(tex.format, 'tex');
@@ -391,7 +573,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
     .filter((line) => line.startsWith('\\draw['))
     .map((line) => {
       const match =
-        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\]( node\[pos=0\.25,above,font=\\small\]\{\$\+\$\} node\[pos=0\.75,above,font=\\small\]\{\$-\$\})? \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
+        /^\\draw\[([^\]]+)\] \(0,(-?[\d.]+)\) node\[left\]\{([^}]*)\} to\[([A-Z]),l=\{((?:\\ensuremath\{\\Omega\}|[^{}])*)\},\*-\*\] \(4,\2\) node\[right\]\{([^}]*)\};$/.exec(
           line,
         );
       assert.ok(match, `unexpected TeX draw line: ${line}`);
@@ -401,8 +583,7 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         left: match[3],
         primitive: match[4],
         caption: match[5],
-        polarity: Boolean(match[6]),
-        right: match[7],
+        right: match[6],
       };
     });
   assert.equal(texRows.length, COMPONENTS.length);
@@ -412,14 +593,12 @@ test('both mechanical sources keep the golden terminal labels and are not execut
         left: texRows[index].left,
         primitive: texRows[index].primitive,
         caption: texRows[index].caption,
-        polarity: texRows[index].polarity,
         right: texRows[index].right,
       },
       {
         left: expected.pin1,
         primitive: TEX_PRIMITIVES[expected.id],
         caption: `${expected.id}: ${expected.label.replaceAll('Ω', '\\ensuremath{\\Omega}')}`,
-        polarity: expected.id === 'V1',
         right: expected.pin2,
       },
       `TeX row ${index} for ${expected.id}`,
@@ -433,7 +612,8 @@ test('both mechanical sources keep the golden terminal labels and are not execut
   for (const result of [tex, py]) {
     const voltageSource = result.report.components.find(({ id }) => id === 'V1');
     assert.equal(voltageSource.symbol_origin.symbol_identifier, undefined);
-    assert.notEqual(voltageSource.symbol_origin.standard, 'GB/T 4728.2-2018');
+    assert.equal(voltageSource.symbol_origin.standard, 'GB/T 4728.6-2022');
+    assert.equal(voltageSource.symbol_origin.selected_standard, undefined);
   }
   assert.doesNotMatch(py.source, /<svg/);
   assert.match(py.source, /^# /m);

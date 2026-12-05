@@ -1,0 +1,18 @@
+{
+  "ir_version": "schematic-ir/1.0",
+  "document_id": "current-source-preview",
+  "read_status": "born-digital",
+  "source": { "kind": "generated" },
+  "interpretation": { "detected_families": [], "crossing_convention": "unknown" },
+  "components": [
+    {
+      "id": "I1",
+      "type": "energy.dc_current_source",
+      "terminals": { "1": "VIN", "2": "GND" },
+      "spice_value": "DC 1m"
+    }
+  ],
+  "nets": { "VIN": {}, "GND": { "spice_ground": true } },
+  "observations": { "wires": [], "crossings": [] },
+  "uncertainties": []
+}

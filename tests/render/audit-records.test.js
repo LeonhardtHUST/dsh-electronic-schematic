@@ -39,3 +39,28 @@ test('notes are looked up by the IR type and its aliases, not prose or approval 
     'energy.dc-current-source.circle-arrow',
   ]);
 });
+
+test('an ambiguous ID cannot point to two technical records, even across component types', () => {
+  const resistor = { id: 'passive.resistor.rect', our_element: 'passive.resistor' };
+  for (const records of [
+    [resistor, { ...resistor }],
+    [resistor, { ...resistor, our_element: 'passive.capacitor' }],
+    [resistor, { id: ' ', our_element: 'passive.resistor' }],
+    [resistor, { id: 'other' }],
+    [resistor, null],
+    { records: [resistor] },
+  ])
+    assert.equal(auditRecordIds('passive.resistor', records), null);
+  const records = [resistor, { id: 'passive.resistor.zigzag', our_element: 'passive.resistor' }];
+  assert.deepEqual(auditRecordIds('passive.resistor', records.reverse()), [
+    'passive.resistor.rect',
+    'passive.resistor.zigzag',
+  ]);
+});
+
+test('altering a returned list cannot change subsequent audit links', () => {
+  const type = 'passive.resistor';
+  const ids = auditRecordIds(type);
+  ids.push('not-a-record');
+  assert.deepEqual(auditRecordIds(type), ['passive.resistor.rect', 'passive.resistor.zigzag']);
+});

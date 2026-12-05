@@ -95,19 +95,22 @@ export function prepareAds8681w(component, ir, powerPresentation) {
   };
 }
 
+export function ads8681wVisibleDomains(row) {
+  return [
+    ['analog', ['5', '6']],
+    ['digital', ['7', '8', '9', '10', '11', '12', '13']],
+    ['power', row.supply_pins_rendered ? POWER : []],
+    ['reference', row.reference_voltage_pins_rendered ? ['2', '4'] : ['4']],
+  ];
+}
+
 export function ads8681wSvgRows(row) {
   const id = xml(row.component.id),
     display = row.power_presentation.display;
   const caption = (x, y, value, extra = '') =>
     `<text x="${x}" y="${y}" fill="#253447" stroke="none" font-size="12" ${extra}>${value}</text>`;
   const rows = [(y) => caption(24, y, `${id} ADS8681W — numbered-pin domain preview`)];
-  const domains = [
-    ['analog', ['5', '6']],
-    ['digital', ['7', '8', '9', '10', '11', '12', '13']],
-    ['power', row.supply_pins_rendered ? POWER : []],
-    ['reference', row.reference_voltage_pins_rendered ? ['2', '4'] : ['4']],
-  ];
-  for (const [domain, pins] of domains) {
+  for (const [domain, pins] of ads8681wVisibleDomains(row)) {
     // Long authored labels receive their own row to avoid adjacent columns.
     // Font metrics and unbounded labels still require visual review.
     const perRow = pins.some(

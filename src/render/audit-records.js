@@ -3,8 +3,32 @@ import YAML from 'yaml';
 
 // Our own audit notes (no standard text or figures). Optional at runtime: an install
 // without the docs directory simply reports no records.
+function indexRecords(records) {
+  if (!Array.isArray(records)) return null;
+  const ids = new Set();
+  const byElement = new Map();
+  for (const record of records) {
+    const { id, our_element: element } = record ?? {};
+    if (
+      typeof id !== 'string' ||
+      !id.length ||
+      id.trim() !== id ||
+      ids.has(id) ||
+      typeof element !== 'string' ||
+      !element.length ||
+      element.trim() !== element
+    )
+      return null;
+    ids.add(id);
+    if (!byElement.has(element)) byElement.set(element, []);
+    byElement.get(element).push(id);
+  }
+  for (const links of byElement.values()) links.sort();
+  return byElement;
+}
+
 let cache;
-function loadRecords() {
+function loadIndex() {
   if (cache !== undefined) return cache;
   try {
     const text = readFileSync(
@@ -12,8 +36,7 @@ function loadRecords() {
       'utf8',
     );
     const doc = YAML.parse(text);
-    if (doc?.schema_version !== 'glyph-audit/1.0' || !Array.isArray(doc.records)) throw new Error();
-    cache = doc.records.filter((record) => typeof record?.id === 'string');
+    cache = doc?.schema_version === 'glyph-audit/1.0' ? indexRecords(doc.records) : null;
   } catch {
     cache = null;
   }
@@ -32,11 +55,9 @@ const ALIASES = new Map([
 const canonical = (type) => ALIASES.get(type) ?? type;
 
 /** Record ids that describe one IR component type, or null when unknown/unavailable. */
-export function auditRecordIds(type, records = loadRecords()) {
-  if (typeof type !== 'string' || records === null) return null;
-  const ids = records
-    .filter((record) => record.our_element === canonical(type))
-    .map((record) => record.id)
-    .sort();
-  return ids.length ? ids : null;
+export function auditRecordIds(type, records) {
+  if (typeof type !== 'string') return null;
+  const index = records === undefined ? loadIndex() : indexRecords(records);
+  const ids = index?.get(canonical(type));
+  return ids ? [...ids] : null;
 }

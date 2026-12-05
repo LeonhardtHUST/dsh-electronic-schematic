@@ -179,6 +179,43 @@ test('power presentation warnings flow into report without changing nets', () =>
     ),
   );
 });
+test('generic-only components reject an explicit type override instead of ignoring it', () => {
+  const cases = [
+    ['current-source-preview', 'energy.dc_current_source', ['svg', 'circuitikz', 'schemdraw']],
+    ['opamp-inverting', 'analog.opamp', ['svg', 'circuitikz', 'schemdraw']],
+    ['sn74hc00n-quad', 'logic_basic.nand', ['svg']],
+    ['lm393p-pullups', 'analog.comparator', ['svg']],
+    ['ads8681w-domains', 'mixed_signal.adc', ['svg']],
+  ];
+  for (const [fixture, type, backends] of cases) {
+    const ir = JSON.parse(
+      readFileSync(new URL(`../fixtures/${fixture}.ir.json`, import.meta.url), 'utf8'),
+    );
+    const before = structuredClone(ir);
+    const id = ir.components.find((row) => row.type === type).id;
+    for (const backend of backends) {
+      const options = { backend, preset: 'custom' };
+      const base = renderSchematic(ir, options);
+      assert.equal(
+        base.report.components.find((row) => row.id === id).symbol_origin.style,
+        'generic-unregistered',
+      );
+      const component_overrides = { [type]: { style: 'alternate' } };
+      assert.throws(() => renderSchematic(ir, { ...options, component_overrides }), {
+        code: 'RENDER_UNSUPPORTED',
+        message: `${id}: generic symbol does not support a type override`,
+      });
+      assert.throws(
+        () => renderSchematic(ir, { ...options, preset: 'gbt-strict', component_overrides }),
+        {
+          code: 'SYMBOL_UNVERIFIED',
+        },
+      );
+    }
+    assert.deepEqual(ir, before);
+  }
+});
+
 test('current source is visibly generic-unregistered and never claims a standard', () => {
   const ir = load('rc-verified');
   ir.components.push({
@@ -191,10 +228,21 @@ test('current source is visibly generic-unregistered and never claims a standard
   const fingerprint = topologyFingerprint(ir);
   const spice = exportSpice(ir);
   assert.match(spice, /^I1 VIN 0 DC 1m$/m);
+  const mixed = renderSchematic(ir, {
+    backend: 'svg',
+    preset: 'custom',
+    category_overrides: { energy: { system: 'IEC', standard: 'IEC 60617:2026 DB' } },
+  });
+  assert.equal(mixed.report.components.find((row) => row.id === 'V1').symbol_origin.system, 'IEC');
+  assert.equal(mixed.report.components.at(-1).symbol_origin.style, 'generic-unregistered');
+  assert.equal(mixed.report.components.at(-1).symbol_origin.system, null);
+  assert.equal(mixed.report.topology_fingerprint, fingerprint);
   for (const preset of ['default', 'custom', 'ieee-classic']) {
     const result = renderSchematic(ir, { preset });
     const row = result.report.components.at(-1);
-    assert.equal(row.symbol_origin.system, 'GB/T');
+    assert.equal(row.symbol_origin.system, null);
+    assert.equal(row.symbol_origin.standard, null);
+    assert.equal(row.symbol_origin.symbol_identifier, undefined);
     assert.equal(row.symbol_origin.audit, 'not-registered');
     assert.equal(row.symbol_origin.claim_strict_compliance, false);
     assert.deepEqual(row.terminals, { 1: 'VIN', 2: 'GND' });
@@ -213,6 +261,23 @@ test('current source is visibly generic-unregistered and never claims a standard
       [350, y - 32, 350, y + 32],
     ]);
     assert.doesNotMatch(body, /<path/);
+  }
+  for (const [backend, primitive] of [
+    ['circuitikz', /node\[left\]\{VIN\} to\[I,l=\{I1: DC 1m\},\*-\*\].*node\[right\]\{GND\}/u],
+    [
+      'schemdraw',
+      /label\("VIN", loc='left'\)\n.*elm\.SourceI\(\).*label\("I1: DC 1m"\)\n.*label\("GND", loc='right'\)/u,
+    ],
+  ]) {
+    const result = renderSchematic(ir, { backend, preset: 'default' });
+    const row = result.report.components.at(-1);
+    assert.equal(row.symbol_origin.system, null);
+    assert.equal(row.symbol_origin.standard, null);
+    assert.equal(row.symbol_origin.symbol_identifier, undefined);
+    assert.equal(row.symbol_origin.audit, 'not-registered');
+    assert.deepEqual(row.terminals, { 1: 'VIN', 2: 'GND' });
+    assert.equal(result.report.source_execution, 'not-executed');
+    assert.match(result.source, primitive);
   }
   for (const preset of ['gbt-strict', 'iec-standard'])
     assert.throws(() => renderSchematic(ir, { preset }), { code: 'SYMBOL_UNVERIFIED' });
