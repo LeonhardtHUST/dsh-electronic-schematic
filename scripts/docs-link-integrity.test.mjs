@@ -6,23 +6,26 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const files = execFileSync('git', ['ls-files', 'docs/*.md', 'docs/**/*.md'], {
-  cwd: root,
-  encoding: 'utf8',
-})
+const files = execFileSync(
+  'git',
+  ['ls-files', 'README.md', 'PLAN.md', 'docs/*.md', 'docs/**/*.md'],
+  {
+    cwd: root,
+    encoding: 'utf8',
+  },
+)
   .trim()
   .split('\n');
 
 // Relative Markdown links in the delivery documentation are traceability, not
 // decoration: T01–T18 and every evidence boundary point at them.
-// GitHub heading slug: lowercase, drop punctuation, spaces to hyphens.
+// GitHub heading slug: lowercase, drop punctuation, then one hyphen per space.
 const slug = (heading) =>
   heading
     .trim()
     .toLowerCase()
-    .replace(/[`*_~]/gu, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .replace(/\s+/gu, '-');
+    .replace(/[^\p{L}\p{N} -]/gu, '')
+    .replace(/ /gu, '-');
 
 const linkPattern = /\]\((?:<([^>]+)>|([^\s)]+))\)/gu;
 const external = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu;
