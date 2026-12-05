@@ -14,6 +14,7 @@ import {
   canonicalLogicType,
 } from '../core/logic-styles.js';
 import { analyzeIR } from '../core/topology.js';
+import { crossingTargetOwners } from '../core/crossing-targets.js';
 import {
   validateIRLifecycle,
   topologyFingerprint,
@@ -143,7 +144,8 @@ function requireReviewedState(request, issuedReviews) {
   if (validated.hash !== hashIR(ir)) throw unverified();
   // Only records written by confirm_crossing in this process count; a client
   // cannot mint them, and validate cannot launder a forged state into one.
-  if (!reviewDigests(ir).every((digest) => issuedReviews.has(digest))) throw unverified();
+  if (!reviewRecords(ir).every((entry) => issuedReviews.has(reviewDigest(ir, entry))))
+    throw unverified();
 }
 
 function safeRoute(route) {
@@ -289,21 +291,44 @@ function renderOptions(ir, options, config) {
  * Build the operation facade. Execution and authorization callbacks are supplied by trusted Host wiring only.
  * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function, authorizeRender?: Function, simulationRunner?: Function, authorizeSimulation?: Function }} runtime
  */
-/** Digest of the exact review records written by confirm_crossing in this process.
- * A bare IR can carry the same field names, so matching text is not provenance. */
-function reviewDigests(ir) {
-  const digests = [];
-  for (const crossing of ir?.observations?.crossings ?? []) {
-    if (Object.hasOwn(crossing, 'user_confirmation')) digests.push(digestRecord(crossing));
+/** Review records carried by an IR, typed and bound to this document and topology.
+ * A bare or relocated copy of the same text has a different digest. */
+function reviewRecords(ir) {
+  const crossings = Array.isArray(ir?.observations?.crossings) ? ir.observations.crossings : [];
+  const owners = crossingTargetOwners(crossings.map((crossing) => crossing?.id));
+  const records = [];
+  for (const crossing of crossings) {
+    if (!Object.hasOwn(crossing, 'user_confirmation')) continue;
+    records.push({
+      kind: 'crossing',
+      originId: crossing.id,
+      crossingId: crossing.id,
+      record: crossing,
+    });
   }
-  for (const uncertainty of ir?.uncertainties ?? []) {
-    if (Object.hasOwn(uncertainty, 'resolution_status')) digests.push(digestRecord(uncertainty));
+  for (const uncertainty of Array.isArray(ir?.uncertainties) ? ir.uncertainties : []) {
+    if (!Object.hasOwn(uncertainty, 'resolution_status')) continue;
+    records.push({
+      kind: 'uncertainty',
+      originId: owners.get(uncertainty.target) ?? null,
+      record: uncertainty,
+    });
   }
-  return digests;
+  return records;
+}
+
+function reviewDigest(ir, entry) {
+  return digestRecord({
+    kind: entry.kind,
+    document_id: ir?.document_id ?? null,
+    topology_fingerprint: topologyFingerprint(ir),
+    record: entry.record,
+  });
 }
 
 export function createOperations(runtime) {
-  const issuedReviews = new Set();
+  // Digest -> crossing that authored it, so a replaced decision cannot linger.
+  const issuedReviews = new Map();
   const {
     ctx,
     readConfig,
@@ -641,7 +666,15 @@ export function createOperations(runtime) {
         state ? { ...state, ir } : createIRRevision(ir),
         confirmation,
       );
-      for (const digest of reviewDigests(next.ir)) issuedReviews.add(digest);
+      // Register only what this confirmation wrote, and replace any earlier
+      // decision for the same crossing so a superseded edge cannot be exported.
+      const written = reviewRecords(next.ir).filter(
+        (entry) => entry.originId === confirmation.crossingId,
+      );
+      for (const [digest, originId] of issuedReviews) {
+        if (originId === confirmation.crossingId) issuedReviews.delete(digest);
+      }
+      for (const entry of written) issuedReviews.set(reviewDigest(next.ir, entry), entry.originId);
       return { ...next, revision_state: next };
     },
 

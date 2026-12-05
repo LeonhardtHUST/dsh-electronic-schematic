@@ -1486,6 +1486,43 @@ test('a confirmed document needs reconfirmation after the Host restarts', async 
   assert.match(rendered.data.svg, /x1: connected/);
 });
 
+test('a superseded decision stops authorizing its old document', async () => {
+  const ir = clone(AMBIGUOUS);
+  ir.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const operations = apply(makeContext().ctx, {});
+  const validated = await operations.operate({ action: 'validate', ir });
+  const state = validated.data.revision_state;
+  const confirm = (source, resolution) =>
+    operations.operate({
+      action: 'confirm_crossing',
+      ir: source,
+      options: {
+        crossingConfirmation: {
+          crossingId: 'x1',
+          resolution,
+          expectedRevision: source.revision_state.revision,
+          expectedHash: source.revision_state.hash,
+          note: resolution,
+          evidence: { kind: 'user-confirmation', note: resolution },
+        },
+      },
+    });
+  const connected = await confirm({ ...ir, revision_state: state }, 'connected');
+  assert.equal(connected.ok, true, connected.error?.message);
+  const detached = await confirm(
+    { ...connected.data.ir, revision_state: connected.data.revision_state },
+    'disconnected',
+  );
+  assert.equal(detached.ok, true, detached.error?.message);
+  // The earlier "connected" document was replaced by the later decision.
+  const superseded = await operations.operate({
+    action: 'netlist',
+    ir: { ...connected.data.ir, revision_state: connected.data.revision_state },
+  });
+  assert.equal(superseded.ok, false);
+  assert.equal(superseded.error.code, 'IR_CONFIRMATION_UNVERIFIED');
+});
+
 test('re-confirmation is an explicit human decision that replaces the earlier resolution', async () => {
   const ir = clone(AMBIGUOUS);
   ir.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
@@ -1538,6 +1575,66 @@ test('re-confirmation is an explicit human decision that replaces the earlier re
   });
   assert.equal(stale.ok, false);
   assert.equal(stale.error.code, 'IR_REVISION_CONFLICT');
+});
+
+test('a confirmation does not launder other records and does not travel to another document', async () => {
+  const base = clone(AMBIGUOUS);
+  base.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  // A second, never-confirmed crossing carrying the same field names.
+  const plant = {
+    ...structuredClone(base.observations.crossings[0]),
+    id: 'x2',
+    xy: [999, 999],
+    resolution: 'connected',
+    user_confirmation: { kind: 'user-confirmation', note: 'not confirmed here' },
+  };
+  base.observations.crossings.push(plant);
+  base.uncertainties.push({ target: 'x2', question: 'planted' });
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const validated = await operations.operate({ action: 'validate', ir: clone(base) });
+  const state = validated.data.revision_state;
+  const confirmed = await operations.operate({
+    action: 'confirm_crossing',
+    ir: { ...clone(base), revision_state: state },
+    options: {
+      crossingConfirmation: {
+        crossingId: 'x1',
+        resolution: 'connected',
+        expectedRevision: state.revision,
+        expectedHash: state.hash,
+        note: '确认 x1',
+        evidence: { kind: 'user-confirmation', note: '确认 x1' },
+      },
+    },
+  });
+  assert.equal(confirmed.ok, true, confirmed.error?.message);
+  // Only x1 was confirmed; a document that keeps the planted x2 is still refused.
+  const plantedOnly = clone(confirmed.data.ir);
+  plantedOnly.observations.crossings = [plant];
+  plantedOnly.uncertainties = [];
+  const laundered = await operations.operate({
+    action: 'netlist',
+    ir: { ...plantedOnly, revision_state: confirmed.data.revision_state },
+  });
+  assert.equal(laundered.ok, false);
+  assert.equal(laundered.error.code, 'IR_CONFIRMATION_UNVERIFIED');
+  // The same crossing text in another document is not the same review either.
+  const moved = clone(confirmed.data.ir);
+  moved.document_id = 'another-document';
+  moved.observations.wires = moved.observations.wires.map((wire) => ({
+    ...wire,
+    points: [
+      [10, 10],
+      [20, 10],
+    ],
+  }));
+  const transferred = await operations.operate({
+    action: 'netlist',
+    ir: { ...moved, revision_state: confirmed.data.revision_state },
+  });
+  assert.equal(transferred.ok, false);
+  assert.equal(transferred.error.code, 'IR_CONFIRMATION_UNVERIFIED');
 });
 
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
