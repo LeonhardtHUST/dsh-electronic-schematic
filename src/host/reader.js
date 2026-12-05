@@ -256,6 +256,21 @@ function downgradeStatus(ir) {
   return { claimed, downgraded: true };
 }
 
+// Keys that only a crossing observation may carry. An uncertainty that repeats
+// them could be mistaken for a crossing record after a human confirmation.
+const CROSSING_ONLY_FIELDS = [
+  'wire_a',
+  'wire_b',
+  'xy',
+  'resolution',
+  'geometry',
+  'dot',
+  'bridge',
+  'endpoint_touches_other_wire',
+  'user_confirmation',
+  'reason',
+];
+
 /** Reader observations are never a record of the user's review. */
 function rejectReviewFields(ir) {
   const hasField = (items, field) =>
@@ -264,7 +279,8 @@ function rejectReviewFields(ir) {
     Object.hasOwn(ir, 'revision_state') ||
     ir.interpretation?.convention_verified === true ||
     hasField(ir.observations?.crossings, 'user_confirmation') ||
-    hasField(ir.uncertainties, 'resolution_status')
+    hasField(ir.uncertainties, 'resolution_status') ||
+    CROSSING_ONLY_FIELDS.some((field) => hasField(ir.uncertainties, field))
   ) {
     throw new ProtocolError(
       'READER_INVALID_IR',
