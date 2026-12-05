@@ -694,6 +694,17 @@ test('reader rejects invalid model IR instead of accepting a failed validation r
   }
 });
 
+test('the reader and host share one human-review field list', async () => {
+  const { HUMAN_REVIEW_FIELDS } = await import('../../src/core/crossing-targets.js');
+  assert.deepEqual([...HUMAN_REVIEW_FIELDS], ['user_confirmation', 'resolution_status']);
+  // Reader rejects the same two names (via the shared constant) and adds its
+  // own convention self-verification rule.
+  const source = readFileSync(new URL('../../src/host/reader.js', import.meta.url), 'utf8');
+  assert.match(source, /HUMAN_REVIEW_FIELDS\[0\]/u);
+  assert.match(source, /HUMAN_REVIEW_FIELDS\[1\]/u);
+  assert.match(source, /convention_verified/u);
+});
+
 test('Reader rejects human-review fields rather than treating them as observations', async () => {
   const cases = [
     ['revision_state', (ir) => (ir.revision_state = {})],

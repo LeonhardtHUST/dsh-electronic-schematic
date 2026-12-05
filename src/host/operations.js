@@ -14,7 +14,7 @@ import {
   canonicalLogicType,
 } from '../core/logic-styles.js';
 import { analyzeIR } from '../core/topology.js';
-import { crossingTargetOwners } from '../core/crossing-targets.js';
+import { HUMAN_REVIEW_FIELDS, crossingTargetOwners } from '../core/crossing-targets.js';
 import {
   validateIRLifecycle,
   topologyFingerprint,
@@ -122,10 +122,10 @@ const isImageDerived = (ir) =>
 
 const hasHumanReview = (ir) =>
   (Array.isArray(ir?.observations?.crossings)
-    ? ir.observations.crossings.some((crossing) => Object.hasOwn(crossing, 'user_confirmation'))
+    ? ir.observations.crossings.some((crossing) => Object.hasOwn(crossing, HUMAN_REVIEW_FIELDS[0]))
     : false) ||
   (Array.isArray(ir?.uncertainties)
-    ? ir.uncertainties.some((item) => Object.hasOwn(item, 'resolution_status'))
+    ? ir.uncertainties.some((item) => Object.hasOwn(item, HUMAN_REVIEW_FIELDS[1]))
     : false) ||
   // A Reader-sourced document may not verify its own crossing convention: the
   // Reader rejects that field, and a hand-made image IR claiming it could turn

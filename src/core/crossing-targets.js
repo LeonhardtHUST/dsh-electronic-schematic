@@ -32,3 +32,6 @@ export const CROSSING_ONLY_FIELDS = Object.freeze([
   'evidence_strength',
   'reason',
 ]);
+
+/** Fields that record a human decision, never a Reader observation. */
+export const HUMAN_REVIEW_FIELDS = Object.freeze(['user_confirmation', 'resolution_status']);

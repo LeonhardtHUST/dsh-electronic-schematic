@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { readSpec, validateIR } from '../core/data.js';
 import { resolveCrossing } from '../core/crossings.js';
-import { CROSSING_ONLY_FIELDS } from '../core/crossing-targets.js';
+import { CROSSING_ONLY_FIELDS, HUMAN_REVIEW_FIELDS } from '../core/crossing-targets.js';
 import { validateIRLifecycle } from '../core/ir-lifecycle.js';
 import { resolveReader } from '../core/routing.js';
 import { ProtocolError } from './protocol.js';
@@ -264,8 +264,8 @@ function rejectReviewFields(ir) {
   if (
     Object.hasOwn(ir, 'revision_state') ||
     ir.interpretation?.convention_verified === true ||
-    hasField(ir.observations?.crossings, 'user_confirmation') ||
-    hasField(ir.uncertainties, 'resolution_status') ||
+    hasField(ir.observations?.crossings, HUMAN_REVIEW_FIELDS[0]) ||
+    hasField(ir.uncertainties, HUMAN_REVIEW_FIELDS[1]) ||
     CROSSING_ONLY_FIELDS.some((field) => hasField(ir.uncertainties, field))
   ) {
     throw new ProtocolError(
