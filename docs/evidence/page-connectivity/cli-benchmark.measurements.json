@@ -1,0 +1,85 @@
+{
+  "schema_version": "page-connectivity-cli-benchmark/1.0",
+  "scope": "synthetic-file-cli-process-wall-clock-only",
+  "environment": {
+    "os": "Linux",
+    "release": "6.18.58.1-microsoft-standard-WSL2",
+    "arch": "x64",
+    "cpu": "AMD Ryzen 7 7840H with Radeon 780M Graphics",
+    "node": "v26.14.0"
+  },
+  "process_strategy": "fresh-node-per-sample-no-cache-flush",
+  "warmup_count": 0,
+  "sample_count": 11,
+  "child_timeout_ms": 10000,
+  "source_sha256": {
+    "scripts/benchmark-page-connectivity-cli.mjs": "5d776a1688ade148bf24fbd21cd66bfdea9cc9ffd574340c19232815f24e37bd",
+    "scripts/benchmark-page-connectivity.mjs": "5d70ffed5472eda4c8b41d36e5ced0aad47abe675d9eff28326e363f8aa7acb5",
+    "scripts/benchmark-topology.mjs": "a00745378a0fef827dc0020224bb9089ddb7b0797e7ace542761b4ddeb748e9b",
+    "scripts/page-connectivity.mjs": "6e5c547a85e7b4b5dc7eb784eefc77850eb3fee014cb98cbb98d8c39b4b9a3f6",
+    "scripts/bounded-read.mjs": "036397838b1ed8d17d618653549ccba445d0d7e9f9376c5a5257acd0fd10374c",
+    "src/core/crossings.js": "4db5d042fe046f4e823acc3e5a1c5876b8a7bacd07c7317e49c7ba6d9585b3b6",
+    "src/core/crossing-targets.js": "044fefd2313898d0bcf36e3ffb626bac41839008d7e32b5f57b153604e9cbda3",
+    "src/core/data.js": "1e4c6a1539dbd25ee1a790edc4fcfc088a6338a5de3674ae30a85767a3d6de9d",
+    "src/core/ir-lifecycle.js": "b4ed53e3fa958b59291ee3698e578c2063fe09e116631c2bc4746a0f43c3bc5e",
+    "src/core/json-text.js": "3c90f3b73c7a349e94adeabe46caa481c6f56149627ebc008d4f7c1538a09c9a",
+    "src/core/topology.js": "717ad655b37d0f184d7fdce4e1ede8c6659338603cde24ce69edcd05fe343e5f",
+    "spec/dsh-schematic-spec/schema/schematic-ir.schema.json": "f3ce2428efc7e1ce7b27ac9cad6143ee7952076ecec17dcd89692c90b71126dd",
+    "spec/dsh-schematic-spec/schema/model-routing.schema.json": "16ff306dea6325fc4450c2565ff0f1479deb6d2d67bd2e2f1a557407c3770c1d",
+    "package.json": "453f1c81388fbf4c9b6a9d7be5103d00158bfee8596b65290eb8211167c55d65",
+    "pnpm-lock.yaml": "60da32a5f2a8c0f48dedbf9c764623f1674f1727f4c469a7a8f3a561fe9867d4"
+  },
+  "fixtures": [
+    {
+      "instances": 2,
+      "components": 16,
+      "terminals": 32,
+      "groups": 16,
+      "input_bytes": 3208,
+      "input_sha256": "1e1f992cfc726a1090b67065ce09110acd323a7eea4fa578e2e4094b74e0322a",
+      "stdout_bytes": 1465,
+      "stdout_sha256": "8681340b5a49e52cba255669272eae369b9ed3a0fce0fec429fc6ac35cafcc37",
+      "raw_ms": [
+        412.11089799999996, 455.23867100000007, 559.9346129999999, 376.82478200000014,
+        387.5806620000003, 362.6745860000001, 432.40836400000035, 379.98063999999977,
+        404.6677550000004, 346.6986880000004, 346.7567399999998
+      ],
+      "p50_ms": 387.5806620000003,
+      "p95_ms": 559.9346129999999
+    },
+    {
+      "instances": 8,
+      "components": 256,
+      "terminals": 512,
+      "groups": 250,
+      "input_bytes": 40512,
+      "input_sha256": "1ebe36ca835d8327f3c181700c1d9c4496b84ffd6b3863ef5a7d63e2956087ac",
+      "stdout_bytes": 24633,
+      "stdout_sha256": "5bbf598667db4bf4bffd9d3ade3458ee03b5932edc0f268dfe6c52ffc255cb8b",
+      "raw_ms": [
+        406.12757500000043, 366.8458520000004, 374.49363099999937, 382.78829099999984,
+        404.1399900000006, 379.2293559999998, 418.27424299999984, 402.23393399999986,
+        365.95653200000015, 427.37862099999984, 514.8728280000014
+      ],
+      "p50_ms": 402.23393399999986,
+      "p95_ms": 514.8728280000014
+    },
+    {
+      "instances": 16,
+      "components": 2032,
+      "terminals": 4064,
+      "groups": 2018,
+      "input_bytes": 304490,
+      "input_sha256": "b5b484aaa42c2d0500d40ff860a48251fb0db2eeef2676a06d37b90d438e4ad4",
+      "stdout_bytes": 202289,
+      "stdout_sha256": "02e0fa5f2a0a23aa3f7e6891ea6aefea605a22c6545d532bdde8956cdb9ba0da",
+      "raw_ms": [
+        1019.916432, 1028.5462340000013, 813.0556780000006, 634.6117110000014, 575.7303639999991,
+        540.1918289999994, 641.4429720000007, 552.1360100000002, 559.8030230000004,
+        544.9978449999999, 505.7734780000028
+      ],
+      "p50_ms": 575.7303639999991,
+      "p95_ms": 1028.5462340000013
+    }
+  ]
+}

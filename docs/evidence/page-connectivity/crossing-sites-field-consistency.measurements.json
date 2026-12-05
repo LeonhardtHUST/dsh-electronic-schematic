@@ -1,0 +1,103 @@
+{
+  "schema_version": "crossing-site-benchmark/1.0",
+  "scope": "synthetic-observations-only",
+  "environment": {
+    "node": "v26.14.0",
+    "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+    "arch": "x64",
+    "cpu": "AMD Ryzen 7 7840H with Radeon 780M Graphics"
+  },
+  "source_sha256": {
+    "scripts/benchmark-crossing-sites.mjs": "7a07acdeba426f0fe1c36a9bb4b35eab05033b0303859849b97171d75c923b8e",
+    "scripts/benchmark-topology.mjs": "a00745378a0fef827dc0020224bb9089ddb7b0797e7ace542761b4ddeb748e9b",
+    "src/core/crossings.js": "6c4255d448bf41f7777b52674760c17536907972ab1a1b29e16acad2e4543eff",
+    "src/core/topology.js": "b0d6d92b73ec8f7fb079cf63bdb1f05b4f94a6a2ceaaa040c6ae9210e10348ed",
+    "src/core/data.js": "1e4c6a1539dbd25ee1a790edc4fcfc088a6338a5de3674ae30a85767a3d6de9d"
+  },
+  "warmup_count": 3,
+  "sample_count": 11,
+  "peak_rss_kib": 163716,
+  "fixtures": [
+    {
+      "wire_pairs": 32,
+      "wire_count": 64,
+      "observation_count": 64,
+      "expected_groups": 32,
+      "extract_topology": {
+        "raw_ms": [
+          0.846445000000017, 0.924239, 0.6656079999999633, 0.7064439999999763, 0.8187429999999836,
+          1.1370039999999904, 1.148586000000023, 0.9200809999999819, 1.4132580000000416,
+          1.1890409999999747, 1.0053990000000113
+        ],
+        "p50_ms": 0.924239,
+        "p95_ms": 1.4132580000000416
+      },
+      "suggest_convention": {
+        "raw_ms": [
+          0.32524499999999534, 0.27150499999999056, 0.19629500000002054, 0.1921869999999899,
+          0.1913560000000416, 0.2110930000000053, 0.21384699999998702, 0.8353329999999914,
+          0.46983399999999165, 0.1903539999999566, 0.30096900000000915
+        ],
+        "p50_ms": 0.21384699999998702,
+        "p95_ms": 0.8353329999999914
+      },
+      "late_same_site_conflict_rejected": true,
+      "late_unlocated_conflict_rejected": true,
+      "late_same_decision_conflicts_rejected": ["geometry", "dot", "bridge", "endpoint_contact"]
+    },
+    {
+      "wire_pairs": 256,
+      "wire_count": 512,
+      "observation_count": 512,
+      "expected_groups": 256,
+      "extract_topology": {
+        "raw_ms": [
+          4.208425000000034, 5.723664999999983, 2.9681299999999737, 6.396697000000017,
+          3.6243600000000242, 5.9285449999999855, 4.429087999999979, 5.2254270000000815,
+          2.6804449999999633, 4.552878999999962, 3.083274000000074
+        ],
+        "p50_ms": 4.429087999999979,
+        "p95_ms": 6.396697000000017
+      },
+      "suggest_convention": {
+        "raw_ms": [
+          1.9623289999999542, 1.751957999999945, 3.867621999999983, 2.5575659999999516,
+          2.147694999999999, 2.2742299999999886, 5.14837399999999, 1.670837000000006,
+          1.185654999999997, 1.1561900000000378, 1.7325020000000677
+        ],
+        "p50_ms": 1.9623289999999542,
+        "p95_ms": 5.14837399999999
+      },
+      "late_same_site_conflict_rejected": true,
+      "late_unlocated_conflict_rejected": true,
+      "late_same_decision_conflicts_rejected": ["geometry", "dot", "bridge", "endpoint_contact"]
+    },
+    {
+      "wire_pairs": 2048,
+      "wire_count": 4096,
+      "observation_count": 4096,
+      "expected_groups": 2048,
+      "extract_topology": {
+        "raw_ms": [
+          31.58000000000004, 40.582172000000014, 65.93077200000005, 34.64063299999998,
+          51.00171799999998, 40.534392000000025, 47.59827899999982, 51.46106299999997,
+          80.35568899999998, 44.01713900000004, 36.139650000000074
+        ],
+        "p50_ms": 44.01713900000004,
+        "p95_ms": 80.35568899999998
+      },
+      "suggest_convention": {
+        "raw_ms": [
+          18.636588999999958, 16.23099400000001, 23.77217799999994, 19.523069000000078,
+          19.936621999999943, 17.438474000000042, 16.402824999999893, 14.987181999999848,
+          25.592683999999963, 16.460276999999905, 13.644670000000133
+        ],
+        "p50_ms": 17.438474000000042,
+        "p95_ms": 25.592683999999963
+      },
+      "late_same_site_conflict_rejected": true,
+      "late_unlocated_conflict_rejected": true,
+      "late_same_decision_conflicts_rejected": ["geometry", "dot", "bridge", "endpoint_contact"]
+    }
+  ]
+}
