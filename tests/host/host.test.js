@@ -1486,6 +1486,60 @@ test('a confirmed document needs reconfirmation after the Host restarts', async 
   assert.match(rendered.data.svg, /x1: connected/);
 });
 
+test('re-confirmation is an explicit human decision that replaces the earlier resolution', async () => {
+  const ir = clone(AMBIGUOUS);
+  ir.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const operations = apply(makeContext().ctx, {});
+  const validated = await operations.operate({ action: 'validate', ir });
+  const state = validated.data.revision_state;
+  const confirm = (source, resolution, note) =>
+    operations.operate({
+      action: 'confirm_crossing',
+      ir: source,
+      options: {
+        crossingConfirmation: {
+          crossingId: 'x1',
+          resolution,
+          expectedRevision: source.revision_state.revision,
+          expectedHash: source.revision_state.hash,
+          note,
+          evidence: { kind: 'user-confirmation', note },
+        },
+      },
+    });
+  const first = await confirm({ ...ir, revision_state: state }, 'connected', '首次确认');
+  assert.equal(first.ok, true, first.error?.message);
+  // Flipping a confirmed crossing needs a fresh note and a matching revision;
+  // the recorded observation marks are preserved, the decision is replaced.
+  const flipped = await confirm(
+    { ...first.data.ir, revision_state: first.data.revision_state },
+    'disconnected',
+    '复核后改判',
+  );
+  assert.equal(flipped.ok, true, flipped.error?.message);
+  assert.equal(flipped.data.ir.observations.crossings[0].resolution, 'disconnected');
+  assert.equal(flipped.data.ir.uncertainties[0].resolution_status, 'disconnected');
+  assert.equal(flipped.data.ir.observations.crossings[0].dot, ir.observations.crossings[0].dot);
+  assert.equal(flipped.data.revision_state.revision, first.data.revision_state.revision + 1);
+  // A stale expected revision is refused even with an otherwise valid note.
+  const stale = await operations.operate({
+    action: 'confirm_crossing',
+    ir: { ...flipped.data.ir, revision_state: flipped.data.revision_state },
+    options: {
+      crossingConfirmation: {
+        crossingId: 'x1',
+        resolution: 'connected',
+        expectedRevision: first.data.revision_state.revision,
+        expectedHash: first.data.revision_state.hash,
+        note: '旧修订',
+        evidence: { kind: 'user-confirmation', note: '旧修订' },
+      },
+    },
+  });
+  assert.equal(stale.ok, false);
+  assert.equal(stale.error.code, 'IR_REVISION_CONFLICT');
+});
+
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
   const ir = clone(AMBIGUOUS);
   // Align the semantic claim for this positive confirmation path. The original
