@@ -42,6 +42,8 @@
 
 ## 当前工作树检查点
 
+- 第 215 轮在本机实际执行 `vp run build` 与 `vp run verify:client`：Client 打包 66,814 字节，工厂 id 与三个注册项校验通过。这是本地构建/自检，不是安装或工作台加载证据；`dist/` 未跟踪。
+
 - 第 214 轮把人工复核字段名收敛到核心共享常量（`user_confirmation`／`resolution_status`），Host 门禁与 Reader 同源，并加测试锁定；Reader 仍额外拒绝 `convention_verified` 与交点专用字段。
 
 - 第 213 轮按 Flash `low` 的 README 核对结果改写「安全与证据边界」：严格档是预设级无条件拒绝、门禁三个豁免与 `document_id` 自报、`-text` 归档不做 LF 归一、运行时仿真摘要绑定规范化样本；避免范围性过强表述。另刷新交接「当前本地检查点」（HEAD、1,463 项回归、远端未同步）。
