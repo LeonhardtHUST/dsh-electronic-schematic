@@ -12,7 +12,7 @@ import { executionPolicy } from '../src/render/executor.js';
 import { renderSchematic } from '../src/render/index.js';
 import { verifyReadbackEvidence } from '../src/render/readback-evidence.js';
 import { readBounded, readUniqueJson } from './bounded-read.mjs';
-import { readGates } from './readback-gate-svg.mjs';
+import { readGateOperations, readGates } from './readback-gate-svg.mjs';
 
 const FIXTURE = new URL('../tests/fixtures/mixed-gates.ir.json', import.meta.url);
 const FIXTURE_SHA = '56d3f82cb6109255cebcbeec5e6997c20229d4a16bc5e6c2b46f29b0dd14c9b3';
@@ -124,6 +124,39 @@ function compareLabels(ir, svg, artifactSha256) {
   };
 }
 
+const OPERATIONS = new Map([
+  ['logic_basic.and', 'AND'],
+  ['logic_basic.or', 'OR'],
+]);
+
+function compareOperations(ir, svg, artifactSha256) {
+  const read = readGateOperations(svg);
+  if (read.problems.length) fail('READBACK_INCOMPLETE');
+  const expected = ir.components
+    .filter(({ type }) => OPERATIONS.has(type))
+    .map(({ id, type }) => [id, OPERATIONS.get(type)]);
+  const observed = new Map();
+  for (const { component_id, operation } of read.gates) {
+    if (observed.has(component_id) || !expected.some(([id]) => id === component_id))
+      fail('READBACK_INCOMPLETE');
+    observed.set(component_id, operation);
+  }
+  if (observed.size !== expected.length) fail('READBACK_INCOMPLETE');
+  const gate_captions = expected.map(([component_id, want]) => ({
+    component_id,
+    expected: want,
+    observed: observed.get(component_id),
+  }));
+  return {
+    schema_version: 'mixed-gates-operation-caption-check/1.0',
+    scope: 'fixed-fixture-operation-captions-only',
+    fixture_sha256: FIXTURE_SHA,
+    artifact_sha256: artifactSha256,
+    gate_captions,
+    matches: gate_captions.every(({ expected: want, observed: got }) => want === got),
+  };
+}
+
 export function main(args) {
   const [action, name, sourcePath, artifactPath, evidencePath] = args;
   if (action === 'manifest' && args.length === 1) {
@@ -145,6 +178,10 @@ export function main(args) {
   if (action === 'labels' && args.length === 2) {
     const bytes = readBounded(name, artifactLimitBytes, 'artifact');
     return compareLabels(irFixture(), utf8.decode(bytes), digest(bytes));
+  }
+  if (action === 'operations' && args.length === 2) {
+    const bytes = readBounded(name, artifactLimitBytes, 'artifact');
+    return compareOperations(irFixture(), utf8.decode(bytes), digest(bytes));
   }
   if (action !== 'check' || args.length !== 5) fail('USAGE');
   const ir = irFixture();

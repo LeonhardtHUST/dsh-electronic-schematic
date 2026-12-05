@@ -356,7 +356,7 @@ const PASSIVE = /^([A-Za-z][\w-]{0,11}?):/u;
 const GROUND_NOTE = /^Referenceground\(SPICEnode0\):(\S+)$/u;
 
 /** Associate labels, dots and bodies by proximity in the fixed layout; no stroke tracing. */
-export function readGates(svg) {
+function inspectGates(svg) {
   const { labels, rows, dots, shapes } = measure(svg);
   const free = labels.map((line) => ({ ...line, used: false }));
   const bodies = shapes.map((shape) => ({ ...shape, kind: 'unknown', id: null, pins: [] }));
@@ -508,9 +508,10 @@ export function readGates(svg) {
     }
   }
   return {
-    bodies: bodies.map(({ id, kind, curved, x, y, w, h, pins }) => ({
+    bodies: bodies.map(({ id, kind, operation, curved, x, y, w, h, pins }) => ({
       id,
       kind,
+      ...(operation === undefined ? {} : { operation }),
       curved,
       rect: { x: round(x), y: round(y), w: round(w), h: round(h) },
       pins: pins.map(({ pin, net, side }) => ({ pin, net, side })),
@@ -519,6 +520,26 @@ export function readGates(svg) {
     marks,
     groundNet,
     problems,
+  };
+}
+
+/** Fixed-layout terminal and shape observations, without the caption operation. */
+export function readGates(svg) {
+  const { bodies, ...rest } = inspectGates(svg);
+  return {
+    ...rest,
+    bodies: bodies.map(({ operation: _operation, ...body }) => body),
+  };
+}
+
+/** Caption operations of the fixed gate candidates; never a logic evaluation. */
+export function readGateOperations(svg) {
+  const { bodies, problems } = inspectGates(svg);
+  return {
+    problems,
+    gates: bodies
+      .filter(({ kind, operation }) => kind === 'gate' && operation !== undefined)
+      .map(({ id, operation }) => ({ component_id: id, operation })),
   };
 }
 

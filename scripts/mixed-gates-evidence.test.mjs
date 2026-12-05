@@ -150,6 +150,53 @@ test('a partition match does not excuse consistently renamed terminal and node-z
   assert.throws(() => main(['labels', f.artifact]), { code: 'READBACK_INCOMPLETE' });
 });
 
+test('all three mechanical archives show the fixture AND and OR captions', () => {
+  for (const name of [CASE, 'schemdraw-default', 'circuitikz-rectangular']) {
+    const file = archivedSvg(name);
+    assert.deepEqual(main(['operations', file]), {
+      schema_version: 'mixed-gates-operation-caption-check/1.0',
+      scope: 'fixed-fixture-operation-captions-only',
+      fixture_sha256: main(['manifest']).fixture_sha256,
+      artifact_sha256: digest(readFileSync(file)),
+      gate_captions: [
+        { component_id: 'U1', expected: 'AND', observed: 'AND' },
+        { component_id: 'U2', expected: 'OR', observed: 'OR' },
+      ],
+      matches: true,
+    });
+  }
+});
+
+test('same groups and exact net names do not excuse swapped distinctive gate operations', (t) => {
+  const f = evidenceFixture(t, 'schemdraw-default');
+  const svg = readFileSync(archivedSvg('schemdraw-default'), 'utf8');
+  const changed = svg.replace('>U1 AND<', '>U1 OR<').replace('>U2 OR<', '>U2 AND<');
+  assert.notEqual(changed, svg);
+  writeFileSync(f.artifact, changed);
+  Object.assign(
+    f.evidence,
+    evidenceFor({ svg: changed, source: readFileSync(f.source, 'utf8'), backend: 'schemdraw' }),
+  );
+  f.observe();
+  assert.equal(f.check().matches, true);
+  assert.equal(main(['labels', f.artifact]).matches, true);
+  const check = main(['operations', f.artifact]);
+  assert.deepEqual(check.gate_captions, [
+    { component_id: 'U1', expected: 'AND', observed: 'OR' },
+    { component_id: 'U2', expected: 'OR', observed: 'AND' },
+  ]);
+  assert.equal(check.matches, false);
+  assert.equal(check.artifact_sha256, digest(changed));
+  for (const malformed of [
+    svg.replace('>U2 OR<', '>U1 OR<'),
+    svg.replace('>U1 AND<', '>U1 XOR<'),
+  ]) {
+    assert.notEqual(malformed, svg);
+    writeFileSync(f.artifact, malformed);
+    assert.throws(() => main(['operations', f.artifact]), { code: 'READBACK_INCOMPLETE' });
+  }
+});
+
 test('validly formatted observations do not excuse a split, short or absent reference mark', (t) => {
   const f = evidenceFixture(t);
   f.evidence.groups[3].terminals.pop();
