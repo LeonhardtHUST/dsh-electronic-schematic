@@ -1,3 +1,5 @@
+import { crossingTargetOwners, isOpenCrossingQuestion } from '../core/crossing-targets.js';
+
 const array = (value) => (Array.isArray(value) ? value : []);
 const text = (value) => (typeof value === 'string' && value.trim() ? value : undefined);
 
@@ -18,16 +20,13 @@ function coordinates(value) {
 export function listCrossingReview(ir) {
   const crossings = array(field(field(ir, 'observations'), 'crossings'));
   const counts = new Map();
-  const owners = new Map();
+  const ids = [];
   for (const crossing of crossings) {
-    const id = text(field(crossing, 'id'));
+    const id = field(crossing, 'id');
+    ids.push(id);
     // The command builder trims IDs; do not expose a selector that would send a different ID.
-    if (id === undefined || id !== id.trim()) continue;
+    if (!text(id) || id !== id.trim()) continue;
     counts.set(id, (counts.get(id) ?? 0) + 1);
-    for (const target of [id, `crossings.${id}`, `observations.crossings.${id}`]) {
-      if (!owners.has(target)) owners.set(target, id);
-      else if (owners.get(target) !== id) owners.set(target, null);
-    }
   }
 
   const items = new Map();
@@ -48,10 +47,11 @@ export function listCrossingReview(ir) {
     });
   }
 
+  const owners = crossingTargetOwners(ids);
   for (const uncertainty of array(field(ir, 'uncertainties'))) {
     // Reader IR omits this field. Human confirmation writes connected/disconnected.
     const status = field(uncertainty, 'resolution_status');
-    if (status !== undefined && status !== 'unresolved') continue;
+    if (!isOpenCrossingQuestion(status)) continue;
     const item = items.get(owners.get(field(uncertainty, 'target')));
     if (!item) continue;
     item.questions.push({

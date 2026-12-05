@@ -105,6 +105,31 @@ test('omits duplicate IDs even across resolutions and rejects ambiguous target a
   );
 });
 
+test('an unselectable or resolved row still participates in target ownership', () => {
+  const projected = listCrossingReview(
+    ir(
+      [
+        crossing('crossings. X'),
+        crossing(' X'),
+        crossing('crossings.Y'),
+        crossing('Y', { resolution: 'connected' }),
+      ],
+      [
+        question('crossings. X', 'collides with an unselectable ID'),
+        question('crossings.Y', 'collides with a resolved ID'),
+        question('observations.crossings.crossings.Y', 'only this target has one owner'),
+      ],
+    ),
+  );
+  assert.deepEqual(
+    projected.map(({ id, questions }) => [id, questions.map(({ question }) => question)]),
+    [
+      ['crossings. X', []],
+      ['crossings.Y', ['only this target has one owner']],
+    ],
+  );
+});
+
 test('reads only own structured observations and does not coerce malformed fields', () => {
   const inherited = Object.create(crossing('inherited'));
   const input = ir(

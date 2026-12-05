@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { crossingTargetOwners, isOpenCrossingQuestion } from './crossing-targets.js';
 import { assertSafeData, requireRecord } from './data.js';
 import { analyzeIR } from './topology.js';
 
@@ -26,13 +27,14 @@ export function validateIRLifecycle(ir) {
   if (!report.valid) fail('IR_INVALID', 'IR schema or topology check failed', report.errors);
   const ambiguous = report.topology.ambiguous_crossings;
   if (ambiguous.length) {
-    const targets = new Set(ir.uncertainties?.map(({ target }) => target));
+    const owners = crossingTargetOwners(ir.observations.crossings.map(({ id }) => id));
+    const open = new Set();
+    for (const { target, resolution_status } of ir.uncertainties ?? []) {
+      const owner = owners.get(target);
+      if (owner && isOpenCrossingQuestion(resolution_status)) open.add(owner);
+    }
     for (const id of ambiguous) {
-      if (
-        !targets.has(id) &&
-        !targets.has(`crossings.${id}`) &&
-        !targets.has(`observations.crossings.${id}`)
-      )
+      if (!open.has(id))
         fail('IR_UNCERTAINTY_MISSING', `Ambiguous crossing ${id} requires a linked uncertainty`);
     }
   }
@@ -189,12 +191,9 @@ export function applyCrossingConfirmation(state, request) {
       ? { confirmed_at: request.evidence.confirmed_at }
       : {}),
   };
+  const owners = crossingTargetOwners(ir.observations.crossings.map(({ id }) => id));
   for (const uncertainty of ir.uncertainties ?? []) {
-    if (
-      uncertainty.target === crossing.id ||
-      uncertainty.target === `crossings.${crossing.id}` ||
-      uncertainty.target === `observations.crossings.${crossing.id}`
-    )
+    if (owners.get(uncertainty.target) === crossing.id)
       uncertainty.resolution_status = request.resolution;
   }
   validateIRLifecycle(ir);

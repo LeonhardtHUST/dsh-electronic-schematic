@@ -65,6 +65,54 @@ test('ambiguous crossing requires an explicitly linked uncertainty', () => {
   ir.uncertainties = [];
   assert.throws(() => migrateIR(ir), code('IR_UNCERTAINTY_MISSING'));
 });
+function crossingAliasFixture() {
+  const ir = load('ambiguous-crossing');
+  ir.observations.crossings.push({
+    ...ir.observations.crossings[0],
+    id: 'crossings.x1',
+    xy: [320, 250],
+  });
+  return ir;
+}
+
+test('one alias collision or a closed question cannot satisfy an unresolved crossing', () => {
+  const alias = crossingAliasFixture();
+  alias.uncertainties = [{ target: 'crossings.x1', question: 'Which point?' }];
+  assert.throws(() => validateIRLifecycle(alias), code('IR_UNCERTAINTY_MISSING'));
+
+  const closed = load('ambiguous-crossing');
+  for (const status of ['connected', 'disconnected', 'unknown']) {
+    closed.uncertainties[0].resolution_status = status;
+    assert.throws(() => validateIRLifecycle(closed), code('IR_UNCERTAINTY_MISSING'));
+  }
+  closed.uncertainties[0].resolution_status = 'unresolved';
+  assert.equal(validateIRLifecycle(closed).valid, true);
+});
+
+test('confirmation updates only questions with one owner even when another observation shares an alias', () => {
+  const input = crossingAliasFixture();
+  input.uncertainties.push(
+    { target: 'observations.crossings.crossings.x1', question: 'Second point?' },
+    { target: 'crossings.x1', question: 'Alias must not be resolved by either point.' },
+  );
+  const state = createIRRevision(input);
+  const next = applyCrossingConfirmation(state, {
+    expectedRevision: state.revision,
+    expectedHash: state.hash,
+    crossingId: 'x1',
+    resolution: 'disconnected',
+    evidence: { kind: 'user-confirmation', note: 'Confirmed upper crossover only.' },
+    note: 'Keep the other evidence unchanged.',
+  });
+  assert.deepEqual(
+    next.ir.uncertainties.map(({ resolution_status }) => resolution_status),
+    ['disconnected', undefined, undefined],
+  );
+  assert.deepEqual(validateIRLifecycle(next.ir).topology.ambiguous_crossings, ['crossings.x1']);
+  assert.deepEqual(next.ir.observations.crossings[1], input.observations.crossings[1]);
+  assert.deepEqual(state.ir, input);
+});
+
 test('topology fingerprint ignores output, geometry, presentation and ordering', () => {
   const original = load('ambiguous-crossing'),
     changed = structuredClone(original);
