@@ -157,17 +157,8 @@ const PRESETS = [
   'legacy-textbook',
 ];
 export function applyCrossingConfirmation(state, request) {
-  requireRecord(state, 'IR revision state');
   requireRecord(request, 'crossing confirmation');
-  if (
-    !Number.isSafeInteger(state.revision) ||
-    state.revision < 0 ||
-    !Array.isArray(state.history) ||
-    state.history.length !== state.revision
-  )
-    fail('IR_REVISION_INVALID', 'Invalid revision state');
-  if (hashIR(state.ir) !== state.hash)
-    fail('IR_HASH_MISMATCH', 'IR differs from its revision hash');
+  validateIRRevision(state);
   if (request.expectedRevision !== state.revision || request.expectedHash !== state.hash)
     fail('IR_REVISION_CONFLICT', 'Revision or hash changed; reload before editing');
   if (typeof request.crossingId !== 'string' || !request.crossingId.trim())
@@ -222,7 +213,32 @@ export function applyCrossingConfirmation(state, request) {
   });
 }
 
-/** Shape and hash check of a revision state; returns it unchanged. */
+const HISTORY_ACTIONS = new Set(['crossing-confirmation', 'render-request']);
+const HEX64 = /^[0-9a-f]{64}$/u;
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+// The first entry's base hash has no signed snapshot, so a fully invented but
+// self-consistent chain is still possible. What this rejects is a broken or
+// truncated chain: wrong links, reordered entries, or a tail that is not the
+// hash the state claims.
+function checkHistory(state) {
+  const { history, hash } = state;
+  for (const [index, entry] of history.entries()) {
+    if (
+      !isRecord(entry) ||
+      entry.revision !== index + 1 ||
+      !HISTORY_ACTIONS.has(entry.action) ||
+      !HEX64.test(entry.hash) ||
+      !HEX64.test(entry.previousHash) ||
+      (index > 0 && entry.previousHash !== history[index - 1].hash)
+    )
+      fail('IR_REVISION_INVALID', 'Invalid revision history chain');
+  }
+  if (history.length && history.at(-1).hash !== hash)
+    fail('IR_REVISION_INVALID', 'Revision history does not end at the current hash');
+}
+
+/** Shape, hash and history-link check of a revision state; returns it unchanged. */
 export function validateIRRevision(state) {
   requireRecord(state, 'IR revision state');
   if (
@@ -232,8 +248,10 @@ export function validateIRRevision(state) {
     state.history.length !== state.revision
   )
     fail('IR_REVISION_INVALID', 'Invalid revision state');
+  if (!HEX64.test(state.hash)) fail('IR_REVISION_INVALID', 'Invalid revision state');
   if (hashIR(state.ir) !== state.hash)
     fail('IR_HASH_MISMATCH', 'IR differs from its revision hash');
+  checkHistory(state);
   return state;
 }
 

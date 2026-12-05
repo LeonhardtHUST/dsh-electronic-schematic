@@ -12,6 +12,7 @@ import {
   createIRRevision,
   applyCrossingConfirmation,
   applyRenderRevision,
+  validateIRRevision,
 } from '../../src/core/index.js';
 const load = (name = 'rc-verified') => JSON.parse(readSpec(`examples/${name}.ir.json`));
 const code = (expected) => (error) => error.code === expected;
@@ -87,6 +88,41 @@ test('one alias collision or a closed question cannot satisfy an unresolved cros
   }
   closed.uncertainties[0].resolution_status = 'unresolved';
   assert.equal(validateIRLifecycle(closed).valid, true);
+});
+
+test('revision history links are checked, not just counted', () => {
+  const input = load('ambiguous-crossing');
+  input.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const start = createIRRevision(input);
+  const confirmation = (state) => ({
+    expectedRevision: state.revision,
+    expectedHash: state.hash,
+    crossingId: 'x1',
+    resolution: 'disconnected',
+    evidence: { kind: 'user-confirmation', note: '确认' },
+    note: '确认',
+  });
+  const first = applyCrossingConfirmation(start, confirmation(start));
+  const second = applyCrossingConfirmation(first, confirmation(first));
+  assert.equal(validateIRRevision(second), second);
+  const broken = {
+    ...second,
+    history: [second.history[0], { ...second.history[1], previousHash: '0'.repeat(64) }],
+  };
+  assert.throws(() => validateIRRevision(broken), { code: 'IR_REVISION_INVALID' });
+  const reordered = { ...second, history: [second.history[1], second.history[0]] };
+  assert.throws(() => validateIRRevision(reordered), { code: 'IR_REVISION_INVALID' });
+  const truncated = { ...second, history: [second.history[0]] };
+  assert.throws(() => validateIRRevision(truncated), { code: 'IR_REVISION_INVALID' });
+  const tailMismatch = {
+    ...second,
+    history: [second.history[0], { ...second.history[1], hash: 'f'.repeat(64) }],
+  };
+  assert.throws(() => validateIRRevision(tailMismatch), { code: 'IR_REVISION_INVALID' });
+  // Confirmation itself refuses a broken chain instead of extending it.
+  assert.throws(() => applyCrossingConfirmation(broken, confirmation(second)), {
+    code: 'IR_REVISION_INVALID',
+  });
 });
 
 test('confirmation updates only questions with one owner even when another observation shares an alias', () => {

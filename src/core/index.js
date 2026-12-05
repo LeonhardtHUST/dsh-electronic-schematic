@@ -34,4 +34,5 @@ export {
   createIRRevision,
   applyCrossingConfirmation,
   applyRenderRevision,
+  validateIRRevision,
 } from './ir-lifecycle.js';
