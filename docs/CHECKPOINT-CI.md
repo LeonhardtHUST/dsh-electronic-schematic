@@ -21,6 +21,16 @@
 - `1c8615a`：假 `DSH_HOME` 用 `resolve('/virtual/dsh-home')` 锚定，与 CLI 的 `resolve(cwd, dshHome)` 在 Windows 上一致。
 - `40522b7`：交接记录根因、修复与未验证状态。
 
+## 静态复核（非 Windows 运行）
+
+在没有第二平台运行的情况下，用仓库自身的 Git 元数据复核修复是否覆盖根因：
+
+- `git check-attr eol -- tests/fixtures/rlc-series-parallel.txt docs/evidence/reader-photo-run2/preview.svg docs/ACCEPTANCE.md` 均返回 `eol: lf`，说明检出不受 `core.autocrlf` 影响。
+- `git check-attr text --` 对三份字节绑定的后端/封装 SVG 返回 `text: unset`；`git cat-file blob HEAD:<file>` 不含 CRLF，说明归档字节与回执一致。
+- 新增 `scripts/line-ending-policy.test.mjs` 把这两条固定为回归，防止策略被改回。
+
+这只是对检出策略与已提交字节的静态核对，**不是** Windows 实机或 CI 通过证据。
+
 ## 未验证
 
 截至 `40522b7`，远端 `master` 仍停在 `8b1b6f4`，本地领先 4 个提交，**修复后的 CI 尚未运行**。本文件不把本地 Linux 回归（1458/1458）当作双平台证据；同步后须重读新运行日志并在本文件更新结果。
