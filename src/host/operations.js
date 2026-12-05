@@ -891,6 +891,11 @@ export function createOperations(runtime) {
       if (!Object.hasOwn(handlers, request.action)) {
         throw new ProtocolError('UNKNOWN_ACTION', `unknown action: ${request.action}`);
       }
+      // Central gate: every action that reads an IR must prove review fields
+      // except the two that legitimately read or write them.
+      if (!['validate', 'confirm_crossing', 'reader'].includes(request.action) && request.ir) {
+        requireReviewedState(request, issuedReviews);
+      }
       const data = await handlers[request.action](request, env);
       return ok(json(data));
     } catch (error) {

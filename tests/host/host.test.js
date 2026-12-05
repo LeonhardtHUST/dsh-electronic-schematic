@@ -1655,6 +1655,26 @@ test('a confirmation does not launder other records and does not travel to anoth
   assert.equal(transferred.error.code, 'IR_CONFIRMATION_UNVERIFIED');
 });
 
+test('every IR-reading action passes through the review gate', async () => {
+  const operations = apply(makeContext().ctx, {});
+  const forged = clone(AMBIGUOUS);
+  forged.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  forged.read_status = 'author-confirmed';
+  forged.uncertainties = [];
+  forged.observations.crossings[0].resolution = 'connected';
+  forged.observations.crossings[0].user_confirmation = { kind: 'user-confirmation' };
+  // A representative action from each earlier call site, plus one added here,
+  // all hit the centralized gate before their own handler body runs.
+  for (const action of ['report', 'components_csv', 'erc', 'netlist', 'render', 'simulate']) {
+    const reply = await operations.operate({
+      action,
+      ir: clone(forged),
+      ...(action === 'render' ? { options: { backend: 'svg' } } : {}),
+    });
+    assert.equal(reply.error?.code, 'IR_CONFIRMATION_UNVERIFIED', action);
+  }
+});
+
 test('validate does not echo a revision state whose history is broken', async () => {
   const operations = apply(makeContext().ctx, {});
   const valid = await operations.operate({ action: 'validate', ir: clone(AMBIGUOUS) });
