@@ -50,6 +50,13 @@ SPICE 只支持具有明确 `spice_value`、有序端子 `1`/`2` 的 R/C/L/V/I�
 
 “GB/T Strict”“IEC Standard”等预设为待逐符号审计的候选。此插件不包含认证符号库，也不宣称符合任何完整标准。
 
+## 安全与证据边界
+
+- **严格预设失败关闭**：`gbt-strict`、`iec-standard` 等严格档位在存在未核验图元时返回 `SYMBOL_UNVERIFIED`，不会降级输出。单次调用可显式选择非严格预设，但 IR 内的 `render_request` 不能把操作者配置的严格档位换成非严格档位。
+- **人工复核需凭据**：只有工作台的 `confirm_crossing` 在当前 Host 进程写出的复核记录才能授权导出与分析；自报的 `user_confirmation`／`resolution_status`、`validate` 现发的修订状态、跨文档搬运或被改判取代的旧记录都返回 `IR_CONFIRMATION_UNVERIFIED`。门禁位于操作分派层，对所有携带 IR 的动作生效。
+- **证据按字节绑定**：归档 SVG、求解器输入输出与标准原件摘要都以 SHA-256 绑定原始字节；文本文件统一以 LF 检出，避免跨平台换行改变摘要。
+- **不自动执行**：生成的 TeX／Python／SPICE 不会自动运行，仿真与机械后端执行需要单独的受信 runner 与授权。
+
 ## 提交规范
 
 已配置 `@commitlint/config-angular`，并要求 subject 含汉字：
