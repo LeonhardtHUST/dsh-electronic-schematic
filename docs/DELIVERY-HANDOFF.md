@@ -42,6 +42,8 @@
 
 ## 当前工作树检查点
 
+- 第 216 轮把 T03／T07／T13 证据描述更新到当前门禁：分派层统一校验人工复核凭据、凭据须由本进程写入并按类型／`document_id`／拓扑指纹绑定、严格档不得被 IR 降级；台账与链接回归通过。
+
 - 第 215 轮在本机实际执行 `vp run build` 与 `vp run verify:client`：Client 打包 66,814 字节，工厂 id 与三个注册项校验通过。这是本地构建/自检，不是安装或工作台加载证据；`dist/` 未跟踪。
 
 - 第 214 轮把人工复核字段名收敛到核心共享常量（`user_confirmation`／`resolution_status`），Host 门禁与 Reader 同源，并加测试锁定；Reader 仍额外拒绝 `convention_verified` 与交点专用字段。
