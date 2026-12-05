@@ -3,6 +3,7 @@ import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
+import { parseUniqueJson } from '../src/core/json-text.js';
 import { readBounded } from './bounded-read.mjs';
 
 // One UTF-8 JSON object (no BOM): schema_version, analysis, axis_unit,
@@ -22,6 +23,8 @@ const FORMAT = {
 const KEYS = ['schema_version', 'analysis', 'axis_unit', 'voltage_unit', 'columns', 'rows'];
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_ROWS = 100_000;
+// Up to five numbers, their separators and brackets per row; allow for metadata.
+const MAX_TOKENS = 12 * MAX_ROWS + 100;
 const R = 100;
 const L = 0.01;
 const C = 1e-7;
@@ -141,7 +144,7 @@ export function main(args) {
     const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
     const json = utf8.decode(readBounded(args[0], MAX_BYTES, 'waveform samples'));
     if (json.startsWith('\uFEFF')) invalid();
-    data = JSON.parse(json);
+    data = parseUniqueJson(json, MAX_TOKENS);
   } catch {
     invalid();
   }

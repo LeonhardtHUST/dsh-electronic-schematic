@@ -1,10 +1,12 @@
 /** Parse one JSON value without accepting duplicate member names or unbounded nesting.
  * Callers separately bound the bytes before decoding or entering this parser.
+ * A caller with a larger, fixed schema may supply its own finite token budget.
  */
-export function parseUniqueJson(text) {
+export function parseUniqueJson(text, maxTokens = 120_000) {
   const invalid = () => {
     throw new Error('Invalid or oversized JSON document');
   };
+  if (!Number.isSafeInteger(maxTokens) || maxTokens < 1) invalid();
   const stack = [];
   let previous;
   let tokens = 0;
@@ -15,7 +17,7 @@ export function parseUniqueJson(text) {
     const start = offset;
     const first = text[offset++];
     if (whitespace(first.charCodeAt(0))) continue;
-    if (++tokens > 120_000) invalid();
+    if (++tokens > maxTokens) invalid();
     if (first === '"') {
       // Scan each quoted token once; never retry from inside a malformed string.
       let closed = false;

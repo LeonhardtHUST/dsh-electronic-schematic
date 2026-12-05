@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { verifySamples } from './verify-rlc-waveform.mjs';
@@ -20,12 +20,13 @@ const ac = () => ({
     [7549.381816, 1, 0, 0.93506494, -0.24641125],
   ],
 });
-const tran = () => ({
+const tran = (density = 1) => ({
   ...common,
   analysis: 'tran',
   axis_unit: 's',
   columns: ['time', 'v(vin)', 'v(vout)'],
-  rows: Array.from({ length: 5001 }, (_, i) => {
+  rows: Array.from({ length: 5000 * density + 1 }, (_, sample) => {
+    const i = sample / density;
     const elapsed = Math.min(10, Math.max(0, i - 100));
     const age = Math.max(0, i - 110) / 1e7;
     const length = elapsed / 1e7;
@@ -134,17 +135,27 @@ test('missing columns, absent values and nonfinite samples cannot be filled', ()
 });
 
 test('CLI uses separate match, mismatch and invalid exits with no input echo', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'rlc-waveform-test-'));
+  const root = realpathSync(tmpdir());
+  const dir = mkdtempSync(join(root, 'rlc-waveform-test-'));
   const input = join(dir, 'samples.json');
   t.after(async () => {
     const { unlink, rmdir } = await import('node:fs/promises');
+    assert.equal(realpathSync(dir), dir);
+    assert.equal(dirname(dir), root);
+    assert.match(basename(dir), /^rlc-waveform-test-[A-Za-z0-9]+$/u);
+    assert.equal(realpathSync(input), input);
     await unlink(input);
     await rmdir(dir);
   });
   const tool = fileURLToPath(new URL('./verify-rlc-waveform.mjs', import.meta.url));
   const invoke = (text) => {
     writeFileSync(input, text);
-    return spawnSync(process.execPath, [tool, input], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [tool, input], {
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.ifError(result.error);
+    return result;
   };
   let child = invoke(JSON.stringify(ac()));
   assert.equal(child.status, 0);
@@ -154,14 +165,25 @@ test('CLI uses separate match, mismatch and invalid exits with no input echo', (
   child = invoke(JSON.stringify(data));
   assert.equal(child.status, 2);
   assert.equal(JSON.parse(child.stdout).reason, 'ac-frequency-coverage');
+  const full = JSON.stringify(ac());
   for (const text of [
     'not JSON',
-    `\uFEFF${JSON.stringify(ac())}`,
-    JSON.stringify(ac()).replace('0.38721767', '1e999'),
+    `\uFEFF${full}`,
+    full.replace('0.38721767', '1e999'),
+    `{"rows":[],${full.slice(1)}`,
+    `{"axis_\\u0075nit":"kHz",${full.slice(1)}`,
   ]) {
     child = invoke(text);
     assert.equal(child.status, 1);
     assert.equal(child.stdout, '');
     assert.equal(child.stderr.trim(), 'verify-rlc-waveform: RLC_WAVEFORM_INVALID');
   }
+  const dense = tran(19);
+  // Keep this dense fixture inside the independent byte limit.
+  dense.rows = dense.rows.map((row) => row.map((value) => Number(value.toPrecision(10))));
+  const text = JSON.stringify(dense);
+  assert.ok(Buffer.byteLength(text) < 4 * 1024 * 1024);
+  child = invoke(text);
+  assert.equal(child.status, 0, child.stderr);
+  assert.equal(JSON.parse(child.stdout).sample_count, 95_001);
 });

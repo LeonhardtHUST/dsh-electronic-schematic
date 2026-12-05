@@ -20,7 +20,7 @@
     --clearenv --setenv TMPDIR /work --setenv PATH /usr/bin:/bin -- /usr/bin/ngspice -n -b /input.cir
   ```
 
-- 后处理：`scripts/read-rlc-ngspice-raw.mjs` 按列名转换 ASCII `Values:`，再由 `scripts/verify-rlc-waveform.mjs` 对照解析基线（`H(s) = sL/(RLC·s² + Ls + R)`）判定；两者均退出 0。
+- 后处理：`scripts/read-rlc-ngspice-raw.mjs` 按列名转换 ASCII `Values:`，再由 `scripts/verify-rlc-waveform.mjs` 对照解析基线（`H(s) = sL/(RLC·s² + Ls + R)`）判定；两者均退出 0。`vp exec node scripts/verify-rlc-waveform-archive.mjs` 可重放整个固定档案：比对冻结输入，核对 raw／样本摘要，从两份 raw 复得样本并重新计算数值判定，再对照磁盘与清单中的结论。输入、样本及判定均不改写；运行时不启动 ngspice。`vp exec node --test scripts/rlc-waveform-decks.test.mjs` 另验证：重复模式、非零退出声明、替换输入后同步更新摘要，把样本改到仍在容差内并更新摘要，或同时改动 raw 与样本但偏离解析基准，都不能通过重放。
 
 ## 边界
 
