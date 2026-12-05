@@ -42,7 +42,7 @@
 
 ## 当前工作树检查点
 
-- 第 191 轮按新路由用 Flash `high` 独立复核严格预设：64 个 strict 组合全部 `SYMBOL_UNVERIFIED`，无泄漏；但发现 IR 内 `render_request.preset` 可把操作者配置的严格档位降级、`draw_text` 固定 `default`。两者已修并提交 `d0d780f`：显式单次选择仍优先，文档请求不得降级严格配置，`draw_text` 同规则；严格门禁签名断言补入回归。全量离线 1448/1448 通过。另补 `49d88aa` 文档链接完整性检查。对抗式交点复核（`max`）随后返回：自动路径对未决与同址矛盾全部失败关闭，但伪造 `user_confirmation` 的裸 IR 可进入导出。已修并提交 `c1cceef`：导出须携带 `confirm_crossing` 的修订状态且摘要一致，否则 `IR_CONFIRMATION_UNVERIFIED`。报告另指出 report 只披露 `{id,resolution}`、缺几何与证据强度；已补 `4fa687a`：`crossings` 增列 `geometry`／`dot`／`bridge`／`evidence_strength`／`user_confirmed`，仅披露不改门禁。全量离线 1450/1450 通过。
+- 第 191 轮按新路由用 Flash `high` 独立复核严格预设：64 个 strict 组合全部 `SYMBOL_UNVERIFIED`，无泄漏；但发现 IR 内 `render_request.preset` 可把操作者配置的严格档位降级、`draw_text` 固定 `default`。两者已修并提交 `d0d780f`：显式单次选择仍优先，文档请求不得降级严格配置，`draw_text` 同规则；严格门禁签名断言补入回归。全量离线 1448/1448 通过。另补 `49d88aa` 文档链接完整性检查。对抗式交点复核（`max`）随后返回：自动路径对未决与同址矛盾全部失败关闭，但伪造 `user_confirmation` 的裸 IR 可进入导出。已修并提交 `c1cceef`：导出须携带 `confirm_crossing` 的修订状态且摘要一致，否则 `IR_CONFIRMATION_UNVERIFIED`。报告另指出 report 只披露 `{id,resolution}`、缺几何与证据强度；已补 `4fa687a`：`crossings` 增列 `geometry`／`dot`／`bridge`／`evidence_strength`／`user_confirmed`，仅披露不改门禁。第 192 轮以 Flash `high` 复核来源证明：`simulate` 曾可导出伪造网表（已由 `00ebb9d` 修），且 `validate` 可自签状态绕过门禁（已由 `c650713` 改为本进程 `confirm_crossing` 签发记录摘要）。`erc`／`components_csv`／`report` 仍未加门禁，作为只读分析入口列入已知边界。全量离线 1450/1450 通过。
 
 - 第 189–190 轮把渲染与审计增量按依赖分两笔提交：`4852511`（内置预览图元出处、门形/开关几何、复核包生成与验包，27 文件，隔离 355 项）与 `7701217`（ERC／SPICE／客户端网表一致性及归档复算，8 文件，隔离 79 项）。子智能体路由按用户新要求改为统一 `deepseek-v4.1-flash` 并按复杂度取 `low`／`high`／`max`，`openai-codex` 已停用（见模型路由名录）。运放五文件暂存补丁仍为 `18b49ddd31c…`，未推送。
 
