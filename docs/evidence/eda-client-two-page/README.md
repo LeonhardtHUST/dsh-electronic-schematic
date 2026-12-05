@@ -15,6 +15,7 @@
 
 - [去标识网表](enet-sanitized.json)、[预期分组](groups.expected.json)、[清单](manifest.json)
 - 复核：`vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-two-page/enet-sanitized.json docs/evidence/eda-client-two-page/groups.expected.json`
+- 四份端子表（`verify-eprj3-bound-pages-enet.mjs` 常量、`groups.expected.json`、`manifest.json` 的 `observed`、`eprj3-passive/bound-pages.readback.json` 两页并集）由 `vp exec node --test scripts/bound-pages-consistency.test.mjs` 跨源核对；任一副本改名或改脚会在该检查处变红，不再只靠人工复制保持一致。
 
 客户端 `sch_ManufactureData.getNetlistFile()` 产出的 `.enet` 文件（`dsh-flat-passive-fixture.enet`）**与上面这份 API 读数逐字节相同**（7,678 字节，`a5092378…`）；导出件只含 4 个有位号的器件，没有无位号的端口/旗标组件。
 

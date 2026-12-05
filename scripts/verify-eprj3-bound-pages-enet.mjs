@@ -10,12 +10,12 @@ import { readBounded } from './bounded-read.mjs';
 
 const INVALID = 'BOUND_PAGES_ENET_UNSUPPORTED';
 const MAX_BYTES = 256 * 1024;
-const GROUPS = {
+export const GROUPS = Object.freeze({
   NET_1: ['R1.1', 'R3.1'],
   NET_2: ['R3.2', 'R4.1'],
   NET_4: ['R1.2', 'R2.1'],
   REF: ['R2.2', 'R4.2'],
-};
+});
 const expected = new Map(
   Object.entries(GROUPS).flatMap(([net, pins]) => pins.map((pin) => [pin, net])),
 );
