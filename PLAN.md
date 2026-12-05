@@ -17,6 +17,7 @@
 
 ## 交点复核接续 type:progress
 
+- 第 206–207 轮把复核门禁集中到操作分派层，所有携带 IR 的动作统一校验凭据，避免将来新增动作漏加；补跨动作回归。
 - 第 201–203 轮处理 GitHub `Plugin checks` 双平台失败：行尾统一 LF、文档链接跳过本地标准原件、安装测试路径按平台锚定；详见[CI 检查点](docs/CHECKPOINT-CI.md)。远端尚未同步，修复后的运行结果待复核。
 - 第 196–199 轮继续按 Flash 复核收紧主机层：[复核凭据](docs/RENDER-EXECUTION.md#导出前的人工复核证明)按类型／document_id／拓扑指纹绑定并撤销被取代判定，修订历史链校验，`validate` 不再回显破损状态，Reader 拒绝不确定项携带交点专用字段；均为本地提交，未推送。
 - 第 191–193 轮按用户新路由以 Flash 独立复核并修复主机层门禁：[严格预设](docs/RENDER-EXECUTION.md#预设优先级与严格档位)不再被 IR 请求降级，导出与只读分析入口要求本进程 `confirm_crossing` 实际签发的复核记录，伪造或 `validate` 现发的状态返回 `IR_CONFIRMATION_UNVERIFIED`；交点报告增列几何与证据来源。均为本地提交，未推送。
