@@ -689,8 +689,22 @@ test('Reader rejects human-review fields rather than treating them as observatio
     ['resolution_status', (ir) => (ir.uncertainties[0].resolution_status = null)],
     // Crossing-shaped fields inside an uncertainty could later be mistaken for
     // a crossing record that a human confirmed.
-    ['crossing fields in uncertainty', (ir) => (ir.uncertainties[0].wire_a = 'W2')],
-    ['resolution in uncertainty', (ir) => (ir.uncertainties[0].resolution = 'connected')],
+    ...[
+      'wire_a',
+      'wire_b',
+      'xy',
+      'resolution',
+      'geometry',
+      'dot',
+      'bridge',
+      'endpoint_touches_other_wire',
+      'reason',
+    ].map((field) => [
+      `crossing field ${field} in uncertainty`,
+      (ir) => {
+        ir.uncertainties[0][field] = null;
+      },
+    ]),
   ];
   for (const [field, setField] of cases) {
     const ir = clone(AMBIGUOUS);
