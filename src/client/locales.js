@@ -228,6 +228,8 @@ export const zh = {
   'error.RENDER_EXECUTION_ABORTED': '后端执行已取消',
   'error.RENDER_OUTPUT_TOO_LARGE': '后端产物超过大小限制',
   'error.SYMBOL_UNVERIFIED': '严格模式缺少已核验图元，请选择非严格预设',
+  'error.IR_CONFIRMATION_UNVERIFIED':
+    '该文档的人工复核来自之前的 Host 进程，无法作为本次出图依据；请重新确认交点或重新运行识别。',
   'error.ABORTED': '操作已中止',
   'error.SETTINGS_UNAVAILABLE': '设置不可写：Host 未提供配置编辑器',
   'error.ROLE_DISABLED': '子代理角色未启用',
@@ -476,6 +478,8 @@ export const en = {
   'error.RENDER_EXECUTION_ABORTED': 'Backend execution was canceled',
   'error.RENDER_OUTPUT_TOO_LARGE': 'Backend output exceeds the size limit',
   'error.SYMBOL_UNVERIFIED': 'Strict mode requires verified glyphs; choose a non-strict preset',
+  'error.IR_CONFIRMATION_UNVERIFIED':
+    'This document was confirmed in an earlier Host process; confirm the crossing again or re-run recognition before drawing.',
   'error.ABORTED': 'The action was aborted',
   'error.SETTINGS_UNAVAILABLE': 'Settings are read-only: the Host has no config editor',
   'error.ROLE_DISABLED': 'Subagent roles are disabled',

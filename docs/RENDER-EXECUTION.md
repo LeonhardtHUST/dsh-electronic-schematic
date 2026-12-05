@@ -71,7 +71,7 @@ vp exec node scripts/prepare-rlc-label-readback.mjs circuitikz schematic.tex sch
 
 ## 导出前的人工复核证明
 
-导出与仿真入口要求 IR 携带与内容一致的修订状态，并且其中的复核记录必须是本进程 `confirm_crossing` 实际写入的：`validate` 现发的状态或客户端自造状态仍返回 `IR_CONFIRMATION_UNVERIFIED`。复核以记录摘要而非文本匹配为凭据，进程重启后需重新确认；这是有意的失败关闭取舍。
+导出与仿真入口要求 IR 携带与内容一致的修订状态，并且其中的复核记录必须是本进程 `confirm_crossing` 实际写入的：`validate` 现发的状态或客户端自造状态仍返回 `IR_CONFIRMATION_UNVERIFIED`。复核以记录内容摘要而非文本匹配为凭据，只在当前 Host 进程内有效、不绑定文档或会话；进程重启或插件重载后需重新确认（仅刷新页面不失效）。工作台目前只在未决交点提供复核入口，重开旧文档时已确认交点不会自动重新列出，属已知可用性缺口；错误文案会提示重新确认或重新识别。
 
 ## 交点报告的披露字段
 
