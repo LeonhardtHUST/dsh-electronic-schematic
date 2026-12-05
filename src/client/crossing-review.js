@@ -3,6 +3,8 @@ import { crossingTargetOwners, isOpenCrossingQuestion } from '../core/crossing-t
 const array = (value) => (Array.isArray(value) ? value : []);
 const text = (value) => (typeof value === 'string' && value.trim() ? value : undefined);
 
+const hasOwn = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
 // The review reads serialized IR fields, not defaults from a prototype or accessors.
 function field(value, key) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
@@ -32,9 +34,16 @@ export function listCrossingReview(ir) {
   const items = new Map();
   for (const crossing of crossings) {
     const id = field(crossing, 'id');
-    // Even a resolved row with the same ID makes that ID unsafe to review.
-    if (counts.get(id) !== 1 || field(crossing, 'resolution') !== 'ambiguous') continue;
+    if (counts.get(id) !== 1) continue;
+    const resolution = field(crossing, 'resolution');
+    // A previously confirmed crossing is determinate, so it is no longer an open
+    // question. It is still listed: the confirming process may have ended, and
+    // the review panel is the only place to re-issue that confirmation.
+    const reconfirmation =
+      resolution !== 'ambiguous' && hasOwn(field(crossing, 'user_confirmation'));
+    if (resolution !== 'ambiguous' && !reconfirmation) continue;
     items.set(id, {
+      ...(reconfirmation ? { reconfirmation: true } : {}),
       id,
       wireA: text(field(crossing, 'wire_a')),
       wireB: text(field(crossing, 'wire_b')),

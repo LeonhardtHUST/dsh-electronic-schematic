@@ -76,6 +76,21 @@ test('matches exact targets in source order, ignoring resolved and unrelated unc
   ]);
 });
 
+test('previously confirmed crossings stay reviewable for reconfirmation', () => {
+  const input = ir([
+    crossing('X1', { resolution: 'connected', user_confirmation: { kind: 'user-confirmation' } }),
+    crossing('X2', { resolution: 'disconnected' }),
+    crossing('X3', { resolution: 'connected', user_confirmation: { kind: 'user-confirmation' } }),
+    crossing('X3', { resolution: 'connected', user_confirmation: { kind: 'user-confirmation' } }),
+  ]);
+  const review = listCrossingReview(input);
+  assert.deepEqual(
+    review.map(({ id, reconfirmation }) => [id, reconfirmation]),
+    [['X1', true]],
+  );
+  assert.equal(review[0].questions.length, 0);
+});
+
 test('omits duplicate IDs even across resolutions and rejects ambiguous target aliases', () => {
   const result = listCrossingReview(
     ir(

@@ -101,6 +101,8 @@ export const zh = {
   crossingReview: '待定交点复核',
   crossingRevisionRequired: '请校验当前会话中的 IR，再复核交点。',
   crossingNoCandidates: '此修订中没有可在此复核的待定交点。',
+  crossingReconfirmationHint:
+    '此交点已在之前的 Host 进程确认。请在本进程重新确认，才能作为出图依据。',
   crossingSelect: '选择待定交点',
   crossingUndecided: '暂不确认',
   crossingEvidenceRequired: '请选择待定交点和连接状态，并说明独立复核依据。',
@@ -343,6 +345,8 @@ export const en = {
   crossingReview: 'Review unresolved crossings',
   crossingRevisionRequired: 'Validate the current IR in this session before reviewing crossings.',
   crossingNoCandidates: 'This revision has no unresolved crossings available for review here.',
+  crossingReconfirmationHint:
+    'This crossing was confirmed in an earlier Host process. Confirm it again here before it can authorize a drawing.',
   crossingSelect: 'Select an unresolved crossing',
   crossingUndecided: 'Leave undecided',
   crossingEvidenceRequired:

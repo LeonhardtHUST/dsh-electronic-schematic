@@ -1031,6 +1031,15 @@ export function createWorkbench({ React, commands }) {
             selectedCrossing === undefined
               ? null
               : [
+                  ...(selectedCrossing.reconfirmation
+                    ? [
+                        h(
+                          'p',
+                          { key: 'reconfirmation', className: 'ses-hint' },
+                          t('crossingReconfirmationHint'),
+                        ),
+                      ]
+                    : []),
                   crossingObservation(h, t, selectedCrossing),
                   h(
                     'section',
