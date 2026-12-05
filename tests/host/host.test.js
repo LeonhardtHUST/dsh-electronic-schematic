@@ -1641,6 +1641,26 @@ test('a confirmation does not launder other records and does not travel to anoth
   assert.equal(transferred.error.code, 'IR_CONFIRMATION_UNVERIFIED');
 });
 
+test('validate does not echo a revision state whose history is broken', async () => {
+  const operations = apply(makeContext().ctx, {});
+  const valid = await operations.operate({ action: 'validate', ir: clone(AMBIGUOUS) });
+  const state = valid.data.revision_state;
+  for (const history of [
+    [{ ...state, revision: 1, previousHash: '0'.repeat(64), hash: 'a'.repeat(64) }],
+    [1, 2],
+  ]) {
+    const forged = { ...state, revision: history.length, history };
+    const reply = await operations.operate({
+      action: 'validate',
+      ir: { ...clone(AMBIGUOUS), revision_state: forged },
+    });
+    assert.equal(reply.ok, true);
+    // The echoed state is either the fresh one or a genuinely valid chain.
+    assert.equal(reply.data.revision_state.revision, 0);
+    assert.deepEqual(reply.data.revision_state.history, []);
+  }
+});
+
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {
   const ir = clone(AMBIGUOUS);
   // Align the semantic claim for this positive confirmation path. The original

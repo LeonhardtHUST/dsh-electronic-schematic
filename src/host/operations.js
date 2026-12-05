@@ -415,14 +415,18 @@ export function createOperations(runtime) {
         result.topology_fingerprint = topologyFingerprint(ir);
         result.ir = json(ir);
         const fresh = createIRRevision(ir);
-        result.revision_state =
-          previous?.hash === fresh.hash &&
-          Number.isSafeInteger(previous.revision) &&
-          previous.revision >= 0 &&
-          Array.isArray(previous.history) &&
-          previous.history.length === previous.revision
-            ? { ...fresh, revision: previous.revision, history: previous.history }
-            : fresh;
+        // Echo the client's earlier state only when it is itself valid: a
+        // broken chain must not be laundered through validation and persisted.
+        let echoed = fresh;
+        if (previous !== null && typeof previous === 'object') {
+          try {
+            const candidate = validateIRRevision({ ...previous, ir });
+            if (candidate.hash === fresh.hash) echoed = candidate;
+          } catch {
+            echoed = fresh;
+          }
+        }
+        result.revision_state = echoed;
       } catch (error) {
         result.valid = false;
         result.errors = [...new Set([...result.errors, error.message])];
