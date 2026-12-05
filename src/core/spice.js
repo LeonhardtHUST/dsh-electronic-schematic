@@ -43,6 +43,7 @@ export function exportSpice(ir) {
   if (entries.filter(([, meta]) => meta.spice_ground === true).length !== 1)
     throw new Error('require exactly one explicit SPICE reference ground declared');
   if (!ir.components.length) throw new Error('no components defined');
+  let usesReference = false;
   const refs = new Set();
   const lines = ['* dsh-schematic generated from verified IR; models limited to R/C/L/V/I'];
   for (const c of ir.components) {
@@ -73,8 +74,13 @@ export function exportSpice(ir) {
       !(['V', 'I'].includes(expected) ? DC_VALUE : VALUE).test(c.spice_value)
     )
       throw new Error(`${ref}: missing or malformed explicit spice_value`);
-    lines.push(`${ref} ${aliases.get(pins['1'])} ${aliases.get(pins['2'])} ${c.spice_value}`);
+    const first = aliases.get(pins['1']);
+    const second = aliases.get(pins['2']);
+    usesReference ||= first === '0' || second === '0';
+    lines.push(`${ref} ${first} ${second} ${c.spice_value}`);
   }
+  if (!usesReference)
+    throw new Error('SPICE reference ground must be used by an exported terminal');
   lines.push('.end');
   return `${lines.join('\n')}\n`;
 }

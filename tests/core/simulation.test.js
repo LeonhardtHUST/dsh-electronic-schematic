@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readSpec } from '../../src/core/data.js';
-import { prepareSimulation, validateSimulationConfig } from '../../src/core/index.js';
+import { exportSpice, prepareSimulation, validateSimulationConfig } from '../../src/core/index.js';
 const ir = JSON.parse(readSpec('examples/rc-verified.ir.json'));
 test('simulation config accepts explicit operating-point analysis', () => {
   assert.deepEqual(validateSimulationConfig({ analysis: 'op' }), { analysis: 'op' });
@@ -42,6 +42,26 @@ test('simulation preparation exports a reproducible but unexecuted request', () 
   assert.throws(() => {
     result.analysis.analysis = 'tran';
   }, TypeError);
+});
+
+test('an unused explicit SPICE reference cannot make a deck ready for a runner', () => {
+  for (const reference of ['UNUSED_REF', '0']) {
+    const input = structuredClone(ir);
+    for (const net of Object.values(input.nets)) delete net.spice_ground;
+    input.nets[reference] = { spice_ground: true };
+    const before = structuredClone(input);
+    const error = /SPICE reference ground must be used by an exported terminal/u;
+    assert.throws(() => exportSpice(input), error);
+    assert.throws(() => prepareSimulation(input, { analysis: 'op' }), error);
+    assert.deepEqual(input, before);
+
+    // The reference becomes valid when the same declaration is used on pin 1.
+    const source = input.components.find(({ id }) => id === 'V1');
+    source.terminals['1'] = reference;
+    const prepared = prepareSimulation(input, { analysis: 'op' });
+    assert.match(prepared.netlist, /^V1 0 GND /mu);
+    assert.equal(prepared.source_execution, 'not-executed');
+  }
 });
 
 test('simulation config rejects out-of-range controls and fields for another analysis', () => {

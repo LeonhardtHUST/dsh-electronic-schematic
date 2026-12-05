@@ -9,6 +9,13 @@ import { readSpec } from '../../src/core/data.js';
 import { stringifyEnvelope } from '../../src/host/protocol.js';
 
 const RC = JSON.parse(readSpec('examples/rc-verified.ir.json'));
+// Use the same circuit for routing mocks, without asserting a verified convention.
+const MOCK_READER_RC = {
+  ...RC,
+  read_status: 'provisional',
+  source: { kind: 'photo' },
+  interpretation: { ...RC.interpretation, convention_verified: false },
+};
 const AMBIGUOUS = JSON.parse(readSpec('examples/ambiguous-crossing.ir.json'));
 const MIXED_GATES = JSON.parse(
   readFileSync(new URL('../fixtures/mixed-gates.ir.json', import.meta.url), 'utf8'),
@@ -174,7 +181,7 @@ function makeContext({ catalog, spawnResult, spawn = true, config } = {}) {
         startCalls.push(spec);
         const result = spawnResult ?? {
           stopReason: 'completed',
-          output: [{ type: 'text', text: JSON.stringify(RC) }],
+          output: [{ type: 'text', text: JSON.stringify(MOCK_READER_RC) }],
         };
         return {
           childId: 'child-1',
@@ -330,6 +337,27 @@ test('validate returns schema, crossings and topology', async () => {
   assert.equal(report.data.components.length, 3);
 });
 
+test('Host ERC and validation both report an unknown crossing wire', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const ir = clone(AMBIGUOUS);
+  ir.observations.crossings[0].wire_b = 'no-such-wire';
+  const validation = await operations.operate({ action: 'validate', ir });
+  const erc = await operations.operate({ action: 'erc', ir });
+  assert.equal(validation.ok, true);
+  assert.equal(validation.data.valid, false);
+  assert.equal(erc.ok, true, 'the operation returned a diagnostic report');
+  assert.equal(erc.data.valid, false);
+  const problem = validation.data.errors.find((message) =>
+    /references unknown wires/u.test(message),
+  );
+  assert.ok(problem);
+  assert.deepEqual(
+    erc.data.findings.filter(({ message }) => message === problem),
+    [{ code: 'TOPOLOGY_INVALID', severity: 'error', message: problem }],
+  );
+});
+
 test('preset and power adapters return core structures', async () => {
   const { ctx } = makeContext();
   const operations = apply(ctx, {});
@@ -351,6 +379,34 @@ test('preset and power adapters return core structures', async () => {
   assert.equal(power.ok, true);
   assert.equal(power.data.display.supply_pins, 'hide');
   assert.equal(power.data.electrical_netlist_unchanged, true);
+});
+
+test('direct image IR with an unsupported crossing claim cannot render or export SPICE', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const ir = clone(RC);
+  ir.source = { kind: 'photo' };
+  ir.read_status = 'author-confirmed';
+  ir.observations.wires = [
+    { id: 'w1', pins: ['R1.2'] },
+    { id: 'w2', pins: ['C1.1'] },
+  ];
+  ir.observations.crossings = [{ id: 'x1', wire_a: 'w1', wire_b: 'w2', resolution: 'connected' }];
+  const validation = await operations.operate({ action: 'validate', ir });
+  assert.equal(validation.ok, true);
+  assert.equal(validation.data.valid, false);
+  assert.equal(validation.data.ir, undefined);
+  assert.equal(validation.data.revision_state, undefined);
+  assert.deepEqual(validation.data.topology.ambiguous_crossings, ['x1']);
+  const preview = await operations.operate({ action: 'render', ir, options: { backend: 'svg' } });
+  assert.equal(preview.ok, false);
+  assert.equal(preview.error.code, 'IR_INVALID');
+  assert.equal(preview.data, undefined);
+  const netlist = await operations.operate({ action: 'netlist', ir });
+  assert.equal(netlist.ok, false);
+  assert.equal(netlist.error.code, 'IR_INVALID');
+  assert.match(netlist.error.details.join('; '), /x1: .*local observation evidence/u);
+  assert.equal(netlist.data, undefined);
 });
 
 test('netlist accepts verified RC and fails closed for unresolved crossings', async () => {
@@ -506,7 +562,7 @@ test('gate tools stay visible and the heavy tool is conditional on activation', 
 });
 
 test('reader stays provisional, omits same-route agentOptions and passes image blocks', async () => {
-  const readerIr = clone(RC);
+  const readerIr = clone(MOCK_READER_RC);
   readerIr.read_status = 'verified';
   const { ctx, startCalls } = makeContext({
     spawnResult: {
@@ -592,7 +648,7 @@ for (const [label, marker] of [
 }
 
 test('reader rejects invalid model IR instead of accepting a failed validation report', async () => {
-  const conflict = clone(RC);
+  const conflict = clone(MOCK_READER_RC);
   conflict.components[0].terminals['1'] = 'UNKNOWN_NET';
   const missingUncertainty = clone(AMBIGUOUS);
   missingUncertainty.uncertainties = [];
@@ -617,6 +673,17 @@ test('reader rejects invalid model IR instead of accepting a failed validation r
 test('Reader rejects human-review fields rather than treating them as observations', async () => {
   const cases = [
     ['revision_state', (ir) => (ir.revision_state = {})],
+    [
+      'convention_verified',
+      (ir) => {
+        // A naked X would be accepted as connected if the Reader could verify its own convention.
+        ir.interpretation.crossing_convention = 'plain_bridge';
+        ir.interpretation.convention_verified = true;
+        ir.components[1].terminals['1'] = 'NET_B';
+        ir.observations.crossings[0].resolution = 'connected';
+        ir.uncertainties = [];
+      },
+    ],
     ['user_confirmation', (ir) => (ir.observations.crossings[0].user_confirmation = null)],
     ['resolution_status', (ir) => (ir.uncertainties[0].resolution_status = null)],
   ];
@@ -638,6 +705,72 @@ test('Reader rejects human-review fields rather than treating them as observatio
     assert.match(result.error.message, /human review or revision fields/);
     assert.equal(result.data, undefined);
   }
+});
+
+test('Reader requires local observation evidence even if it labels its output generated', async () => {
+  for (const resolution of ['connected', 'disconnected']) {
+    const ir = clone(AMBIGUOUS);
+    ir.source = { kind: 'generated' };
+    // This shared terminal label makes even a claimed merge internally consistent.
+    ir.components[1].terminals['1'] = 'NET_B';
+    ir.observations.crossings[0] = {
+      id: 'x1',
+      wire_a: 'w1',
+      wire_b: 'w2',
+      resolution,
+      evidence_strength: 'direct',
+    };
+    ir.uncertainties = [];
+    const { ctx } = makeContext({
+      spawnResult: {
+        stopReason: 'completed',
+        output: [{ type: 'text', text: JSON.stringify(ir) }],
+      },
+    });
+    const operations = apply(ctx, {});
+    const result = await operations.operate(
+      { action: 'reader' },
+      { agent: makeAgent(), attachments: [IMAGE] },
+    );
+    const structured = { ...ir, read_status: 'born-digital', source: { kind: 'generated' } };
+    assert.equal((await operations.operate({ action: 'validate', ir: structured })).ok, true);
+    assert.equal(result.ok, false, resolution);
+    assert.equal(result.error.code, 'READER_INVALID_IR');
+    assert.match(result.error.message, /local observation evidence/u);
+    assert.equal(result.data, undefined);
+  }
+});
+
+test('Reader preserves a direct crossing mark without claiming a verified convention', async () => {
+  const ir = clone(AMBIGUOUS);
+  ir.components[1].terminals['1'] = 'NET_B';
+  const crossing = ir.observations.crossings[0];
+  crossing.dot = 'present';
+  crossing.resolution = 'connected';
+  ir.uncertainties = [];
+  const { ctx, startCalls } = makeContext({
+    spawnResult: {
+      stopReason: 'completed',
+      output: [{ type: 'text', text: JSON.stringify(ir) }],
+    },
+  });
+  const result = await apply(ctx, {}).operate(
+    { action: 'reader' },
+    { agent: makeAgent(), attachments: [IMAGE] },
+  );
+  assert.equal(result.ok, true, result.error?.message);
+  assert.equal(result.data.ir.read_status, 'provisional');
+  assert.equal(result.data.ir.interpretation.convention_verified, false);
+  assert.deepEqual(result.data.ir.observations.crossings, [crossing]);
+  assert.deepEqual(
+    result.data.validation.topology.groups.map(({ wires }) => wires),
+    [['w1', 'w2']],
+  );
+  const prompt = startCalls[0].prompt
+    .filter(({ type }) => type === 'text')
+    .map(({ text }) => text)
+    .join('\n');
+  assert.match(prompt, /Do not set convention_verified to true/u);
 });
 
 test('Reader preserves original crossing observations and only returns draft or provisional status', async () => {
@@ -1533,7 +1666,7 @@ test(
     const operations = apply(ctx, {});
     const completion = () => ({
       stopReason: 'completed',
-      output: [{ type: 'text', text: JSON.stringify(RC) }],
+      output: [{ type: 'text', text: JSON.stringify(MOCK_READER_RC) }],
     });
 
     // First job is dispatched and stays suspended at the child result.

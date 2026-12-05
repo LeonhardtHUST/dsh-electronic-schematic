@@ -95,9 +95,8 @@ export function runERC(ir, { diagram_context = 'engineering_schematic' } = {}) {
         ),
       );
   }
-  let analysis;
   try {
-    analysis = analyzeIR(ir);
+    const analysis = analyzeIR(ir);
     if (analysis.topology?.ambiguous_crossings?.length)
       findings.push(
         finding(
@@ -107,8 +106,16 @@ export function runERC(ir, { diagram_context = 'engineering_schematic' } = {}) {
           'observations.crossings',
         ),
       );
-    for (const issue of analysis.topology?.issues ?? [])
+    // The shared analysis can return errors with a partial topology or none.
+    // Preserve the existing issue code for group issues without reporting them twice.
+    for (const issue of new Set(analysis.topology?.issues ?? []))
       findings.push(finding('TOPOLOGY_ISSUE', 'error', issue, 'observations'));
+    const reported = new Set(
+      findings.filter(({ severity }) => severity === 'error').map(({ message }) => message),
+    );
+    for (const error of analysis.errors) {
+      if (!reported.has(error)) findings.push(finding('TOPOLOGY_INVALID', 'error', error));
+    }
   } catch (error) {
     findings.push(finding('TOPOLOGY_INVALID', 'error', error.message, 'observations'));
   }

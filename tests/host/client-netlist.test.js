@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { checkClientArchive, verifyClientArchive } from '../../scripts/verify-client-archive.mjs';
 import { compareGroups, groupsFromEnet } from '../../scripts/verify-client-netlist.mjs';
 import { toFlatPassiveDesign } from '../../scripts/export-eprj3-flat-pages.mjs';
 
@@ -24,6 +36,83 @@ test('a shorted or missing pin is reported, not smoothed over', () => {
   const report = compareGroups(groupsFromEnet(broken), expected);
   assert.equal(report.matches, false);
   assert.deepEqual(report.rows.find(({ net }) => net === 'MID').actual, ['L1.1']);
+});
+
+test('an ENET evidence set cannot hide duplicate devices or anonymous multi-pin records', () => {
+  const archived = read('docs/evidence/eda-client-netlist/enet-sanitized.json');
+  const duplicate = structuredClone(archived.components[0]);
+  const invalid = { code: 'CLIENT_ENET_INVALID' };
+  assert.throws(
+    () => groupsFromEnet({ ...archived, components: [...archived.components, duplicate] }),
+    invalid,
+  );
+  const raw = {
+    components: {
+      idA: { props: { Designator: 'R1' }, pinInfoMap: { 1: { net: 'VIN' }, 2: { net: 'MID' } } },
+      idB: { props: { Designator: '#FLAG' }, pinInfoMap: { 1: { net: 'REF' } } },
+    },
+  };
+  assert.deepEqual(
+    [...groupsFromEnet(raw)],
+    [
+      ['VIN', ['R1.1']],
+      ['MID', ['R1.2']],
+    ],
+  );
+  for (const rest of [
+    { props: { Designator: '#FLAG' }, pinInfoMap: raw.components.idA.pinInfoMap },
+    { pinInfoMap: raw.components.idA.pinInfoMap },
+    { props: { Designator: 'R1' }, pinInfoMap: { 2: { net: 'MID' } } },
+    { props: { Designator: 'R2' }, pinInfoMap: { 1: { net: 42 } } },
+  ]) {
+    assert.throws(() => groupsFromEnet({ components: { ...raw.components, idC: rest } }), invalid);
+  }
+});
+
+test('group comparison requires a nonempty oracle with one net per qualified terminal', () => {
+  for (const expected of [{}, { N: [] }, { N: ['R1.1'], M: ['R1.1'] }, { N: ['R1.1', 'R1.1'] }]) {
+    assert.throws(() => compareGroups(new Map(), expected), { code: 'CLIENT_ENET_INVALID' });
+  }
+});
+
+test('client verifier CLI rejects duplicate decoded keys without partial output', (t) => {
+  const root = realpathSync(tmpdir());
+  const dir = mkdtempSync(join(root, 'client-netlist-'));
+  const enet = join(dir, 'enet.json');
+  const expected = join(dir, 'expected.json');
+  t.after(() => {
+    assert.equal(realpathSync(dir), dir);
+    assert.equal(dirname(dir), root);
+    assert.match(basename(dir), /^client-netlist-[A-Za-z0-9]+$/u);
+    for (const file of [enet, expected]) {
+      assert.equal(realpathSync(file), file);
+      unlinkSync(file);
+    }
+    rmdirSync(dir);
+  });
+  const cli = fileURLToPath(new URL('../../scripts/verify-client-netlist.mjs', import.meta.url));
+  const run = (document, oracle) => {
+    writeFileSync(enet, document);
+    writeFileSync(expected, oracle);
+    const result = spawnSync(process.execPath, [cli, enet, expected], {
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.ifError(result.error);
+    return result;
+  };
+  const good = '{"components":[{"ref":"R1","pins":{"1":"VIN"}}]}';
+  assert.equal(run(good, '{"VIN":["R1.1"]}').status, 0);
+  assert.equal(run(good, '{"VOUT":["R1.1"]}').status, 2);
+  for (const [document, oracle] of [
+    [good.replace('"1":"VIN"', '"1":"X","\\u0031":"VIN"'), '{"VIN":["R1.1"]}'],
+    [good, '{"VIN":["R1.2"],"V\\u0049N":["R1.1"]}'],
+  ]) {
+    const result = run(document, oracle);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr.trim(), 'verify-client-netlist: CLIENT_ENET_INVALID');
+  }
 });
 
 test('this flat two-page client readback retains projected cross-page groups and separate local nets', () => {
@@ -57,15 +146,138 @@ test('declared bindings project to the same pins and names as the archived clien
   );
 });
 
-for (const sample of ['eda-client-netlist', 'eda-client-two-page']) {
-  test(`${sample} recorded export digest and size agree with API evidence metadata`, () => {
-    const root = `docs/evidence/${sample}`;
-    const manifest = read(`${root}/manifest.json`);
-    const { raw } = read(`${root}/enet-sanitized.json`);
-    assert.match(raw.sha256, /^[a-f0-9]{64}$/);
-    for (const { bytes, sha256 } of [manifest.read, manifest.export_file]) {
-      assert.equal(bytes, raw.bytes);
-      assert.equal(sha256, raw.sha256);
-    }
+for (const [name, bound] of [
+  ['single-page', true],
+  ['bound-two-page', null],
+]) {
+  test(`${name} client archive matches component inventory and separately recorded evidence`, () => {
+    const result = verifyClientArchive(name);
+    assert.equal(result.scope, 'fixed-sanitized-client-archive-consistency-only');
+    assert.equal(result.groups_match, true);
+    assert.equal(result.manifest_groups_match, true);
+    assert.equal(result.component_metadata_matches, true);
+    assert.equal(result.recorded_raw_metadata_matches, true);
+    assert.equal(result.recorded_projection_matches, true);
+    assert.equal(result.recorded_export_inventory_matches, name === 'single-page' ? null : true);
+    assert.equal(result.recorded_sanitized_digests_match, bound);
+    assert.deepEqual(result.mismatched_parts, []);
+    assert.equal(result.matches, true);
   });
 }
+
+test('matching groups do not excuse a wrong projection roster or contradictory export count', () => {
+  const root = 'docs/evidence/eda-client-two-page';
+  const archive = {
+    document: read(`${root}/enet-sanitized.json`),
+    expected: read(`${root}/groups.expected.json`),
+    manifest: read(`${root}/manifest.json`),
+  };
+  for (const [mutate, field] of [
+    [
+      (m) => {
+        m.project.pages.pop();
+      },
+      'recorded_projection_matches',
+    ],
+    [
+      (m) => {
+        m.export_file.name = 'different.enet';
+      },
+      'recorded_projection_matches',
+    ],
+    [
+      (m) => {
+        m.verification.matches = false;
+      },
+      'manifest_groups_match',
+    ],
+    [
+      (m) => {
+        m.export_file.components = 5;
+      },
+      'recorded_export_inventory_matches',
+    ],
+    [
+      (m) => {
+        m.export_file.without_designator = 1;
+      },
+      'recorded_export_inventory_matches',
+    ],
+    [
+      (m) => {
+        delete m.export_file.pinless_components;
+      },
+      'recorded_export_inventory_matches',
+    ],
+  ]) {
+    const copy = structuredClone(archive);
+    mutate(copy.manifest);
+    const checked = checkClientArchive('bound-two-page', copy);
+    assert.equal(checked.groups_match, true);
+    assert.equal(checked.recorded_raw_metadata_matches, true);
+    assert.equal(checked[field], false, field);
+    assert.equal(checked.matches, false);
+  }
+});
+
+test('unchanged pin groups cannot vouch for device, footprint or archive metadata', () => {
+  const root = 'docs/evidence/eda-client-netlist';
+  const archive = {
+    document: read(`${root}/enet-sanitized.json`),
+    expected: read(`${root}/groups.expected.json`),
+    manifest: read(`${root}/manifest.json`),
+  };
+  const mutations = [
+    [
+      ({ document }) => {
+        document.components.find(({ ref }) => ref === 'C1').device = 'IND';
+      },
+      'component_metadata_matches',
+      ['C1'],
+    ],
+    [
+      ({ document }) => {
+        document.components.find(({ ref }) => ref === 'L1').footprint = 'R0603';
+      },
+      'component_metadata_matches',
+      ['L1'],
+    ],
+    [
+      ({ document }) => {
+        document.components.push({ ref: 'R9', device: 'RES', footprint: 'R0603', pins: {} });
+      },
+      'component_metadata_matches',
+      [],
+    ],
+    [
+      ({ document }) => {
+        document.components.find(({ ref }) => ref === 'R1').pins['3'] = '';
+      },
+      'component_metadata_matches',
+      ['R1'],
+    ],
+    [
+      ({ manifest }) => {
+        manifest.export_file.bytes++;
+      },
+      'recorded_raw_metadata_matches',
+      [],
+    ],
+    [
+      ({ manifest }) => {
+        manifest.verification.groups.VOUT = ['C1.1'];
+      },
+      'manifest_groups_match',
+      [],
+    ],
+  ];
+  for (const [mutate, field, parts] of mutations) {
+    const copy = structuredClone(archive);
+    mutate(copy);
+    const result = checkClientArchive('single-page', copy);
+    assert.equal(result.groups_match, true);
+    assert.equal(result[field], false, field);
+    assert.deepEqual(result.mismatched_parts, parts);
+    assert.equal(result.matches, false);
+  }
+});
