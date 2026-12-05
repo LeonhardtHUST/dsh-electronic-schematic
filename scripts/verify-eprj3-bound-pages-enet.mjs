@@ -75,6 +75,9 @@ export function verifyBoundPagesEnet(document) {
       (isName(ref) && ref.startsWith('#') && ref.length > 1) ||
       (ref === 'REF' && pins.length === 0)
     ) {
+      // The fixture has only pinless labels and single-pin flags/ports. An
+      // unidentified multi-pin record cannot be omitted from a full pin check.
+      if (pins.length > 1) invalid();
       ignoredComponents += 1;
       ignoredTerminals += pins.length;
       continue;
@@ -135,19 +138,43 @@ export function verifyBoundPagesEnet(document) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    if (process.argv.length !== 3) invalid();
-    const bytes = readBounded(process.argv[2], MAX_BYTES, 'native ENET');
-    // A BOM is legal in exported UTF-8 and is not part of the JSON document.
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/u, '');
-    const raw = parseUniqueJson(text);
-    const result = verifyBoundPagesEnet(raw);
-    console.log(
-      JSON.stringify(
-        { artifact_sha256: createHash('sha256').update(bytes).digest('hex'), ...result },
-        null,
-        2,
-      ),
-    );
+    const args = process.argv.slice(2);
+    const [path, flag, pinned] = args;
+    if (
+      !path ||
+      (args.length !== 1 &&
+        !(
+          args.length === 3 &&
+          flag === '--expected-sha256' &&
+          pinned.length === 64 &&
+          /^[a-f0-9]{64}$/u.test(pinned)
+        ))
+    )
+      invalid();
+    const bytes = readBounded(path, MAX_BYTES, 'native ENET');
+    const artifact_sha256 = createHash('sha256').update(bytes).digest('hex');
+    let result;
+    if (pinned !== undefined && artifact_sha256 !== pinned) {
+      // A different artifact must not supply content evidence for the pinned one.
+      result = {
+        scope: 'native-enet-bytes-only',
+        artifact_sha256,
+        artifact_sha256_matches: false,
+        reason: 'artifact-digest-mismatch',
+      };
+    } else {
+      // Preserve BOM during decoding so we strip exactly one, not two. The hash
+      // covers all original bytes, even that prefix and trailing whitespace.
+      const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+        .decode(bytes)
+        .replace(/^\uFEFF/u, '');
+      result = {
+        artifact_sha256,
+        ...(pinned === undefined ? {} : { artifact_sha256_matches: true }),
+        ...verifyBoundPagesEnet(parseUniqueJson(text)),
+      };
+    }
+    console.log(JSON.stringify(result, null, 2));
     if (!result.names_and_topology_match) process.exitCode = 2;
   } catch {
     console.error(INVALID);

@@ -22,6 +22,6 @@
 vp exec node --test scripts/verify-live-text-evidence.test.mjs
 ```
 
-[复验测试](../../../scripts/verify-live-text-evidence.test.mjs)锁定三份实际下载的字节，比较同一 IR 生成的两种源码，并单独核对 8 个端子的分组与参考网。测试不重新访问浏览器或运行外部渲染器；有意修改渲染模板时，应独立复验两种下载，不直接替换历史回执。
+[复验测试](../../../scripts/verify-live-text-evidence.test.mjs)锁定三份实际下载的字节，比较同一 IR 生成的两种源码，并单独核对 8 个端子的分组与参考网。Schemdraw 仍与归档逐字节一致；当前 CircuiTikZ 仅允许 [V1 的独立极性注记](../rlc-backends/README.md#电压源极性标记的后端差异) 替换历史相对定位，其他行须与下载原件一致。这是本地源码重放，不是当前版本的实际工作台下载。测试不重新访问浏览器或运行外部渲染器；有意修改渲染模板时，应独立复验两种下载，不直接替换历史回执。
 
 范围：真实浏览器与 Host、结构化文本、内置 SVG，以及两种**未执行**源码。不包含自然语言请求、同一次真图 Reader 与人工复核、新版 Token 对照、外部渲染或求解器运行。

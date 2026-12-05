@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -121,11 +122,46 @@ test('CLI binds raw bytes and returns distinct exit codes for mismatch and unrea
     malformed,
     JSON.stringify(input).replace('"net":"NET_1"', '"net":"NET_1","net":"DUPLICATE"'),
   );
-  const run = (file) =>
-    spawnSync(process.execPath, [cli, file], { encoding: 'utf8', timeout: 60_000 });
+  const run = (file, ...args) =>
+    spawnSync(process.execPath, [cli, file, ...args], { encoding: 'utf8', timeout: 60_000 });
   const matched = run(good);
   assert.equal(matched.status, 0, matched.stderr);
   assert.match(JSON.parse(matched.stdout).artifact_sha256, /^[0-9a-f]{64}$/u);
+
+  const encoded = '\uFEFF' + JSON.stringify(fixture());
+  const expectedDigest = createHash('sha256').update(encoded, 'utf8').digest('hex');
+  writeFileSync(good, encoded);
+  const pinned = run(good, '--expected-sha256', expectedDigest);
+  assert.equal(pinned.status, 0, pinned.stderr);
+  assert.equal(JSON.parse(pinned.stdout).artifact_sha256, expectedDigest);
+  assert.equal(JSON.parse(pinned.stdout).artifact_sha256_matches, true);
+  assert.equal(JSON.parse(pinned.stdout).names_and_topology_match, true);
+
+  for (const variant of [encoded + '\n', Buffer.from([0xff])]) {
+    writeFileSync(good, variant);
+    const notSameBytes = run(good, '--expected-sha256', expectedDigest);
+    assert.equal(notSameBytes.status, 2, notSameBytes.stderr);
+    assert.deepEqual(JSON.parse(notSameBytes.stdout), {
+      scope: 'native-enet-bytes-only',
+      artifact_sha256: createHash('sha256').update(variant).digest('hex'),
+      artifact_sha256_matches: false,
+      reason: 'artifact-digest-mismatch',
+    });
+  }
+  writeFileSync(good, encoded + '\n');
+  assert.equal(
+    run(good).status,
+    0,
+    'content-only verification can still accept trailing whitespace',
+  );
+  writeFileSync(good, '\uFEFF' + encoded);
+  const doubleBom = run(good);
+  assert.equal(doubleBom.status, 1, doubleBom.stderr);
+  assert.equal(doubleBom.stdout, '');
+  const invalidPin = run(good, '--expected-sha256', `${expectedDigest}\n`);
+  assert.equal(invalidPin.status, 1, invalidPin.stderr);
+  assert.equal(invalidPin.stdout, '');
+
   const mismatch = run(bad);
   assert.equal(mismatch.status, 2, mismatch.stderr);
   assert.deepEqual(JSON.parse(mismatch.stdout).split_groups, ['NET_1']);
@@ -133,6 +169,15 @@ test('CLI binds raw bytes and returns distinct exit codes for mismatch and unrea
   assert.equal(rejected.status, 1);
   assert.equal(rejected.stdout, '');
   assert.equal(rejected.stderr, 'BOUND_PAGES_ENET_UNSUPPORTED\n');
+
+  const hidden = fixture();
+  hidden.components.extra = component('#PWR01', 'SECRET_UNKNOWN_LABEL', 'NET_1');
+  const hiddenPath = join(dir, 'unidentified-device.enet');
+  writeFileSync(hiddenPath, JSON.stringify(hidden));
+  const unsupported = run(hiddenPath);
+  assert.equal(unsupported.status, 1);
+  assert.equal(unsupported.stdout, '');
+  assert.equal(unsupported.stderr, 'BOUND_PAGES_ENET_UNSUPPORTED\n');
 });
 
 test('fixture annotation shapes are counted, not treated as device terminals', () => {
@@ -146,6 +191,21 @@ test('fixture annotation shapes are counted, not treated as device terminals', (
   assert.equal(r.ignored_terminals, 2);
   assert.equal(r.extra_designator_count, 0, 'pinless flags are not device designators');
   assert.equal(r.pinless_devices, 0);
+});
+
+test('an unnamed or hash-prefixed multi-pin record cannot masquerade as an annotation', () => {
+  for (const ref of [undefined, null, '', '#PWR01']) {
+    for (const nets of [
+      ['NET_1', 'NET_4'],
+      ['REF', 'REF'],
+      ['', 'NET_1'],
+    ]) {
+      const input = fixture();
+      input.components.unknown = component(ref, ...nets);
+      if (ref === undefined) delete input.components.unknown.props.Designator;
+      assert.throws(() => verifyBoundPagesEnet(input), /BOUND_PAGES_ENET_UNSUPPORTED/);
+    }
+  }
 });
 
 test('an extra pinless named part or a pinless expected resistor cannot pass', () => {

@@ -64,7 +64,7 @@ vp exec node scripts/rebuild-eprj3-rlc-fixture.mjs "$CLI"
 
 ## 显式绑定封套的平面投影
 
-[两个实例](bound-pages.wrapper.json)重复使用 `R1`、`R2` 与局部网名 `GND`。根 `BUS` 与子 `IN` 显式绑定，根 `REF_A` 与子 `RET` 绑定到同一个参考组；两个 `GND` 没有绑定。[封装分配](bound-pages.footprints.json)按实例和位号显式列出，不从名称猜测。导出器只写设计 JSON 与位号映射，不改输入，不能打开 EDA 或运行生成器。它重命名根页 `R1/R2`、子页 `R3/R4`，按已解析的组而不是局部网名编号。
+[两个实例](bound-pages.wrapper.json)重复使用 `R1`、`R2` 与局部网名 `GND`。根 `BUS` 与子 `IN` 显式绑定，根 `REF_A` 与子 `RET` 绑定到同一个参考组；两个 `GND` 没有绑定。[封装分配](bound-pages.footprints.json)按实例和位号显式列出，不从名称猜测。导出器只写设计 JSON 与位号映射，不改输入，不能打开 EDA 或运行生成器。它重命名根页 `R1/R2`、子页 `R3/R4`，按已解析的组而不是局部网名编号。来源页码仅作为输入元数据校验：本地回归用根 8／子 2、根 7／子 7 两组页码重放，目标页、端子网和位号映射均不变。没有用这些变体重建工程或复测实际 EDA。
 
 ```sh
 vp exec node scripts/export-eprj3-flat-pages.mjs docs/evidence/eprj3-passive/bound-pages.wrapper.json docs/evidence/eprj3-passive/bound-pages.footprints.json > "$scratch/projection.json"
@@ -86,4 +86,4 @@ vp exec node docs/evidence/eprj3-passive/verify-bound-pages.mjs "$scratch"
 
 3. 预期实际全局端子组为 `NET_1 = R1.1 + R3.1`、`REF = R2.2 + R4.2`、`NET_4 = R1.2 + R2.1`、`NET_2 = R3.2 + R4.1`。只要丢页、错接、短接、悬空或有额外端子就不通过。检测到**同一器件位号**多次出现时拒绝输入（按不支持处理，不是可分类的差异），不把后项覆盖当作成功。按此夹具的约定，无位号、`#` 前缀及无引脚的 `REF` 旗标形态可计数后跳过（先检查其引脚结构）；普通位号即使没有引脚也不能跳过，仍参与重复位号和额外器件检查。注记形态只由合成用例覆盖，归档的真实 File 对象没有这些条目；这不是通用组件分类器。UTF-8 BOM 会被剥离。结构支持但与命名或分组不匹配时返回 `2`（纯改名也走这一路径：拓扑正确但命名不同，自动化检查不要把 `2` 当作“接线错误”）（只展示夹具的已知端子、预期网络及差异计数）；输入不支持或读不了时返回 `1`；命名与拓扑均匹配返回 `0` 并附文件摘要。即使仅改网名不改拓扑，也单独报告而不判为完全匹配。参考网络名匹配不证明求解器把它作为节点 `0`。
 
-[验收器](../../../scripts/verify-eprj3-bound-pages-enet.mjs)只面向本夹具，读取锁定 `lceda-connect 0.4.4` 简化器所用的原始 ENET `2.0.0` 字段（`components.*.props.Designator` 和 `pinInfoMap.*.net`）；只打开所给网表，不读取其他工程文件，不输出项目 ID 或实际未知网名。还需用真实输出确认这些字段及全工程导出范围。当前 [正、反例测试](../../../scripts/verify-eprj3-bound-pages-enet.test.mjs)均为合成文件，客户端 CDP 和 bridge 未连通，**没有取得实际 `.enet`**。脚本检验内容，不认证来源、客户端版本或项目 ID。
+[验收器](../../../scripts/verify-eprj3-bound-pages-enet.mjs)只面向本夹具，读取锁定 `lceda-connect 0.4.4` 简化器所用的原始 ENET `2.0.0` 字段（`components.*.props.Designator` 和 `pinInfoMap.*.net`）；只打开所给网表，不读取其他工程文件，不输出项目 ID 或实际未知网名。本夹具的匿名或 `#` 前缀注记最多有一个引脚；遇到同类多引脚记录直接拒绝，不在八端子对照中静默忽略。该限制不是通用 ENET 器件分类规则。[原始格式验收器的正、反例](../../../scripts/verify-eprj3-bound-pages-enet.test.mjs)使用合成文件。另有[Windows V4.1.105 客户端证据](../eda-client-two-page/README.md)：整工程 API 与客户端生成的 `.enet` File 对象内容逐字节一致，读数包括两页共八个端子。**没有下载落盘并归档原始 `.enet`**，因此不能用原始格式验收器从归档重算原件；归档只含去标识读数与原件摘要。脚本检验内容，不认证来源、客户端版本或项目 ID。

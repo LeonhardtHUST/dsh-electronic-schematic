@@ -11,11 +11,13 @@
 
 **客户端读出的端子组与平面投影一致。** 投影器打开工程前已把绑定组分配为相同的目标网名，把两页原本同名的 `GND` 分别分配为 `NET_4`、`NET_2`。这不是客户端独立解析 IR 绑定或天然隔离同名网的证据。
 
-[回归](../../../tests/host/client-netlist.test.js)从绑定封套与封装夹具重算位号和八个端子映射，并与去标识客户端读数逐项比较；另外核对两份清单中记录的原件摘要及字节数，不声称从去标识副本重现原件摘要。
+[回归](../../../tests/host/client-netlist.test.js)从绑定封套与封装夹具重算位号和八个端子映射，并与去标识客户端读数逐项比较；另外核对两份清单中记录的原件摘要及字节数，不声称从去标识副本重现原件摘要。另运行 `vp exec node scripts/verify-client-archive.mjs bound-two-page` 核对四个 `RES`／`R0603` 及清单组，与独立端子分组分别报告。历史两页清单没保存去标识副本与预期文件的摘要，该项报告 `null`；命令输出两个当前摘要，但不倒签历史。
 
 - [去标识网表](enet-sanitized.json)、[预期分组](groups.expected.json)、[清单](manifest.json)
 - 复核：`vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-two-page/enet-sanitized.json docs/evidence/eda-client-two-page/groups.expected.json`
 
 客户端 `sch_ManufactureData.getNetlistFile()` 产出的 `.enet` 文件（`dsh-flat-passive-fixture.enet`）**与上面这份 API 读数逐字节相同**（7,678 字节，`a5092378…`）；导出件只含 4 个有位号的器件，没有无位号的端口/旗标组件。
 
-**边界**：文件对象在客户端内读取，未触发浏览器下载落盘（归档的是去标识副本与摘要）；只有单个绑定子实例，未覆盖层次复用、PCB 布局与 DRC；内部 UUID 已移除。
+[清单](manifest.json)记录客户端原理图检查 `sch_Drc.check(false, false, true)` 返回 0 条。这是固定工程的原理图检查，不是 PCB DRC，也不是侧车 ERC 的结论。
+
+**边界**：文件对象在客户端内读取，未触发浏览器下载落盘（归档的是去标识副本与摘要）；只有单个绑定子实例，未覆盖层次复用、PCB 布局与 PCB DRC；内部 UUID 已移除。

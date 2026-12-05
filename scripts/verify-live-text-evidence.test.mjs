@@ -61,14 +61,35 @@ for (const [backend, name, hash, format] of [
     'py',
   ],
 ]) {
-  test(`archived live Workbench ${backend} download matches the fixed fixture without executing it`, () => {
+  test(`archived live Workbench ${backend} download is immutable and bounds current source drift`, () => {
     const artifact = archived(name);
     assert.equal(sha256(artifact), hash);
     const generated = renderSchematic(JSON.parse(archived('downloaded-ir.txt')), {
       preset: 'default',
       backend,
     });
-    assert.deepEqual(artifact, Buffer.from(generated.source));
+    if (backend === 'circuitikz') {
+      // Keep the historical download pinned. Allow only the two independent
+      // voltage-polarity nodes replacing its previously in-path annotations.
+      const prior = artifact.toString('utf8').split('\n');
+      const inline =
+        ' node[pos=0.25,above,font=\\small]{$+$} node[pos=0.75,above,font=\\small]{$-$}';
+      const voltageRows = prior.filter((line) => line.includes(inline));
+      assert.equal(voltageRows.length, 1);
+      const [voltageRow] = voltageRows;
+      assert.match(voltageRow, /\(0,0\) node\[left\]\{VIN\} to\[V,/u);
+      const offset = prior.indexOf(voltageRow);
+      prior.splice(
+        offset,
+        1,
+        voltageRow.replace(inline, ''),
+        '\\node[below,font=\\small] at (1,0) {$+$};',
+        '\\node[below,font=\\small] at (3,0) {$-$};',
+      );
+      assert.deepEqual(Buffer.from(generated.source), Buffer.from(prior.join('\n')));
+    } else {
+      assert.deepEqual(artifact, Buffer.from(generated.source));
+    }
     assert.equal(generated.format, format);
     assert.equal(generated.report.source_execution, 'not-executed');
     assert.equal(
