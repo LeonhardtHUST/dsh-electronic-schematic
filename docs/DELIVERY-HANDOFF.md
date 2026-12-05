@@ -27,6 +27,7 @@
 
 | 项                                    | 需要的条件                                                                                                                                          | 就绪的入口                                                                                       |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| CI 跨平台修复验证                     | 需要把本地提交同步到 GitHub 以触发 `Plugin checks`；本地静态核对已完成                                                                              | [CI 检查点](CHECKPOINT-CI.md)                                                                    |
 | 同纸本照片的 Reader→人工复核→重绘闭环 | 同一母本的实拍与独立人工盲标，再获准把照片派发到已注册 vision 路由。已有弧桥母本及同版式裸 X 对照                                                   | [真图 Reader 规程](READER-ACCEPTANCE.md)、[可打印母本](evidence/reader-review-fixture/README.md) |
 | 新版 Web Token 三组对照               | Web 尚未采集；用户要求停止 ego，不再操作。隔离 headless 补齐 Session Controller 后已完成 30/30，不能替代 Web。首采失败记录保留                      | [Token 规程](TOKEN-BASELINE.md)、[隔离 Headless 回执](evidence/t16-rc5-isolated-go/README.md)    |
 | 原始 JLCEDA `.enet` 落盘归档          | 在获授权的 Windows 客户端下载并本地保存原件，再核对原始格式及摘要                                                                                   | [客户端验收](evidence/eprj3-passive/README.md#windows-客户端全工程网表验收)                      |
