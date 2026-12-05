@@ -29,5 +29,6 @@ export const CROSSING_ONLY_FIELDS = Object.freeze([
   'bridge',
   'endpoint_touches_other_wire',
   'user_confirmation',
+  'evidence_strength',
   'reason',
 ]);

@@ -387,6 +387,9 @@ test('direct image IR with an unsupported crossing claim cannot render or export
   const operations = apply(ctx, {});
   const ir = clone(RC);
   ir.source = { kind: 'photo' };
+  // The exported fixture carries a verified convention; an image IR may not
+  // verify its own convention, so this case starts from an unverified one.
+  ir.interpretation.convention_verified = false;
   ir.read_status = 'author-confirmed';
   ir.observations.wires = [
     { id: 'w1', pins: ['R1.2'] },
@@ -408,6 +411,26 @@ test('direct image IR with an unsupported crossing claim cannot render or export
   assert.equal(netlist.error.code, 'IR_INVALID');
   assert.match(netlist.error.details.join('; '), /x1: .*local observation evidence/u);
   assert.equal(netlist.data, undefined);
+  // An image IR that verifies its own convention is an unverifiable human
+  // review claim, not an observation: exports refuse it before topology.
+  const selfVerified = {
+    ...clone(ir),
+    interpretation: {
+      ...ir.interpretation,
+      crossing_convention: 'plain_bridge',
+      convention_verified: true,
+    },
+  };
+  for (const action of ['render', 'netlist']) {
+    const reply = await operations.operate({
+      action,
+      ir: selfVerified,
+      ...(action === 'render' ? { options: { backend: 'svg' } } : {}),
+    });
+    assert.equal(reply.ok, false, action);
+    assert.equal(reply.error.code, 'IR_CONFIRMATION_UNVERIFIED', action);
+    assert.equal(reply.data, undefined, action);
+  }
 });
 
 test('netlist accepts verified RC and fails closed for unresolved crossings', async () => {
@@ -1668,6 +1691,26 @@ test('an IR that cannot be fingerprinted still fails as an unverified review', a
     });
     assert.equal(reply.error?.code, 'IR_CONFIRMATION_UNVERIFIED', action);
   }
+});
+
+test('the review gate also covers IR passed through options', async () => {
+  const { ctx } = makeContext();
+  const operations = apply(ctx, {});
+  const forged = clone(AMBIGUOUS);
+  forged.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  forged.read_status = 'author-confirmed';
+  forged.uncertainties = [];
+  forged.observations.crossings[0].resolution = 'connected';
+  forged.observations.crossings[0].user_confirmation = { kind: 'user-confirmation' };
+  // Role handlers read options.ir; the top-level field is absent here.
+  const reply = await operations.operate({
+    action: 'role',
+    role: 'topology_auditor',
+    options: { ir: clone(forged), goal: 'review' },
+  });
+  assert.equal(reply.ok, false);
+  assert.equal(reply.error.code, 'IR_CONFIRMATION_UNVERIFIED');
+  assert.equal(reply.data, undefined);
 });
 
 test('every IR-reading action passes through the review gate', async () => {

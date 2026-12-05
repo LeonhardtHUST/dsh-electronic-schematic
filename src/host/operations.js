@@ -114,13 +114,23 @@ function requireIr(request) {
   return request.ir;
 }
 
+const isImageDerived = (ir) =>
+  ['photo', 'scan', 'screenshot'].includes(ir?.source?.kind) ||
+  (ir?.provenance !== null &&
+    typeof ir?.provenance === 'object' &&
+    Object.hasOwn(ir.provenance, 'reader'));
+
 const hasHumanReview = (ir) =>
   (Array.isArray(ir?.observations?.crossings)
     ? ir.observations.crossings.some((crossing) => Object.hasOwn(crossing, 'user_confirmation'))
     : false) ||
   (Array.isArray(ir?.uncertainties)
     ? ir.uncertainties.some((item) => Object.hasOwn(item, 'resolution_status'))
-    : false);
+    : false) ||
+  // A Reader-sourced document may not verify its own crossing convention: the
+  // Reader rejects that field, and a hand-made image IR claiming it could turn
+  // a bare X into a connected net.
+  (isImageDerived(ir) && ir?.interpretation?.convention_verified === true);
 
 // Human review is written only by confirm_crossing, which returns the matching
 // revision state. A bare IR can carry the same field names, so the export
@@ -905,9 +915,11 @@ export function createOperations(runtime) {
         throw new ProtocolError('UNKNOWN_ACTION', `unknown action: ${request.action}`);
       }
       // Central gate: every action that reads an IR must prove review fields
-      // except the two that legitimately read or write them.
-      if (!['validate', 'confirm_crossing', 'reader'].includes(request.action) && request.ir) {
-        requireReviewedState(request, issuedReviews);
+      // except the three that legitimately read, write or accept them. Role
+      // handlers read `options.ir` as well as the top-level field.
+      const gateIr = request.ir ?? request.options?.ir;
+      if (!['validate', 'confirm_crossing', 'reader'].includes(request.action) && gateIr) {
+        requireReviewedState({ ...request, ir: gateIr }, issuedReviews);
       }
       const data = await handlers[request.action](request, env);
       return ok(json(data));

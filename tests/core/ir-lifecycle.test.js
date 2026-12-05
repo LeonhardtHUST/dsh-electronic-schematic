@@ -62,7 +62,16 @@ test('lifecycle rejects invalid references, duplicate ids and unsafe JSON', () =
 });
 test('an uncertainty cannot repeat a crossing observation field', () => {
   const input = load('ambiguous-crossing');
-  for (const field of ['wire_a', 'xy', 'resolution', 'geometry', 'dot', 'bridge', 'reason']) {
+  for (const field of [
+    'wire_a',
+    'xy',
+    'resolution',
+    'geometry',
+    'dot',
+    'bridge',
+    'evidence_strength',
+    'reason',
+  ]) {
     const changed = structuredClone(input);
     changed.uncertainties[0][field] = null;
     assert.throws(() => validateIRLifecycle(changed), { code: 'IR_INVALID' }, field);
