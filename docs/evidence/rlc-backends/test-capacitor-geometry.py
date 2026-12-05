@@ -22,6 +22,16 @@ class CapacitorReadback(unittest.TestCase):
                 ends = [r for r in labels['terminals'] if r['component_id'] == 'C1']
                 self.assertEqual([(r['terminal_id'], r['net_label']) for r in ends], [('1', 'VOUT'), ('2', 'GND')])
 
+    def test_archived_proportions_do_not_match_under_uniform_scaling(self):
+        observed = MODULE['report']()
+        ratios = {
+            backend: (observed[backend]['plate_height'] / observed[backend]['plate_gap']).quantize(D('0.000001'))
+            for backend in ('circuitikz', 'schemdraw')
+        }
+        # This comparison cancels the two artifacts' different user-unit scales.
+        # No tolerance or required ratio is inferred from the standard figures.
+        self.assertEqual(ratios, {'circuitikz': D('3.000063'), 'schemdraw': D('2.777778')})
+
     def test_strict_geometry_rejects_bridged_misaligned_or_unequal_segments(self):
         summary = MODULE['summarize']
         plates = (2, 0, 2, 4, 0, 2)

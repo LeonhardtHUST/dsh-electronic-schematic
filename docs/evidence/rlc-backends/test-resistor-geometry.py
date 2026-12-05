@@ -43,6 +43,33 @@ class ArchiveReadback(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     MODULE[backend](root)
 
+    def test_r1_lead_endpoints_have_filled_backend_markers(self):
+        for backend, anchors in [
+            ('circuitikz', [['-20.605469', '22.3242'], ['92.7815', '22.3242']]),
+            ('schemdraw', [['0', '86.4'], ['144', '86.4']]),
+        ]:
+            with self.subTest(backend=backend):
+                result = MEASURE(backend, lambda root: MODULE['endpoint_markers'](backend, root))
+                self.assertEqual(result['terminal_anchors'], anchors)
+                self.assertEqual(result['paint'], 'filled')
+
+    def test_hollow_endpoint_cannot_pass_as_the_archived_filled_marker(self):
+        source = (HERE / 'schemdraw.diagram.svg').read_text(encoding='utf8')
+        original = 'cx="0" cy="86.4" r="2.7" style="stroke:black;fill:black;'
+        self.assertEqual(source.count(original), 1)
+        root = ET.fromstring(source.replace(original, original.replace('fill:black', 'fill:none')))
+        with self.assertRaisesRegex(ValueError, 'not a filled endpoint marker'):
+            MODULE['endpoint_markers']('schemdraw', root)
+
+    def test_outline_only_circuitikz_marker_cannot_pass_as_filled(self):
+        root = ET.fromstring((HERE / 'circuitikz.diagram.svg').read_bytes())
+        page = root.find(f'{SVG}g[@id="page1"]')
+        fill = next(el for el in page.findall(SVG + 'path')
+                    if el.attrib['d'].startswith('M-19.01563 22.3242C') and 'stroke' not in el.attrib)
+        page.remove(fill)
+        with self.assertRaisesRegex(ValueError, 'precisely one'):
+            MODULE['endpoint_markers']('circuitikz', root)
+
     def test_ambiguous_rectangle_refused(self):
         root = ET.fromstring((HERE / 'circuitikz.diagram.svg').read_bytes())
         page = root.find(f'{SVG}g[@id="page1"]')

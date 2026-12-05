@@ -106,6 +106,37 @@ def schemdraw(root):
     })
 
 
+def endpoint_markers(backend, root):
+    """At already read R1 lead anchors, distinguish the two archive paint forms."""
+    readers = {'circuitikz': circuitikz, 'schemdraw': schemdraw}
+    require(backend in readers, 'unexpected backend')
+    anchors = readers[backend](root)['terminal_anchors']
+    for anchor in anchors:
+        x, y = map(Decimal, anchor)
+        if backend == 'schemdraw':
+            marker = only(el for el in root.findall(SVG + 'circle')
+                          if Decimal(el.attrib['cx']) == x and Decimal(el.attrib['cy']) == y)
+            require('transform' not in marker.attrib and Decimal(marker.attrib['r']) == Decimal('2.7')
+                    and ';fill:black;' in marker.attrib['style'], 'not a filled endpoint marker')
+        else:
+            page = only(node for node in root.findall(SVG + 'g') if node.get('id') == 'page1')
+            curve = r'C' + r'(?:[ ,]+|(?=[+-]))'.join([POINT] * 3)
+            candidate = r'M' + POINT + curve * 4 + 'Z'
+            paths = []
+            for node, values in matches(page, candidate):
+                # Read only the four cardinal endpoints of this archive's cubic dot.
+                right, bottom, left, top = [values[i:i+2] for i in (0, 6, 12, 18)]
+                if bottom[0] == top[0] == x and right[1] == left[1] == y:
+                    require(left[0] < x < right[0] and bottom[1] < y < top[1],
+                            'unexpected endpoint marker geometry')
+                    paths.append(node)
+            filled = only(el for el in paths if el.get('fill') is None and 'style' not in el.attrib)
+            stroke = only(el for el in paths if el.get('fill') == 'none' and el.get('stroke') == '#000')
+            require(len(paths) == 2 and filled.attrib['d'] == stroke.attrib['d'],
+                    'not a filled endpoint marker with matching outline')
+    return {'terminal_anchors': anchors, 'paint': 'filled'}
+
+
 def measure(backend, reader):
     path = HERE / f'{backend}.diagram.svg'
     with path.open('rb') as f:

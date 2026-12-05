@@ -1,0 +1,54 @@
+{
+  "schema": "rlc-inductor-geometry/1.0",
+  "scope": "archived-SVG-user-units-no-standards-verdict",
+  "symbol": "L1",
+  "circuitikz": {
+    "artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+    "shape": {
+      "family": "cubic-bezier",
+      "cubic_segments": 15,
+      "smooth_cubic_segments": 3
+    },
+    "outline_axis_endpoints": [
+      ["23.7852", "90.5154"],
+      ["48.3945", "90.5154"]
+    ],
+    "lead_anchor_endpoints": [
+      ["-20.605469", "90.3554"],
+      ["92.7815", "90.3554"]
+    ],
+    "lead_joint_offsets_outline_minus_lead": [
+      ["-0.3984", "0.16"],
+      ["0.3984", "0.16"]
+    ],
+    "stroke": {
+      "outline": "0.797",
+      "leads": "0.3985"
+    }
+  },
+  "schemdraw": {
+    "artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+    "shape": {
+      "family": "semicircles",
+      "arc_count": 4,
+      "radius": "4.5",
+      "diameter": "9"
+    },
+    "outline_axis_endpoints": [
+      ["54", "172.8"],
+      ["90", "172.8"]
+    ],
+    "lead_anchor_endpoints": [
+      ["0", "172.79999999999998"],
+      ["144", "172.8"]
+    ],
+    "lead_joint_offsets_outline_minus_lead": [
+      ["0", "0"],
+      ["0", "0"]
+    ],
+    "stroke": {
+      "outline": "2",
+      "leads": "2"
+    }
+  }
+}

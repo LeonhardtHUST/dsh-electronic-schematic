@@ -1,0 +1,37 @@
+{
+  "schema": "rlc-voltage-polarity/1.0",
+  "scope": "archived-placement-only-no-electrical-or-standards-verdict",
+  "symbol": "V1",
+  "circuitikz": {
+    "artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+    "placement_measurement": "translated-text-anchors",
+    "body_horizontal_span": ["24.1836", "47.9961"],
+    "positive": {
+      "anchor": ["55.607974", "-50.059601"],
+      "side_of_centre": "right",
+      "inside_horizontal_span": false
+    },
+    "negative": {
+      "anchor": ["78.001974", "-50.059601"],
+      "side_of_centre": "right",
+      "inside_horizontal_span": false
+    },
+    "matches_expected_pin_sides": false
+  },
+  "schemdraw": {
+    "artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+    "placement_measurement": "library-stroke-centres",
+    "body_horizontal_span": ["54", "90"],
+    "positive": {
+      "anchor": ["63", "-0"],
+      "side_of_centre": "left",
+      "inside_horizontal_span": true
+    },
+    "negative": {
+      "anchor": ["81", "0"],
+      "side_of_centre": "right",
+      "inside_horizontal_span": true
+    },
+    "matches_expected_pin_sides": true
+  }
+}
