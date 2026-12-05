@@ -6,6 +6,18 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const inGitCheckout = () => {
+  try {
+    return (
+      execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
+        cwd: root,
+        encoding: 'utf8',
+      }).trim() === 'true'
+    );
+  } catch {
+    return false;
+  }
+};
 const files = execFileSync(
   'git',
   ['ls-files', 'README.md', 'PLAN.md', 'docs/*.md', 'docs/**/*.md'],
@@ -36,7 +48,8 @@ const linksOf = (file) => {
     .filter((target) => !external.test(target) && !target.startsWith('#'));
 };
 
-test('every relative documentation link resolves inside the repository', () => {
+test('every relative documentation link resolves inside the repository', (t) => {
+  if (!inGitCheckout()) return t.skip('not a git checkout');
   let checked = 0;
   const rootPrefix = join(root, '');
   for (const file of files) {
@@ -72,7 +85,8 @@ test('every relative documentation link resolves inside the repository', () => {
   assert.ok(checked > 500, `expected the delivery docs to carry links, got ${checked}`);
 });
 
-test('documentation links never point at ignored local standard files as tracked evidence', () => {
+test('documentation links never point at ignored local standard files as tracked evidence', (t) => {
+  if (!inGitCheckout()) return t.skip('not a git checkout');
   const tracked = new Set(
     execFileSync('git', ['ls-files', 'docs/standards'], { cwd: root, encoding: 'utf8' })
       .trim()
