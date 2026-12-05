@@ -19,6 +19,7 @@ import {
   topologyFingerprint,
   createIRRevision,
   applyCrossingConfirmation,
+  digestRecord,
   hashIR,
   validateIRRevision,
 } from '../core/ir-lifecycle.js';
@@ -123,7 +124,7 @@ const hasHumanReview = (ir) =>
 // Human review is written only by confirm_crossing, which returns the matching
 // revision state. A bare IR can carry the same field names, so the export
 // actions accept them only together with that state and its hash.
-function requireReviewedState(request) {
+function requireReviewedState(request, issuedReviews) {
   const raw = requireIr(request);
   const { revision_state: state, ...ir } = raw;
   if (!hasHumanReview(ir)) return;
@@ -140,6 +141,9 @@ function requireReviewedState(request) {
     throw unverified();
   }
   if (validated.hash !== hashIR(ir)) throw unverified();
+  // Only records written by confirm_crossing in this process count; a client
+  // cannot mint them, and validate cannot launder a forged state into one.
+  if (!reviewDigests(ir).every((digest) => issuedReviews.has(digest))) throw unverified();
 }
 
 function safeRoute(route) {
@@ -285,7 +289,21 @@ function renderOptions(ir, options, config) {
  * Build the operation facade. Execution and authorization callbacks are supplied by trusted Host wiring only.
  * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function, authorizeRender?: Function, simulationRunner?: Function, authorizeSimulation?: Function }} runtime
  */
+/** Digest of the exact review records written by confirm_crossing in this process.
+ * A bare IR can carry the same field names, so matching text is not provenance. */
+function reviewDigests(ir) {
+  const digests = [];
+  for (const crossing of ir?.observations?.crossings ?? []) {
+    if (Object.hasOwn(crossing, 'user_confirmation')) digests.push(digestRecord(crossing));
+  }
+  for (const uncertainty of ir?.uncertainties ?? []) {
+    if (Object.hasOwn(uncertainty, 'resolution_status')) digests.push(digestRecord(uncertainty));
+  }
+  return digests;
+}
+
 export function createOperations(runtime) {
+  const issuedReviews = new Set();
   const {
     ctx,
     readConfig,
@@ -436,12 +454,12 @@ export function createOperations(runtime) {
     },
 
     async simulate(request) {
-      requireReviewedState(request);
+      requireReviewedState(request, issuedReviews);
       return prepareSimulation(requireIr(request), actionOptions(request, SIMULATION_OPTIONS));
     },
 
     async simulate_execute(request, { agent, signal }) {
-      requireReviewedState(request);
+      requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
       const options = actionOptions(request, SIMULATION_OPTIONS);
       if (typeof simulationRunner !== 'function' || typeof authorizeSimulation !== 'function')
@@ -566,7 +584,7 @@ export function createOperations(runtime) {
     },
 
     async netlist(request) {
-      requireReviewedState(request);
+      requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
       const job = startJob(readConfig(), { action: 'netlist' });
       validateIRLifecycle(ir);
@@ -577,7 +595,7 @@ export function createOperations(runtime) {
     },
 
     async render(request) {
-      requireReviewedState(request);
+      requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
       const options = actionOptions(request, RENDER_OPTIONS);
       const job = startJob(readConfig(), { action: 'render' });
@@ -620,13 +638,14 @@ export function createOperations(runtime) {
         state ? { ...state, ir } : createIRRevision(ir),
         confirmation,
       );
+      for (const digest of reviewDigests(next.ir)) issuedReviews.add(digest);
       return { ...next, revision_state: next };
     },
 
     async render_execute(request, env) {
       const agent = requireAgent(env);
       const { signal } = env;
-      requireReviewedState(request);
+      requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
       const options = actionOptions(request, [...RENDER_OPTIONS, 'timeoutMs']);
       const job = startJob(readConfig(), { action: 'render_execute' });

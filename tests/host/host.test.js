@@ -1403,13 +1403,38 @@ test('self-declared human review cannot authorize netlist or render exports', as
     ir: { ...clone(forged), revision_state: { ...state, hash: '0'.repeat(64) } },
   });
   assert.equal(tampered.error.code, 'IR_CONFIRMATION_UNVERIFIED');
-  // The genuine state is accepted, so the same IR proceeds to the ordinary gates.
-  const genuine = await operations.operate({
+  // A state minted locally (for example by validate) is not confirmation either.
+  const local = await operations.operate({
     action: 'render',
     ir: { ...clone(forged), revision_state: state },
     options: { backend: 'svg' },
   });
-  assert.notEqual(genuine.error?.code, 'IR_CONFIRMATION_UNVERIFIED');
+  assert.equal(local.error?.code, 'IR_CONFIRMATION_UNVERIFIED');
+  // Only confirm_crossing in this process issues a record that exports accept.
+  const ambiguous = clone(AMBIGUOUS);
+  ambiguous.components.find((component) => component.id === 'R2').terminals['1'] = 'NET_B';
+  const validated = await operations.operate({ action: 'validate', ir: ambiguous });
+  const confirmed = await operations.operate({
+    action: 'confirm_crossing',
+    ir: { ...ambiguous, revision_state: validated.data.revision_state },
+    options: {
+      crossingConfirmation: {
+        crossingId: 'x1',
+        resolution: 'connected',
+        expectedRevision: validated.data.revision_state.revision,
+        expectedHash: validated.data.revision_state.hash,
+        note: '人工确认',
+        evidence: { kind: 'user-confirmation', note: '人工确认' },
+      },
+    },
+  });
+  assert.equal(confirmed.ok, true, confirmed.error?.message);
+  const reviewed = await operations.operate({
+    action: 'render',
+    ir: { ...confirmed.data.ir, revision_state: confirmed.data.revision_state },
+    options: { backend: 'svg' },
+  });
+  assert.notEqual(reviewed.error?.code, 'IR_CONFIRMATION_UNVERIFIED');
 });
 
 test('confirm_crossing returns a revision state and preserves observed marks', async () => {

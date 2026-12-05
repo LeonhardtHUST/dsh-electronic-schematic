@@ -57,6 +57,10 @@ function canonical(value) {
 function digest(value) {
   return createHash('sha256').update(canonical(value)).digest('hex');
 }
+/** Canonical digest of any JSON-safe record, for provenance of written reviews. */
+export function digestRecord(value) {
+  return digest(value);
+}
 export function canonicalIR(ir) {
   validateIRLifecycle(ir);
   return canonical(ir);
