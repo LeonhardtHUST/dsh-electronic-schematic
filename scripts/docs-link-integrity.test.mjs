@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, normalize, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { execFileSync } from 'node:child_process';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const files = execFileSync('git', ['ls-files', 'docs/*.md', 'docs/**/*.md'], {
+  cwd: root,
+  encoding: 'utf8',
+})
+  .trim()
+  .split('\n');
+
+// Relative Markdown links in the delivery documentation are traceability, not
+// decoration: T01–T18 and every evidence boundary point at them.
+const linkPattern = /\]\((?:<([^>]+)>|([^\s)]+))\)/gu;
+const external = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu;
+const linksOf = (file) => {
+  const text = readFileSync(join(root, file), 'utf8');
+  return [...text.matchAll(linkPattern)]
+    .map((match) => match[1] ?? match[2])
+    .filter((target) => !external.test(target) && !target.startsWith('#'));
+};
+
+test('every relative documentation link resolves inside the repository', () => {
+  let checked = 0;
+  const rootPrefix = join(root, '');
+  for (const file of files) {
+    for (const target of linksOf(file)) {
+      const path = decodeURI(target.split('#')[0]);
+      if (!path) continue;
+      const resolved = normalize(join(root, dirname(file), path));
+      assert.ok(
+        resolved === root || resolved.startsWith(rootPrefix),
+        `${file}: link escapes the repository: ${target}`,
+      );
+      assert.doesNotMatch(target, /^\/|^[A-Za-z]:[\\/]/u, `${file}: absolute path ${target}`);
+      assert.doesNotMatch(target, /(?:^|\/)node_modules\//u, `${file}: vendored path ${target}`);
+      assert.ok(existsSync(resolved), `${file}: missing ${target}`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 500, `expected the delivery docs to carry links, got ${checked}`);
+});
+
+test('documentation links never point at ignored local standard files as tracked evidence', () => {
+  const tracked = new Set(
+    execFileSync('git', ['ls-files', 'docs/standards'], { cwd: root, encoding: 'utf8' })
+      .trim()
+      .split('\n')
+      .filter(Boolean),
+  );
+  let standardLinks = 0;
+  for (const file of files) {
+    for (const target of linksOf(file)) {
+      const path = decodeURI(target.split('#')[0]);
+      const resolved = normalize(join(root, dirname(file), path));
+      if (!relative(join(root, 'docs/standards'), resolved).startsWith('..')) {
+        standardLinks += 1;
+        assert.equal(
+          tracked.has(relative(root, resolved).replaceAll(sep, '/')),
+          false,
+          `${file}: standards bytes must stay untracked: ${target}`,
+        );
+      }
+    }
+  }
+  assert.ok(standardLinks > 0, 'standards citations should exist');
+});
