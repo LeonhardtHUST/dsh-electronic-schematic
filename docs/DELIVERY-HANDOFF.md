@@ -42,6 +42,8 @@
 
 ## 当前工作树检查点
 
+- 第 196 轮补重新确认语义回归 `6d41309`：须当前修订与新说明，可有意图翻转判定并保留原始观测，旧修订被拒绝。`max` 对抗式复核本轮未按时返回，按未计证据处理。
+
 - 第 194 轮补[重新确认入口](ACCEPTANCE.md#t07-交点问题归属离线)：带复核记录的已确认交点重新列入复核面板并标 `reconfirmation`，提示在本进程重新确认后才可出图；重复 ID 或无复核记录的交点仍不列出。`e3dec31` 已签名提交，全量离线 1451/1451 通过。
 
 - 第 191 轮按新路由用 Flash `high` 独立复核严格预设：64 个 strict 组合全部 `SYMBOL_UNVERIFIED`，无泄漏；但发现 IR 内 `render_request.preset` 可把操作者配置的严格档位降级、`draw_text` 固定 `default`。两者已修并提交 `d0d780f`：显式单次选择仍优先，文档请求不得降级严格配置，`draw_text` 同规则；严格门禁签名断言补入回归。全量离线 1448/1448 通过。另补 `49d88aa` 文档链接完整性检查。对抗式交点复核（`max`）随后返回：自动路径对未决与同址矛盾全部失败关闭，但伪造 `user_confirmation` 的裸 IR 可进入导出。已修并提交 `c1cceef`：导出须携带 `confirm_crossing` 的修订状态且摘要一致，否则 `IR_CONFIRMATION_UNVERIFIED`。报告另指出 report 只披露 `{id,resolution}`、缺几何与证据强度；已补 `4fa687a`：`crossings` 增列 `geometry`／`dot`／`bridge`／`evidence_strength`／`user_confirmed`，仅披露不改门禁。第 192 轮以 Flash `high` 复核来源证明：`simulate` 曾可导出伪造网表（已由 `00ebb9d` 修），且 `validate` 可自签状态绕过门禁（已由 `c650713` 改为本进程 `confirm_crossing` 签发记录摘要）。第 193 轮把同一证明扩到只读分析入口 `erc`／`report`／`components_csv`：未签发复核字段不再改变分析结论。全量离线 1450/1450 通过。
