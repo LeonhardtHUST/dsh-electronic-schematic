@@ -15,6 +15,15 @@ const files = execFileSync('git', ['ls-files', 'docs/*.md', 'docs/**/*.md'], {
 
 // Relative Markdown links in the delivery documentation are traceability, not
 // decoration: T01–T18 and every evidence boundary point at them.
+// GitHub heading slug: lowercase, drop punctuation, spaces to hyphens.
+const slug = (heading) =>
+  heading
+    .trim()
+    .toLowerCase()
+    .replace(/[`*_~]/gu, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s+/gu, '-');
+
 const linkPattern = /\]\((?:<([^>]+)>|([^\s)]+))\)/gu;
 const external = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu;
 const linksOf = (file) => {
@@ -43,6 +52,17 @@ test('every relative documentation link resolves inside the repository', () => {
       const localStandard = relative(join(root, 'docs/standards'), resolved);
       if (!localStandard.startsWith('..')) continue;
       assert.ok(existsSync(resolved), `${file}: missing ${target}`);
+      const anchor = target.split('#')[1];
+      // '#L12' line anchors are a GitHub file-view feature, not headings.
+      if (anchor && /[^/]+\.(?:md)$/u.test(path) && !/^L\d+(?:-L\d+)?$/u.test(anchor)) {
+        const headings = [...readFileSync(resolved, 'utf8').matchAll(/^#{1,6}\s+(.+)$/gmu)].map(
+          ([, text]) => slug(text),
+        );
+        assert.ok(
+          headings.includes(decodeURIComponent(anchor)),
+          `${file}: missing anchor ${target}`,
+        );
+      }
       checked += 1;
     }
   }
