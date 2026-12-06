@@ -38,7 +38,8 @@
     "verify:client": "vp build && vp exec node scripts/verify-client-bundle.js",
     "install:plugin": "vp exec node scripts/install-plugin.mjs",
     "commitlint": "vp exec commitlint",
-    "prepare": "vp config --no-agent"
+    "prepare": "vp config --no-agent",
+    "check:python": "node scripts/run-python-checks.mjs --require"
   },
   "dependencies": {
     "ajv": "^8.20.0",
