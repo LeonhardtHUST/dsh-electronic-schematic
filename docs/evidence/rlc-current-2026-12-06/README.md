@@ -22,7 +22,7 @@ bwrap ... --setenv PYTHONPATH /tmp/schemdraw-023-target python3 -B schemdraw.dia
 # Schemdraw 脚本固定写 diagram.svg，归档时重命名为 schemdraw.diagram.svg
 ```
 
-运行日志在 [`logs/`](logs/)：`latex-first.log`、`dvisvgm-first.log`、`latex-repro.log`、`schemdraw-run.log`；退出码记录在 [`manifest.json`](manifest.json) 的 `reproduction`。
+运行日志在 [`logs/`](logs/)：`latex-first.log.txt`、`dvisvgm-first.log.txt`、`latex-repro.log.txt`、`schemdraw-run.log.txt`；退出码记录在 [`manifest.json`](manifest.json) 的 `reproduction`。
 
 ## 实测结果
 

@@ -49,7 +49,11 @@
         "svg": "circuitikz.diagram.repro.svg",
         "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b"
       },
-      "logs": ["logs/latex-first.log", "logs/dvisvgm-first.log", "logs/latex-repro.log"],
+      "logs": [
+        "logs/latex-first.log.txt",
+        "logs/dvisvgm-first.log.txt",
+        "logs/latex-repro.log.txt"
+      ],
       "exit_codes": {
         "latex_first": 0,
         "dvisvgm_first": 0,
@@ -61,7 +65,7 @@
     "schemdraw": {
       "svg": "schemdraw.diagram.svg",
       "sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
-      "logs": ["logs/schemdraw-run.log"],
+      "logs": ["logs/schemdraw-run.log.txt"],
       "exit_codes": {
         "python": 0
       }
