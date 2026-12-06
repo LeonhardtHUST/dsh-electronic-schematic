@@ -15,6 +15,17 @@ const repo = fileURLToPath(new URL('..', import.meta.url));
 export function packageScopeSmoke() {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pack-smoke-'));
   try {
+    // The packaged artifact must contain the built client, and this smoke may
+    // run before the workflow's own verify:client step.
+    const buildInvocation = commandInvocation('vp', ['run', 'verify:client']);
+    const build = spawnSync(buildInvocation.file, buildInvocation.args, {
+      cwd: repo,
+      encoding: 'utf8',
+      shell: buildInvocation.shell,
+      windowsVerbatimArguments: buildInvocation.windowsVerbatimArguments,
+      timeout: 180_000,
+    });
+    if (build.status !== 0) throw new Error(`client build failed: ${build.stderr || build.stdout}`);
     const invocation = commandInvocation('vp', ['pm', 'pack', '--pack-destination', dir]);
     const pack = spawnSync(invocation.file, invocation.args, {
       cwd: repo,
