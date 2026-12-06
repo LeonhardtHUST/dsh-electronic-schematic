@@ -1,0 +1,13 @@
+{
+  "placement_measurement": "translated-text-anchors",
+  "body_horizontal_span": ["24.1836", "47.9961"],
+  "positive": {
+    "anchor": ["4.158474", "-36.876301"],
+    "side_of_centre": "left"
+  },
+  "negative": {
+    "anchor": ["60.852074", "-36.876301"],
+    "side_of_centre": "right"
+  },
+  "matches_expected_pin_sides": true
+}

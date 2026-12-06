@@ -1,0 +1,31 @@
+{
+  "schema_version": "schematic-readback/1.0",
+  "backend": "circuitikz",
+  "source_sha256": "dee631e74ba27a6b637c04056442cde56a4de3915cbc353bf9b323200dcb7e22",
+  "artifact_sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b",
+  "groups": [
+    {
+      "terminals": [
+        ["V1", "1"],
+        ["R1", "1"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["V1", "2"],
+        ["L1", "2"],
+        ["C1", "2"]
+      ],
+      "referenceGround": true
+    },
+    {
+      "terminals": [
+        ["R1", "2"],
+        ["L1", "1"],
+        ["C1", "1"]
+      ],
+      "referenceGround": false
+    }
+  ]
+}

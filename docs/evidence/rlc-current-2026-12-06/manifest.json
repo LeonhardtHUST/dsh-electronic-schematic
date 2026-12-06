@@ -1,0 +1,73 @@
+{
+  "schema_version": "rlc-current-build/1.0",
+  "date": "2026-12-06",
+  "scope": "current built-in RLC source compiled under bubblewrap; not a Host runner",
+  "fixture": "tests/fixtures/rlc-series-parallel.ir.json",
+  "source": {
+    "file": "circuitikz.diagram.tex",
+    "sha256": "dee631e74ba27a6b637c04056442cde56a4de3915cbc353bf9b323200dcb7e22",
+    "bytes": 898
+  },
+  "artifact": {
+    "file": "circuitikz.diagram.svg",
+    "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b",
+    "bytes": 23020
+  },
+  "tools": {
+    "tex": "pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian)",
+    "dvisvgm": "3.2.1",
+    "bwrap": "0.9.0"
+  },
+  "commands": [
+    "bwrap --ro-bind / / --dev /dev --proc /proc --bind WORK WORK --unshare-net --die-with-parent --chdir WORK --setenv TMPDIR WORK --setenv HOME WORK latex -interaction=nonstopmode -halt-on-error diagram.tex",
+    "bwrap ... dvisvgm --bbox=min --output=diagram.svg diagram.dvi"
+  ],
+  "groups": [
+    {
+      "terminals": [
+        ["V1", "1"],
+        ["R1", "1"]
+      ],
+      "referenceGround": false
+    },
+    {
+      "terminals": [
+        ["V1", "2"],
+        ["L1", "2"],
+        ["C1", "2"]
+      ],
+      "referenceGround": true
+    },
+    {
+      "terminals": [
+        ["R1", "2"],
+        ["L1", "1"],
+        ["C1", "1"]
+      ],
+      "referenceGround": false
+    }
+  ],
+  "legend": ["Referenceground(SPICEnode0):GND"],
+  "polarity": {
+    "placement_measurement": "translated-text-anchors",
+    "body_horizontal_span": ["24.1836", "47.9961"],
+    "positive": {
+      "anchor": ["4.158474", "-36.876301"],
+      "side_of_centre": "left"
+    },
+    "negative": {
+      "anchor": ["60.852074", "-36.876301"],
+      "side_of_centre": "right"
+    },
+    "matches_expected_pin_sides": true
+  },
+  "historical": {
+    "archived_artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+    "archived_polarity_matches_expected": false
+  },
+  "limits": [
+    "Compiled under bubblewrap with no network; not the Host trusted runner/authorization path.",
+    "Fixed RLC fixture only; no other circuits, hardware, or standards certification.",
+    "Polarity placement is a drawing observation, not a polarity model or release verdict."
+  ]
+}
