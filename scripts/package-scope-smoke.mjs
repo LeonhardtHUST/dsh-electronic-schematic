@@ -7,33 +7,27 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { commandInvocation } from './install-plugin.mjs';
 import { pythonInterpreter } from './run-python-checks.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
+const vpBin = join(repo, 'node_modules', 'vite-plus', 'bin', 'vp');
+
+const runVp = (args, timeout) =>
+  spawnSync(process.execPath, [vpBin, ...args], {
+    cwd: repo,
+    encoding: 'utf8',
+    timeout,
+  });
 
 export function packageScopeSmoke() {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pack-smoke-'));
   try {
     // The packaged artifact must contain the built client, and this smoke may
-    // run before the workflow's own verify:client step.
-    const buildInvocation = commandInvocation('vp', ['run', 'verify:client']);
-    const build = spawnSync(buildInvocation.file, buildInvocation.args, {
-      cwd: repo,
-      encoding: 'utf8',
-      shell: buildInvocation.shell,
-      windowsVerbatimArguments: buildInvocation.windowsVerbatimArguments,
-      timeout: 180_000,
-    });
+    // run before the workflow's own verify:client step. Calling the vp entry
+    // directly avoids platform-specific `.cmd` shim resolution.
+    const build = runVp(['run', 'verify:client'], 180_000);
     if (build.status !== 0) throw new Error(`client build failed: ${build.stderr || build.stdout}`);
-    const invocation = commandInvocation('vp', ['pm', 'pack', '--pack-destination', dir]);
-    const pack = spawnSync(invocation.file, invocation.args, {
-      cwd: repo,
-      encoding: 'utf8',
-      shell: invocation.shell,
-      windowsVerbatimArguments: invocation.windowsVerbatimArguments,
-      timeout: 120_000,
-    });
+    const pack = runVp(['pm', 'pack', '--pack-destination', dir], 120_000);
     if (pack.status !== 0) throw new Error(`vp pm pack failed: ${pack.stderr || pack.stdout}`);
     const tarballs = readdirSync(dir).filter((name) => name.endsWith('.tgz'));
     if (tarballs.length !== 1) throw new Error(`expected one tarball, found ${tarballs.length}`);
