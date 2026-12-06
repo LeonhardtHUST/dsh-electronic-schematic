@@ -87,6 +87,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 285 轮交叉核对平板双页：侧车按页网表并集与客户端整工程 ENET 分组一致；`sidecar-groups.json` 与回归入库（本地提交，未推送）。
+
 - 第 283 轮补平板双页客户端网表：`dsh-flat-two-sheet-fixture` 整工程导出 7,530 字节（`122b8420…`），`BUS` 跨页合并、`REF_A`/`RETURN_B` 分组全部通过；归档与回归入库（本地提交，未推送）。
 
 - 第 282 轮补第三个客户端网表夹具：`dsh-rc-fixture` 单页导出 6,022 字节（`cf647512…`），三网六端子核对通过；归档与回归入库。
