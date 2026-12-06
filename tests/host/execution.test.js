@@ -7,6 +7,8 @@ import { createOperations } from '../../src/host/operations.js';
 import {
   DEFAULT_CONFIG,
   normalizePluginConfig,
+  publicSettings,
+  saveSettings,
   validateSettingsPatch,
 } from '../../src/host/config.js';
 import { buildBwrapArgs, createExecutionRuntime } from '../../src/host/execution.js';
@@ -52,6 +54,25 @@ test('the setting validates and defaults to false', () => {
   assert.throws(() => validateSettingsPatch({ allowBackendExecution: 'yes' }), {
     code: 'INVALID_REQUEST',
   });
+});
+
+test('the setting is visible and saved through the config editor', async () => {
+  assert.equal(publicSettings(DEFAULT_CONFIG).allowBackendExecution, false);
+  const entry = { options: { config: {} } };
+  const calls = [];
+  const ctx = {
+    fiber: { entry },
+    get: (name) =>
+      name === 'configEditor'
+        ? {
+            async edit(target, change) {
+              calls.push({ target, next: change(target.options.config) });
+            },
+          }
+        : undefined,
+  };
+  await saveSettings(ctx, { allowBackendExecution: true });
+  assert.deepEqual(calls, [{ target: entry, next: { allowBackendExecution: true } }]);
 });
 
 test('the sandbox argv is fixed and has no shell or network', () => {
