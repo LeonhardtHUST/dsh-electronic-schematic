@@ -29,6 +29,8 @@
 
 自 `8b1b6f4` 起至审计时的 **100 个提交全部为 `G`（签名有效）**，无未签名提交；均已推送、与远端一致。批量 `git log %G?` 在高负载下曾出现短暂的 U/B 读数，复核与 `git verify-commit` 抽验均为 ED25519 有效签名，属验证抖动而非坏签名。CI 已将当前 HEAD 在 ubuntu/windows 双平台跑通；当前候选已隔离安装并通过五项检查；仍未验证的是该候选在浏览器工作台的加载/交互、真实 Reader 运行与发布许可。
 
+Host runner 的两种接入方式与验收前置见 [接入设计](HOST-RUNNER-DESIGN.md)（提案，未实现；默认仍失败关闭）。
+
 ## 复现索引
 
 汇总见 [复现索引](REPRODUCIBILITY.md)（RLC／运放／混合门／ngspice／ENET／安装）。
