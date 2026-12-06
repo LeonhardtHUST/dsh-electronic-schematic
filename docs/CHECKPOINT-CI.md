@@ -12,6 +12,7 @@
 | `3f93671` docs(ci): 记录首次双平台通过               | [47594947280](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594947280) | **success** | 无；双平台复跑稳定                                                                       |
 | `e0b21b7` test(ci): 在双平台 CI 运行 Python 证据回归 | [47595625226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47595625226) | **success** | 无；新增 `vp run check:python`，两个平台各输出 `passed 5 python checks`                  |
 | `911165a` test(ci): 接入安装 dry-run 冒烟            | [47597503616](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47597503616) | **success** | 无；两个平台均输出 `install dry-run smoke OK`（计划完整、未创建 DSH home、未执行或校验） |
+| `4ba95b1` fix(ci): 打包冒烟直接调用 vp 入口          | [47599371378](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47599371378) | **success** | 无；两个平台均输出 `package scope smoke OK: 87 members, 458383 bytes`                    |
 | `5b0c6fd` fix(evidence): 核对运放后端回读与供电显隐  | [47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) | **success** | 无；此前的运放暂存补丁正式提交后双平台通过，工作树恢复干净                               |
 | 前一提交                                             | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                                           |
 
@@ -54,7 +55,7 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 
 `6b9eb95` 的运行 `47594620458` 在 **ubuntu-latest 与 windows-latest 两个 job 上全部通过**（`vp run test`、`vp run check`、`vp run verify:client`、环境探针）。这是修复后的首次双平台通过，对应第 225–230 轮的跨平台改动。第 231 轮又把五个 Python 证据回归加入 CI（`e0b21b7`，运行 `47595625226`），两个平台各输出 `passed 5 python checks`。
 
-第 234 轮把打包范围冒烟接入 CI：`scripts/package-scope-smoke.mjs` 在临时目录实际执行 `vp pm pack`，再用独立 Python 验包器核对成员范围与三处检出一致字节，不安装任何东西；本地已通过。
+第 234 轮把打包范围冒烟接入 CI：`scripts/package-scope-smoke.mjs` 在临时目录实际执行 `vp pm pack`，再用独立 Python 验包器核对成员范围与三处检出一致字节，不安装任何东西；运行 `47599371378` 中 ubuntu 与 windows 均输出 `package scope smoke OK: 87 members, 458383 bytes`。此前两次失败分别暴露：CI 测试步骤早于 `verify:client` 时 `dist` 不存在、Windows 经 ComSpec 解析 `vp` 丢失 shim 路径；现已改为冒烟自行构建并直接调用 `node_modules` 内的 vp 入口。
 
 第 233 轮把安装脚本 `--dry-run` 冒烟接入 CI：`scripts/install-dry-run-smoke.mjs` 在临时目录运行真实 CLI，断言只输出计划、不创建 DSH home、不执行或校验任何步骤。运行 `47597503616` 中 ubuntu 与 windows 均输出 `install dry-run smoke OK`，此前的本地审批阻塞不再影响该验证。
 
