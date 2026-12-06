@@ -163,7 +163,11 @@ export function buildBwrapArgs({ workdir, command, args, schemdrawPath }) {
 }
 
 function requireBinary(command) {
-  const probe = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 });
+  const probe = spawnSync(command, ['--version'], {
+    encoding: 'utf8',
+    timeout: 5000,
+    env: { PATH: process.env.PATH ?? DEFAULT_PATH },
+  });
   if (probe.error || probe.status !== 0) {
     throw fail('RENDER_UNAVAILABLE', `required backend command is unavailable: ${command}`);
   }
@@ -191,7 +195,13 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
       args,
       schemdrawPath: command === python ? schemdrawPath : '',
     });
-    return runProcess(bwrap, bwrapArgs, { timeoutMs, signal, env });
+    // Do not pass the plugin process environment into the wrapper; the
+    // sandboxed command already starts with --clearenv.
+    return runProcess(bwrap, bwrapArgs, {
+      timeoutMs,
+      signal,
+      env: { PATH: env.PATH ?? DEFAULT_PATH },
+    });
   }
 
   async function renderRunner({ backend, source, timeoutMs, signal }) {
