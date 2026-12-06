@@ -52,6 +52,28 @@ test('the archived rebuilt single-page ENET still matches the four groups', () =
   );
 });
 
+test('the archived rebuilt RC ENET matches its three groups', () => {
+  const file = fileURLToPath(
+    new URL(
+      '../../docs/evidence/eda-client-netlist-rc-2026-12-06/dsh-rc-fixture.enet',
+      import.meta.url,
+    ),
+  );
+  const bytes = readFileSync(file);
+  assert.equal(bytes.length, 6022);
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    'cf647512cce3dd06d735b1fc4793c34b51e27d53042acdc967c4646839e8eda3',
+  );
+  const expected = read('docs/evidence/eda-client-netlist-rc-2026-12-06/groups.expected.json');
+  const report = compareGroups(groupsFromEnet(JSON.parse(bytes.toString('utf8'))), expected);
+  assert.equal(report.matches, true, JSON.stringify(report.rows.filter((row) => !row.matches)));
+  assert.deepEqual(
+    report.rows.map(({ net }) => net),
+    ['REF', 'VIN', 'VOUT'],
+  );
+});
+
 test('a shorted or missing pin is reported, not smoothed over', () => {
   const expected = read('docs/evidence/eda-client-netlist/groups.expected.json');
   const broken = read('docs/evidence/eda-client-netlist/enet-sanitized.json');

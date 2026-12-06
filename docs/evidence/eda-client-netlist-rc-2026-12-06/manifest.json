@@ -1,0 +1,36 @@
+{
+  "schema_version": "eda-client-netlist-rc/1.0",
+  "date": "2026-12-06",
+  "scope": "rebuilt RC fixture opened in the real client; original ENET archived",
+  "client": {
+    "name": "嘉立创EDA(专业版)",
+    "version": "V4.1.105",
+    "transport": "CDP 9222 via lceda-connect CLI"
+  },
+  "project": {
+    "name": "dsh-rc-fixture",
+    "pages": ["P1"],
+    "pcb": ["PCB1"]
+  },
+  "build": {
+    "tool": "lceda-connect 0.4.6 eprj3 build --schematic-only",
+    "design": "scripts/export-eprj3-design.mjs over docs/evidence/eprj3-passive/passive.ir.json",
+    "erc_warnings": ["VIN has no power flag", "VOUT has no power flag"]
+  },
+  "export": {
+    "api": "A.sch_ManufactureData.getNetlistFile(\"dsh-rc-fixture\")",
+    "version": "2.0.0",
+    "bytes": 6022,
+    "sha256": "cf647512cce3dd06d735b1fc4793c34b51e27d53042acdc967c4646839e8eda3",
+    "file": "dsh-rc-fixture.enet"
+  },
+  "verification": {
+    "command": "vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-netlist-rc-2026-12-06/dsh-rc-fixture.enet docs/evidence/eda-client-netlist-rc-2026-12-06/groups.expected.json",
+    "matches": true,
+    "nets": ["REF", "VIN", "VOUT"]
+  },
+  "limits": [
+    "Synthetic RC fixture; single page; no hierarchy, routing or DRC.",
+    "Not a Host runner, licensing or standards verdict."
+  ]
+}
