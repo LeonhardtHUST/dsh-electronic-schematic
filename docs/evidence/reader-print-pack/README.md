@@ -16,7 +16,7 @@
 | `master.pdf` / `master.png`                         | 正例母本（弧桥在目标交叉处）                | `dc248add…` / `459984d5…` |
 | `master-plain-cross.pdf` / `master-plain-cross.png` | 裸 X 对照（同一位置连续交叉、无弧、无圆点） | `2fd1e96d…` / `8b7eb9ef…` |
 
-源 SVG 摘要见 [母本说明](../reader-review-fixture/README.md)（`3da659bc…` 与 `572104d8…`）。PNG 为 1890 × 1240 px，按 300 dpi 即 160.02 × 105.00 mm；PDF 页面 453.6 × 297.6 pt。
+源 SVG 摘要见 [母本说明](../reader-review-fixture/README.md)（`3da659bc…` 与 `572104d8…`）。PNG 为 1890 × 1240 px，按 300 dpi 即 160.02 × 105.00 mm；PDF 页面 453.6 × 297.6 pt。[回归](../../../scripts/reader-print-pack.test.mjs)锁定 PNG 尺寸、PDF MediaBox 与四份文件摘要。
 
 ## 拍摄与送读
 
