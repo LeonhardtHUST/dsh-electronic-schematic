@@ -2,7 +2,7 @@
 
 ## 当前状态（type:state）
 
-恢复基线为 `c36c536`，检出时工作树干净，未推送。**当前本地检查点**：HEAD `ee6dcf5`，工作树仅保留运放五文件暂存补丁（提交调用曾获 `review-timeout`，未重试），远端 `master` 停在 `8b1b6f4`，本地领先若干提交且未推送。以 [T01–T18 证据表](ACCEPTANCE.md) 逐行重数：**18 项限定 `PASS`**，其他状态为 0；先前摘要误写为 19。总体 DoD 未达到。
+恢复基线为 `c36c536`，检出时工作树干净，未推送。**当前本地检查点**：HEAD `8b5d496`，工作树仅保留运放五文件暂存补丁（提交调用曾获 `review-timeout`，未重试），远端 `master` 停在 `8b1b6f4`，本地领先若干提交且未推送。以 [T01–T18 证据表](ACCEPTANCE.md) 逐行重数：**18 项限定 `PASS`**，其他状态为 0；先前摘要误写为 19。总体 DoD 未达到。
 
 近期增量（2026-12-01）：本地标准文献补齐并完成条目级与图元级核对（[记录](standards-audit/README.md)）；参考地、运放等边三角、电感半圆按文本与图修正，并纳入 10 项几何可复算审计；[逐图元机器记录](standards-audit/glyph-records.yaml) 保留 17 条技术复核笔记，许可待确认、`runtime_release: false`；严格预设不再按类型放行，仍返回 `SYMBOL_UNVERIFIED`。独立复核 5 轮：[P2 证据](audits/p2-independent-review.md)、[标准引文](audits/standards-citations-review.md)、[签署核对](audits/glyph-signoff.md)及[复签](audits/glyph-signoff-round2.md)/[窄范围](audits/glyph-signoff-round4.md)/[第五轮](audits/glyph-signoff-round5.md)，处置见 [audits 索引](audits/README.md)。当前全量离线回归 **1,463 项**、`vp check` 无告警；CI 尚无修复后的新运行。EDA 客户端线（2026-12-01）：在 Windows 宿主的嘉立创EDA专业版 V4.1.105 上打开重建的单页与两页工程，取得客户端单页网表及两页整工程网表（[单页](evidence/eda-client-netlist/README.md)、[两页](evidence/eda-client-two-page/README.md)）；固定平面投影的两组跨页绑定与分开的两组局部网在客户端整工程读数中均保留；目标网名在生成阶段已分配。两次内存 `.enet` 文件对象均与各自的 API 读数逐字节相同；原件未下载落盘，归档为去标识读数和摘要。两份清单均记录客户端原理图检查 0 条，单页侧车 ERC 报 2 条 `W001`（规则集不同；没有 PCB DRC 验收）。客户端截图见 [eda-client-shots](evidence/eda-client-shots/README.md)。核验结束后已关闭本次启动的全部客户端进程（此前客户端未运行，状态已还原），CDP 端点不再存在；下次需要时用 `lceda-connect cdp start` 或 `lceda-pro --remote-debugging-port=9222` 重新启动。
 
@@ -26,6 +26,28 @@
 | 当前候选包     | `4cbb0a3`                                  | 458,345 字节／87 成员，包内字节与检出一致，未安装                                           |
 
 自 `8b1b6f4` 起的 **42 个本地提交全部为 `G`（签名有效）**，无未签名提交；均未推送。CI 运行与安装后工作台仍未验证，不构成发布或运行时放行。
+
+## 复现命令（本地与 CI）
+
+```sh
+vp install                 # 依赖
+vp run test                # Node 全量（1468 项）
+vp run check               # 格式与静态检查
+vp run verify:client       # Client 打包并校验工厂/注册项
+vp run check:python        # 5 个 Python 证据回归（无 Python 时失败）
+vp run smoke:install       # 安装 CLI dry-run：计划完整、无写入
+vp run smoke:package       # 临时目录实际构建打包 + 独立验包器
+```
+
+干净归档自测（不含未提交文件、无 `.git` 时跳过 4 项）：
+
+```sh
+OUT=$(mktemp -d); git archive HEAD | tar -x -C "$OUT"
+ln -s "$PWD/node_modules" "$OUT/node_modules"
+(cd "$OUT" && vp exec node --test tests scripts)
+```
+
+CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上述步骤；`gh run list` / `gh run view <id> --log-failed` 查看结果。最新通过运行见 [CI 检查点](CHECKPOINT-CI.md)。
 
 ## 验收目标（type:goal）
 
