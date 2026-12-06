@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import test from 'node:test';
@@ -178,6 +178,27 @@ test('CLI binds raw bytes and returns distinct exit codes for mismatch and unrea
   assert.equal(unsupported.status, 1);
   assert.equal(unsupported.stdout, '');
   assert.equal(unsupported.stderr, 'BOUND_PAGES_ENET_UNSUPPORTED\n');
+});
+
+test('the archived rebuilt fixture ENET still matches the fixed eight terminals', () => {
+  const file = fileURLToPath(
+    new URL(
+      '../docs/evidence/eda-client-two-page-rebuild-2026-12-06/dsh-flat-passive-fixture.enet',
+      import.meta.url,
+    ),
+  );
+  const bytes = readFileSync(file);
+  assert.equal(bytes.length, 7678);
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    '07417d39a5547bc720897f5fbaa3bd8bcdf54268683646438d7b6d8cfe1f62e5',
+  );
+  const result = verifyBoundPagesEnet(JSON.parse(bytes.toString('utf8')));
+  assert.equal(result.names_and_topology_match, true);
+  assert.equal(result.topology_matches, true);
+  assert.equal(result.observed_terminals, 8);
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(result.renamed_or_reassigned, []);
 });
 
 test('fixture annotation shapes are counted, not treated as device terminals', () => {

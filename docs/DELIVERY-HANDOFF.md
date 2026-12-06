@@ -80,6 +80,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 253 轮补上固定两页夹具的**原始 ENET**：重建 `.eprj3`、在客户端打开并导出 7,678 字节（SHA-256 `07417d39…`），`verify-eprj3-bound-pages-enet.mjs` 核对 8 端子与网名通过；历史 `a5092378…` 未被逐字节复现，差异已记录。
+
 - 第 253 轮最终验证（`f0833d8`）：Node **1468/1468**、Python **5/5**、安装 dry-run 冒烟、打包范围冒烟（87 成员／458,540 字节）全部通过；CI 运行 `47607744226` 双平台通过；`master` 与远端一致、工作树干净。
 
 - 第 252 轮直接复核 IEEE 991 PDF 33–34：图 17(a)/(b) 为 no-dot/dot T，裸十字标 `CROSSOVER (NO JUNCTION)`；17(c) 四臂多点，17(d) 混用；§7.4／图 18(b) 用同一 `A` 续接。

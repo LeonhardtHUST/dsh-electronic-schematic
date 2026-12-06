@@ -1,0 +1,17 @@
+{
+  "artifact_sha256": "07417d39a5547bc720897f5fbaa3bd8bcdf54268683646438d7b6d8cfe1f62e5",
+  "scope": "fixed-two-sheet-enet-content-only",
+  "ignored_components": 0,
+  "ignored_terminals": 0,
+  "pinless_devices": 0,
+  "topology_matches": true,
+  "names_and_topology_match": true,
+  "observed_terminals": 8,
+  "missing": [],
+  "unconnected": [],
+  "extra_terminal_count": 0,
+  "extra_designator_count": 0,
+  "renamed_or_reassigned": [],
+  "split_groups": [],
+  "merged_groups": []
+}

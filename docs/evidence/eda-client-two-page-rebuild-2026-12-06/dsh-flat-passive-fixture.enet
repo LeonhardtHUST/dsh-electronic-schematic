@@ -1,0 +1,248 @@
+{
+    "version": "2.0.0",
+    "projectId": "d2219d854291b83372e88552b2025f1668a360a4f7e031e1860cca50c7e06e9c",
+    "components": {
+        "gge1": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Designator": "R3",
+                "Device": "3c4d203da3a20cc4",
+                "Footprint": "6fc3a9e2015d7e9d",
+                "PCB Layer": "Default",
+                "Symbol": "dd106a1f05582744",
+                "Unique ID": "gge1",
+                "Relevance": "[]",
+                "Name": "RES",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I2",
+                "Description": "",
+                "DeviceName": "RES",
+                "FootprintName": "R0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "NET_1",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "NET_2",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge2": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Designator": "R4",
+                "Device": "3d59cdd3cc036007",
+                "Footprint": "6fc3a9e2015d7e9d",
+                "PCB Layer": "Default",
+                "Symbol": "dd106a1f05582744",
+                "Unique ID": "gge2",
+                "Relevance": "[]",
+                "Name": "RES",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1I3",
+                "Description": "",
+                "DeviceName": "RES",
+                "FootprintName": "R0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "NET_2",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "REF",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge3": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Designator": "R1",
+                "Device": "1c80e74e6cbbcb33",
+                "Footprint": "6fc3a9e2015d7e9d",
+                "PCB Layer": "Default",
+                "Symbol": "dd106a1f05582744",
+                "Unique ID": "gge3",
+                "Relevance": "[]",
+                "Name": "RES",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$2I2",
+                "Description": "",
+                "DeviceName": "RES",
+                "FootprintName": "R0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "NET_1",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "NET_4",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge4": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Designator": "R2",
+                "Device": "85ba45c0e1fada7a",
+                "Footprint": "6fc3a9e2015d7e9d",
+                "PCB Layer": "Default",
+                "Symbol": "dd106a1f05582744",
+                "Unique ID": "gge4",
+                "Relevance": "[]",
+                "Name": "RES",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$2I3",
+                "Description": "",
+                "DeviceName": "RES",
+                "FootprintName": "R0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "NET_4",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "REF",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        }
+    },
+    "designRule": {
+        "trackPhysics": {
+            "copperThickness1oz": {
+                "name": "copperThickness1oz",
+                "isDefault": true,
+                "unit": "mm",
+                "strokeValue": {
+                    "common": {
+                        "min": 0.127,
+                        "max": 2.54,
+                        "default": 0.254
+                    }
+                }
+            },
+            "copperThickness2oz": {
+                "name": "copperThickness2oz",
+                "isDefault": false,
+                "unit": "mm",
+                "strokeValue": {
+                    "common": {
+                        "min": 0.203,
+                        "max": 2.54,
+                        "default": 0.254
+                    }
+                }
+            }
+        },
+        "netRule": {
+            "NET_2": {
+                "net": "NET_2",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "NET_1": {
+                "net": "NET_1",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "REF": {
+                "net": "REF",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "NET_4": {
+                "net": "NET_4",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            }
+        }
+    },
+    "differentialPair": {},
+    "netClass": {},
+    "equalLengthNetGroup": {},
+    "differentialPairGroups": {}
+}

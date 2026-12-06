@@ -17,7 +17,7 @@
 - 复核：`vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-two-page/enet-sanitized.json docs/evidence/eda-client-two-page/groups.expected.json`
 - 四份端子表（`verify-eprj3-bound-pages-enet.mjs` 常量、`groups.expected.json`、`manifest.json` 的 `observed`、`eprj3-passive/bound-pages.readback.json` 两页并集）由 `vp exec node --test scripts/bound-pages-consistency.test.mjs` 跨源核对；任一副本改名或改脚会在该检查处变红，不再只靠人工复制保持一致。
 
-客户端 `sch_ManufactureData.getNetlistFile()` 产出的 `.enet` 文件（`dsh-flat-passive-fixture.enet`）**与上面这份 API 读数逐字节相同**（7,678 字节，`a5092378…`）；导出件只含 4 个有位号的器件，没有无位号的端口/旗标组件。
+客户端 `sch_ManufactureData.getNetlistFile()` 产出的 `.enet` 文件（`dsh-flat-passive-fixture.enet`）**与上面这份 API 读数逐字节相同**（7,678 字节，`a5092378…`）；导出件只含 4 个有位号的器件，没有无位号的端口/旗标组件。2026-12-06 的重建已把同类原始 ENET 落盘并核对 8 端子，见[原始导出证据](../eda-client-two-page-rebuild-2026-12-06/README.md)；那是新构建，字节与历史 `a5092378…` 不同。
 
 [清单](manifest.json)记录客户端原理图检查 `sch_Drc.check(false, false, true)` 返回 0 条。这是固定工程的原理图检查，不是 PCB DRC，也不是侧车 ERC 的结论。
 

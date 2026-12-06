@@ -1,0 +1,48 @@
+{
+  "schema_version": "eda-client-two-page-rebuild/1.0",
+  "date": "2026-12-06",
+  "scope": "rebuilt fixed two-sheet fixture opened in the real client; original client-exported ENET archived",
+  "client": {
+    "name": "嘉立创EDA(专业版)",
+    "version": "V4.1.105",
+    "transport": "CDP 9222 via lceda-connect CLI"
+  },
+  "project": {
+    "name": "dsh-flat-passive-fixture",
+    "pages": ["RootSheet", "BranchSheet"],
+    "pcb": ["PCB1"]
+  },
+  "build": {
+    "tool": "lceda-connect 0.4.6 eprj3 build --schematic-only",
+    "design": "scripts/export-eprj3-flat-pages.mjs over docs/evidence/eprj3-passive/bound-pages.wrapper.json",
+    "deterministic": false,
+    "note": "New build; layout, timestamps and interior UUIDs differ from the 2026-12-01 build."
+  },
+  "export": {
+    "api": "A.sch_ManufactureData.getNetlistFile(\"dsh-flat-passive-fixture\")",
+    "version": "2.0.0",
+    "bytes": 7678,
+    "sha256": "07417d39a5547bc720897f5fbaa3bd8bcdf54268683646438d7b6d8cfe1f62e5",
+    "file": "dsh-flat-passive-fixture.enet"
+  },
+  "verification": {
+    "command": "vp exec node scripts/verify-eprj3-bound-pages-enet.mjs docs/evidence/eda-client-two-page-rebuild-2026-12-06/dsh-flat-passive-fixture.enet",
+    "names_and_topology_match": true,
+    "topology_matches": true,
+    "observed_terminals": 8,
+    "missing": [],
+    "extra_terminal_count": 0,
+    "extra_designator_count": 0
+  },
+  "historical_build": {
+    "date": "2026-12-01",
+    "sha256": "a509237881780d5b1d7b8fbc012b64efe14926840524d78f6f887c27dd8d80a0",
+    "bytes": 7678,
+    "status": "not byte-reproduced by this rebuild; its sanitized copy remains content-checked only"
+  },
+  "limits": [
+    "Only one bound child instance; hierarchy reuse, PCB routing and PCB DRC are not covered.",
+    "Layout and interior UUIDs differ from the 2026-12-01 build, so the ENET bytes differ while the eight-terminal topology matches.",
+    "Archived bytes are a synthetic fixture, not a user design."
+  ]
+}
