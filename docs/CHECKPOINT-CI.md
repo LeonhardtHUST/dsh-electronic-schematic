@@ -14,6 +14,9 @@
 | `911165a` test(ci): 接入安装 dry-run 冒烟            | [47597503616](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47597503616) | **success** | 无；两个平台均输出 `install dry-run smoke OK`（计划完整、未创建 DSH home、未执行或校验） |
 | `4ba95b1` fix(ci): 打包冒烟直接调用 vp 入口          | [47599371378](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47599371378) | **success** | 无；两个平台均输出 `package scope smoke OK: 87 members, 458383 bytes`                    |
 | `5b0c6fd` fix(evidence): 核对运放后端回读与供电显隐  | [47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) | **success** | 无；此前的运放暂存补丁正式提交后双平台通过，工作树恢复干净                               |
+| `90058ba` docs(delivery): 补复现命令与当前检查点     | [47600657260](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47600657260) | **success** | 无；后续每次推送均为双平台通过                                                           |
+| `f0833d8` docs(audit): 补记 IEEE 991 接点原页复核    | [47607744226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47607744226) | **success** | 无；双平台通过                                                                           |
+| `9c530a9` docs(delivery): 更新回归计数               | [47641180027](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47641180027) | **success** | 无；审计时最新 HEAD 的双平台通过                                                         |
 | 前一提交                                             | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                                           |
 
 日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
@@ -59,11 +62,12 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 
 第 233 轮把安装脚本 `--dry-run` 冒烟接入 CI：`scripts/install-dry-run-smoke.mjs` 在临时目录运行真实 CLI，断言只输出计划、不创建 DSH home、不执行或校验任何步骤。运行 `47597503616` 中 ubuntu 与 windows 均输出 `install dry-run smoke OK`，此前的本地审批阻塞不再影响该验证。
 
-仍未验证：安装后工作台加载、真实 Reader 与后端执行。第 235 轮尝试把当前候选隔离安装到临时 DSH home，命令被审批超时拦下、未执行，因此安装后验证仍无新证据。CI 通过不等于发布或运行时放行。
+第 257 轮已在隔离 `DSH_HOME` 成功安装当前候选并通过五项检查（[安装证据](evidence/installed-current-2026-12-06/README.md)）。**CI 不覆盖**：浏览器工作台的加载/交互、真实 Reader 运行、Host 受信 runner 的后端执行与发布许可；这些另有独立证据，但 CI 通过不等于它们。
 
 ## 未验证
 
-- 修复后的 CI 运行（需先把本地提交同步到 GitHub；本轮未推送）。
-- 安装脚本 `--dry-run` 的本地冒烟：2026-12-06 在临时目录尝试执行时被审批超时拦下，命令未执行；不作为通过或失败证据。
+- 浏览器工作台的加载与交互（安装回执只证明 profile 级安装）。
+- 真实图片 Reader 的新一轮运行（已有历史证据，但不是 CI 覆盖项）。
+- Host 受信 runner 的后端执行与发布许可。
 
-截至 `40522b7` 时远端 `master` 仍停在 `8b1b6f4`，修复后的 CI 尚未运行；该状态已被后续同步与运行取代。当前结果见上文「结果」一节（`47599371378` 起双平台通过）。
+历史说明：`40522b7` 时远端曾停在 `8b1b6f4`、修复后的 CI 尚未运行；该状态已被后续同步与运行取代。当前最新示例为 `47641180027`，双平台通过。
