@@ -6,7 +6,7 @@
 
 - 夹具：`tests/fixtures/opamp-inverting.ir.json`、`opamp-noninverting.ir.json`。
 - Schemdraw `0.23`（Python `3.14.7`，隔离 venv）；TeX Live 2023 / pdfTeX `3.141592653-2.6-1.40.25` + `dvisvgm 3.2.1`。
-- 源码生成：`renderSchematic(ir, { backend, preset:'default', powerPresentation:{ diagram_context:'analog_analysis', user_settings:{ supply_pins, hidden_power_annotation:'show' } } })`，分别生成 show/hide 源码。
+- 源码生成：`renderSchematic(ir, { backend, preset:'default', powerPresentation:{ diagram_context:'analog_analysis', user_settings:{ supply_pins, hidden_power_annotation:'show' } } })`，分别生成 show/hide 源码。2026-12-06 用当前渲染器重新生成四个 show 源码（两夹具 × 两后端），与归档逐字节相同；[回归](../../../tests/render/opamp-source-repro.test.js)锁定该对应关系。
 
 ## 实际产物
 
