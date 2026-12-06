@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { prepareSimulation } from '../../src/core/simulation.js';
 import { createOperations } from '../../src/host/operations.js';
@@ -24,6 +24,10 @@ const available = (command) => {
 };
 const hasSandbox = ['bwrap', 'latex', 'dvisvgm'].every(available);
 const hasSpice = ['bwrap', 'ngspice'].every(available);
+const schemdrawPath =
+  ['/tmp/schemdraw-023-target', process.env.DSH_SCHEMATIC_SCHEMDRAW_PATH].find(
+    (path) => typeof path === 'string' && path !== '' && existsSync(path),
+  ) ?? '';
 
 test('backend execution is opt-in and refuses by default', async () => {
   const off = createExecutionRuntime({ readConfig: () => ({}) });
@@ -107,6 +111,25 @@ test('an already-aborted request never starts a backend', async () => {
     { name: 'AbortError' },
   );
 });
+
+test(
+  'a linked artifact is rejected instead of followed',
+  { skip: !hasSandbox || schemdrawPath === '' },
+  async () => {
+    const runtime = createExecutionRuntime({
+      readConfig: () => ({ allowBackendExecution: true }),
+      env: { ...process.env, DSH_SCHEMATIC_SCHEMDRAW_PATH: schemdrawPath },
+    });
+    await assert.rejects(
+      runtime.renderRunner({
+        backend: 'schemdraw',
+        source: "from pathlib import Path\nPath('diagram.svg').symlink_to('/etc/passwd')\n",
+        timeoutMs: 10_000,
+      }),
+      { code: 'RENDER_OUTPUT_MISSING' },
+    );
+  },
+);
 
 test('the runner fails closed when bubblewrap is missing', async () => {
   const runtime = createExecutionRuntime({

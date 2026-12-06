@@ -19,7 +19,7 @@
 | `render_execute`（CircuitikZ，固定 RLC） | 23,020 字节，SHA-256 `bcde4450…`，`source_execution: executed`，pdfTeX `3.141592653-2.6-1.40.25` |
 | `simulate_execute`（op）                 | `ngspice-42`，`v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`                                |
 
-回执见 [render.json](render.json)、[simulation.json](simulation.json)。回归覆盖：默认拒绝、开关授权、固定 bwrap 参数、bwrap 缺失时失败、真实 CircuitikZ 渲染、真实 `.op` 求解与端到端开关门禁（[测试](../../../tests/host/execution.test.js)）。
+回执见 [render.json](render.json)、[simulation.json](simulation.json)。回归还验证：已取消请求不启动后端、`diagram.svg` 为符号链接时拒绝读取。回归覆盖：默认拒绝、开关授权、固定 bwrap 参数、bwrap 缺失时失败、真实 CircuitikZ 渲染、真实 `.op` 求解与端到端开关门禁（[测试](../../../tests/host/execution.test.js)）。
 
 ## 依赖与环境
 
