@@ -257,7 +257,7 @@ test('parseArgs：--flag=value 形式与全部选项', () => {
   assert.equal(options.profile, 'probe');
   assert.equal(options.from, resolve('/work', './release.tgz'));
   assert.equal(options.artifactsDir, resolve('/work', 'out'));
-  assert.equal(options.dshHome, '/abs/home');
+  assert.equal(options.dshHome, resolve('/abs/home'));
   assert.equal(options.dsh, '/opt/dsh');
   assert.equal(options.skipBuild, true);
   assert.equal(options.dryRun, true);
@@ -477,10 +477,16 @@ test('--dry-run：不执行命令、不写 artifact、不改 profile', async () 
   assert.equal(result.artifact, null);
   assert.equal(result.previous.spec, OLD_SPEC);
   assert.deepEqual(result.plan, [
-    'vp run verify:client',
-    `vp pm pack --pack-destination ${ARTIFACTS_DIR}`,
-    `dsh plugin --profile ${PROFILE} add '${join(ARTIFACTS_DIR, `${PACKAGE_NAME}-0.1.0-<sha12>.tgz`)}'`,
-    `dsh --profile ${PROFILE} --dump-config`,
+    renderCommand('vp', ['run', 'verify:client']),
+    renderCommand('vp', ['pm', 'pack', '--pack-destination', ARTIFACTS_DIR]),
+    renderCommand('dsh', [
+      'plugin',
+      '--profile',
+      PROFILE,
+      'add',
+      join(ARTIFACTS_DIR, `${PACKAGE_NAME}-0.1.0-<sha12>.tgz`),
+    ]),
+    renderCommand('dsh', ['--profile', PROFILE, '--dump-config']),
   ]);
   assert.equal(harness.calls.length, 0);
   assert.deepEqual(harness.mkdirs, []);
@@ -506,8 +512,14 @@ test('--dry-run 配合 --skip-build/--no-verify 只列出会执行的动作', as
     harness.deps,
   );
   assert.deepEqual(result.plan, [
-    `vp pm pack --pack-destination ${ARTIFACTS_DIR}`,
-    `dsh plugin --profile ${PROFILE} add '${join(ARTIFACTS_DIR, `${PACKAGE_NAME}-0.1.0-<sha12>.tgz`)}'`,
+    renderCommand('vp', ['pm', 'pack', '--pack-destination', ARTIFACTS_DIR]),
+    renderCommand('dsh', [
+      'plugin',
+      '--profile',
+      PROFILE,
+      'add',
+      join(ARTIFACTS_DIR, `${PACKAGE_NAME}-0.1.0-<sha12>.tgz`),
+    ]),
   ]);
   assert.equal(harness.calls.length, 0);
 });
@@ -754,10 +766,16 @@ test('CLI --dry-run 不创建 profile 目录或 artifact 目录', async () => {
   assert.equal(payload.dry_run, true);
   assert.equal(payload.profile, 'probe');
   assert.deepEqual(payload.plan, [
-    'vp run verify:client',
-    `vp pm pack --pack-destination ${artifacts}`,
-    `dsh plugin --profile probe add '${join(artifacts, `${PACKAGE_NAME}-0.1.0-<sha12>.tgz`)}'`,
-    'dsh --profile probe --dump-config',
+    renderCommand('vp', ['run', 'verify:client']),
+    renderCommand('vp', ['pm', 'pack', '--pack-destination', artifacts]),
+    renderCommand('dsh', [
+      'plugin',
+      '--profile',
+      'probe',
+      'add',
+      join(artifacts, `${PACKAGE_NAME}-0.1.0-<sha12>.tgz`),
+    ]),
+    renderCommand('dsh', ['--profile', 'probe', '--dump-config']),
   ]);
   await assert.rejects(stat(dshHome), (error) => error.code === 'ENOENT');
   await assert.rejects(stat(artifacts), (error) => error.code === 'ENOENT');

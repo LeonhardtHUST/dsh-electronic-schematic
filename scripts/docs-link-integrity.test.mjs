@@ -64,10 +64,14 @@ test('every relative documentation link resolves inside the repository', (t) => 
       );
       assert.doesNotMatch(target, /^\/|^[A-Za-z]:[\\/]/u, `${file}: absolute path ${target}`);
       assert.doesNotMatch(target, /(?:^|\/)node_modules\//u, `${file}: vendored path ${target}`);
-      // The standards corpus is a local, ignored reference: CI checkouts do not
-      // have it, but a tracked copy would still be wrong (checked below).
+      // The standards corpus and built archives are local, ignored artifacts:
+      // CI checkouts do not have them, but tracking them would still be wrong.
       const localStandard = relative(join(root, 'docs/standards'), resolved);
       if (!localStandard.startsWith('..')) continue;
+      if (/[\\/]\.dsh-install[\\/]/u.test(resolved)) {
+        assert.doesNotMatch(target, /^\//u, `${file}: absolute archive path ${target}`);
+        continue;
+      }
       assert.ok(existsSync(resolved), `${file}: missing ${target}`);
       const anchor = target.split('#')[1];
       // Line anchors into test files drift silently and have already pointed at
