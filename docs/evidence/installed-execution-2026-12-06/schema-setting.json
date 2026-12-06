@@ -1,0 +1,16 @@
+{
+  "schema_version": "installed-execution-schema/1.0",
+  "profile": "verify-exec",
+  "setting": "allowBackendExecution",
+  "schema": {
+    "default": false,
+    "anyOf": [
+      {
+        "type": ["boolean", "null"]
+      },
+      {
+        "$ref": "#/$defs/loaderExpression"
+      }
+    ]
+  }
+}

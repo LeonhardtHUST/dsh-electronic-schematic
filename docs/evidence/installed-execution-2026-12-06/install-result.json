@@ -1,0 +1,52 @@
+{
+  "schema_version": "plugin-install/1.0",
+  "ok": true,
+  "action": "installed",
+  "dry_run": false,
+  "profile": "verify-exec",
+  "profile_dir": "/tmp/install-exec-zbMx/home/profiles/verify-exec",
+  "dsh_home": "/tmp/install-exec-zbMx/home",
+  "package": {
+    "name": "dsh-electronic-schematic",
+    "version": "0.1.0",
+    "plugin_id": "dsh-electronic-schematic"
+  },
+  "artifact": {
+    "path": "/tmp/install-exec-zbMx/artifacts/dsh-electronic-schematic-0.1.0-7dbce96f392c.tgz",
+    "basename": "dsh-electronic-schematic-0.1.0-7dbce96f392c.tgz",
+    "bytes": 462039,
+    "sha256": "7dbce96f392c3fab71a3dd1d9891366b8676fe0a86d189c89dccc62ba0f34fb7"
+  },
+  "previous": { "exists": false, "spec": null, "bundled": false },
+  "checks": [
+    { "name": "profile_manifest", "status": "pass", "detail": "profile package.json is readable" },
+    {
+      "name": "dependency",
+      "status": "pass",
+      "detail": "dependencies[\"dsh-electronic-schematic\"] = file:/tmp/install-exec-zbMx/artifacts/dsh-electronic-schematic-0.1.0-7dbce96f392c.tgz"
+    },
+    {
+      "name": "bundle",
+      "status": "pass",
+      "detail": "dsh.profile.bundles includes \"dsh-electronic-schematic\""
+    },
+    {
+      "name": "dump_config",
+      "status": "pass",
+      "detail": "composition tree contains \"- id: dsh-electronic-schematic\""
+    },
+    {
+      "name": "client_artifact",
+      "status": "pass",
+      "detail": "installed client sha256 matches local (216ca63000d2e7fdbd5cbba7a8b4c0450326a9a0033efc6e440170a6752acea9)"
+    }
+  ],
+  "verified": true,
+  "executed": [
+    "vp run verify:client",
+    "vp pm pack --pack-destination /tmp/install-exec-zbMx/artifacts",
+    "dsh plugin --profile verify-exec add /tmp/install-exec-zbMx/artifacts/dsh-electronic-schematic-0.1.0-7dbce96f392c.tgz",
+    "dsh --profile verify-exec --dump-config"
+  ],
+  "restart_required": true
+}
