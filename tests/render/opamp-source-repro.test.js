@@ -17,6 +17,26 @@ const options = {
   },
 };
 
+test('the recorded Schemdraw build reproduces the archived op-amp SVGs', () => {
+  const repro = JSON.parse(
+    readFileSync(
+      new URL('../../docs/evidence/opamp-backends/repro-2026-12-06.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  for (const item of repro.schemdraw_cases) {
+    const bytes = archived(item.archived_svg);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), item.archived_sha256, item.case);
+    assert.equal(item.rebuilt_sha256, item.archived_sha256, item.case);
+    assert.equal(item.match, true, item.case);
+    assert.equal(
+      createHash('sha256').update(archived(item.source)).digest('hex'),
+      item.source_sha256,
+      item.case,
+    );
+  }
+});
+
 test('the archived op-amp SVGs are reproducible from the recorded current build', () => {
   const repro = JSON.parse(
     readFileSync(

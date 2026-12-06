@@ -1,11 +1,12 @@
 {
-  "schema_version": "opamp-circuitikz-repro/1.0",
+  "schema_version": "opamp-backend-repro/1.1",
   "date": "2026-12-06",
-  "scope": "current op-amp sources compiled under bubblewrap; archived CircuitikZ SVGs reproduced byte-for-byte; not a Host runner",
+  "scope": "current op-amp sources executed/compiled under bubblewrap; archived CircuitikZ and Schemdraw SVGs reproduced byte-for-byte; not a Host runner",
   "tools": {
     "tex": "pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian)",
     "dvisvgm": "3.2.1",
-    "bwrap": "0.9.0"
+    "bwrap": "0.9.0",
+    "schemdraw": "0.23 (temporary uv target; Python 3 system)"
   },
   "commands": [
     "renderSchematic(ir, { backend:\"circuitikz\", preset:\"default\", powerPresentation:{ diagram_context:\"analog_analysis\", user_settings:{ supply_pins:\"show|hide\", hidden_power_annotation:\"show\" } } })",
@@ -78,11 +79,69 @@
     "repro-logs/noninverting-hide-dvisvgm.log.txt",
     "repro-logs/noninverting-hide-latex.log.txt",
     "repro-logs/noninverting-show-dvisvgm.log.txt",
-    "repro-logs/noninverting-show-latex.log.txt"
+    "repro-logs/noninverting-show-latex.log.txt",
+    "repro-logs/schemdraw-inverting-hide-run.log.txt",
+    "repro-logs/schemdraw-inverting-show-run.log.txt",
+    "repro-logs/schemdraw-noninverting-hide-run.log.txt",
+    "repro-logs/schemdraw-noninverting-show-run.log.txt"
   ],
   "limits": [
-    "CircuitikZ only; Schemdraw op-amp outputs were not re-executed here.",
+    "Both backends are fixed version/toolchain runs; other versions are not covered.",
     "Not the Host trusted runner/authorization path.",
     "Archived SVGs remain the evidence; this record only shows they are reproducible from current sources."
+  ],
+  "schemdraw_cases": [
+    {
+      "case": "inverting-show",
+      "fixture": "tests/fixtures/opamp-inverting.ir.json",
+      "source": "schemdraw-inverting-show.py",
+      "source_sha256": "72bbc040a7373cdc8f96bbe7ec5e7f21d0a829738ab98363a8b34f293a1e75b0",
+      "archived_svg": "schemdraw-inverting-show.svg",
+      "archived_sha256": "f364f132444b9be105c62839e143b00f2772acde70ca2b5b1d107f057c2d3972",
+      "rebuilt_sha256": "f364f132444b9be105c62839e143b00f2772acde70ca2b5b1d107f057c2d3972",
+      "match": true,
+      "exit_codes": {
+        "python": 0
+      }
+    },
+    {
+      "case": "inverting-hide",
+      "fixture": "tests/fixtures/opamp-inverting.ir.json",
+      "source": "schemdraw-inverting-hide.py",
+      "source_sha256": "015d7be8ca964d67ba47958bf9f67d3d5090301282d100968087f50ab965cea6",
+      "archived_svg": "schemdraw-inverting-hide.svg",
+      "archived_sha256": "284ac886af19e856c319d28b805e4e7ecb5df7858f6a010b23093d46f9794630",
+      "rebuilt_sha256": "284ac886af19e856c319d28b805e4e7ecb5df7858f6a010b23093d46f9794630",
+      "match": true,
+      "exit_codes": {
+        "python": 0
+      }
+    },
+    {
+      "case": "noninverting-show",
+      "fixture": "tests/fixtures/opamp-noninverting.ir.json",
+      "source": "schemdraw-noninverting-show.py",
+      "source_sha256": "3a6d29010b91193e0e8f1a3df833c128ac3f21171f699b86bc91ad530439d92c",
+      "archived_svg": "schemdraw-noninverting-show.svg",
+      "archived_sha256": "03666d159d9660956cb893fb3892b7cde9e8a3504cdbafde7073cacc02a4a077",
+      "rebuilt_sha256": "03666d159d9660956cb893fb3892b7cde9e8a3504cdbafde7073cacc02a4a077",
+      "match": true,
+      "exit_codes": {
+        "python": 0
+      }
+    },
+    {
+      "case": "noninverting-hide",
+      "fixture": "tests/fixtures/opamp-noninverting.ir.json",
+      "source": "schemdraw-noninverting-hide.py",
+      "source_sha256": "abfb05b7bca9d53c837fbf66adfdb40b12e5c5a9dc5cdffba85bd81a77af9b59",
+      "archived_svg": "schemdraw-noninverting-hide.svg",
+      "archived_sha256": "6eef30314be3eae717355ef4efa5159929d5da129303c50a3c26bdb5c942b4f5",
+      "rebuilt_sha256": "6eef30314be3eae717355ef4efa5159929d5da129303c50a3c26bdb5c942b4f5",
+      "match": true,
+      "exit_codes": {
+        "python": 0
+      }
+    }
   ]
 }
