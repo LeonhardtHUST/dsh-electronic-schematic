@@ -380,6 +380,13 @@
 - [ ] 补齐逐图元标准核验元数据与授权审计，严格预设只放行已核验图元（对应 T03；不改变 T13 的限定 `PASS` 范围）
 - [ ] 推进多页解析、复杂模型、指定版本 EDA 回读、端到端性能与扩展图元（依赖：[P2 独立计划](docs/P2-ACCEPTANCE.md)与相应环境；无直接 T 编号）
 
+## 第 230 轮 CI 与打包检查点 type:progress
+
+- GitHub Actions 的 `Plugin checks` 在 ubuntu-latest 与 windows-latest 上通过（[运行 47599701818](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47599701818)）：Node 全量测试、`vp check`、Client 打包自检、5 个 Python 证据回归、安装 dry-run 冒烟、打包范围冒烟与环境探针。
+- 此前失败逐项修复：CRLF 检出、POSIX 路径假设、`.dsh-install` 本地链接、安装计划断言的平台差异、Windows `vp` shim 解析；修复记录见 [CI 检查点](docs/CHECKPOINT-CI.md)。
+- 运放回读五文件的长期暂存补丁已提交 `5b0c6fd` 并通过双平台 CI；工作树与远端一致。
+- 仍不把 CI 通过当作安装后工作台、真实 Reader、后端执行或发布许可的证据。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。

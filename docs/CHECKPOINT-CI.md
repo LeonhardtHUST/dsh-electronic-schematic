@@ -59,7 +59,7 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 
 第 233 轮把安装脚本 `--dry-run` 冒烟接入 CI：`scripts/install-dry-run-smoke.mjs` 在临时目录运行真实 CLI，断言只输出计划、不创建 DSH home、不执行或校验任何步骤。运行 `47597503616` 中 ubuntu 与 windows 均输出 `install dry-run smoke OK`，此前的本地审批阻塞不再影响该验证。
 
-仍未验证：安装后工作台加载、真实 Reader 与后端执行。CI 通过不等于发布或运行时放行。
+仍未验证：安装后工作台加载、真实 Reader 与后端执行。第 235 轮尝试把当前候选隔离安装到临时 DSH home，命令被审批超时拦下、未执行，因此安装后验证仍无新证据。CI 通过不等于发布或运行时放行。
 
 ## 未验证
 
