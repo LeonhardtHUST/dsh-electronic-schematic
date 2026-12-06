@@ -81,7 +81,7 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
-- 第 258 轮在 bwrap 隔离编译**当前 CircuitikZ 源码**并回读：`+`／`−` 分置正确、三组端子一致（[证据](evidence/rlc-current-2026-12-06/README.md)）；这是隔离执行证据，不是 Host runner。
+- 第 258 轮在 bwrap 隔离执行**当前 RLC 双后端源码**：CircuitikZ 编译后 `+`／`−` 左/右分置、三组端子一致；Schemdraw 当前输出与归档**逐字节相同**（[证据](evidence/rlc-current-2026-12-06/README.md)）。这是隔离执行证据，不是 Host runner。
 
 - 第 257 轮在用户批准后完成**隔离 profile 安装**：临时 `DSH_HOME` 安装当前候选（458,540 字节，`65a523c8…`），清单／依赖／bundle／dump-config／Client 摘要五项全过；回执见[安装证据](evidence/installed-current-2026-12-06/README.md)。这是安装证据，不是工作台加载或 Reader 运行。
 

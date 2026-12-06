@@ -1,73 +1,129 @@
 {
   "schema_version": "rlc-current-build/1.0",
   "date": "2026-12-06",
-  "scope": "current built-in RLC source compiled under bubblewrap; not a Host runner",
+  "scope": "current built-in RLC sources compiled/executed under bubblewrap; not a Host runner",
   "fixture": "tests/fixtures/rlc-series-parallel.ir.json",
-  "source": {
-    "file": "circuitikz.diagram.tex",
-    "sha256": "dee631e74ba27a6b637c04056442cde56a4de3915cbc353bf9b323200dcb7e22",
-    "bytes": 898
-  },
-  "artifact": {
-    "file": "circuitikz.diagram.svg",
-    "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b",
-    "bytes": 23020
-  },
   "tools": {
     "tex": "pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian)",
     "dvisvgm": "3.2.1",
-    "bwrap": "0.9.0"
+    "bwrap": "0.9.0",
+    "python": "system python3 with uv-installed schemdraw 0.23 target"
+  },
+  "circuitikz": {
+    "source": {
+      "file": "circuitikz.diagram.tex",
+      "sha256": "dee631e74ba27a6b637c04056442cde56a4de3915cbc353bf9b323200dcb7e22",
+      "bytes": 898
+    },
+    "artifact": {
+      "file": "circuitikz.diagram.svg",
+      "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b",
+      "bytes": 23020
+    },
+    "groups": [
+      {
+        "terminals": [
+          ["V1", "1"],
+          ["R1", "1"]
+        ],
+        "referenceGround": false
+      },
+      {
+        "terminals": [
+          ["V1", "2"],
+          ["L1", "2"],
+          ["C1", "2"]
+        ],
+        "referenceGround": true
+      },
+      {
+        "terminals": [
+          ["R1", "2"],
+          ["L1", "1"],
+          ["C1", "1"]
+        ],
+        "referenceGround": false
+      }
+    ],
+    "polarity": {
+      "placement_measurement": "translated-text-anchors",
+      "body_horizontal_span": ["24.1836", "47.9961"],
+      "positive": {
+        "anchor": ["4.158474", "-36.876301"],
+        "side_of_centre": "left"
+      },
+      "negative": {
+        "anchor": ["60.852074", "-36.876301"],
+        "side_of_centre": "right"
+      },
+      "matches_expected_pin_sides": true
+    },
+    "historical_artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
+    "historical_polarity_matches_expected": false
+  },
+  "schemdraw": {
+    "source": {
+      "file": "schemdraw.diagram.py",
+      "sha256": "e4be283e9410fd8429f8008f74a4b3e6a8a5643c241705154c3dbf677d1b6b08",
+      "bytes": 1344
+    },
+    "artifact": {
+      "file": "schemdraw.diagram.svg",
+      "sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+      "bytes": 5262
+    },
+    "groups": [
+      {
+        "terminals": [
+          ["V1", "1"],
+          ["R1", "1"]
+        ],
+        "referenceGround": false
+      },
+      {
+        "terminals": [
+          ["V1", "2"],
+          ["L1", "2"],
+          ["C1", "2"]
+        ],
+        "referenceGround": true
+      },
+      {
+        "terminals": [
+          ["R1", "2"],
+          ["L1", "1"],
+          ["C1", "1"]
+        ],
+        "referenceGround": false
+      }
+    ],
+    "polarity": {
+      "placement_measurement": "library-stroke-centres",
+      "body_horizontal_span": ["54", "90"],
+      "positive": {
+        "anchor": ["63", "-0"],
+        "side_of_centre": "left",
+        "inside_horizontal_span": true
+      },
+      "negative": {
+        "anchor": ["81", "0"],
+        "side_of_centre": "right",
+        "inside_horizontal_span": true
+      },
+      "matches_expected_pin_sides": true
+    },
+    "historical_artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+    "artifact_reproduced_byte_identical": true
   },
   "commands": [
     "bwrap --ro-bind / / --dev /dev --proc /proc --bind WORK WORK --unshare-net --die-with-parent --chdir WORK --setenv TMPDIR WORK --setenv HOME WORK latex -interaction=nonstopmode -halt-on-error diagram.tex",
-    "bwrap ... dvisvgm --bbox=min --output=diagram.svg diagram.dvi"
+    "bwrap ... dvisvgm --bbox=min --output=diagram.svg diagram.dvi",
+    "bwrap ... --setenv PYTHONPATH /tmp/schemdraw-023-target python3 -B diagram.py"
   ],
-  "groups": [
-    {
-      "terminals": [
-        ["V1", "1"],
-        ["R1", "1"]
-      ],
-      "referenceGround": false
-    },
-    {
-      "terminals": [
-        ["V1", "2"],
-        ["L1", "2"],
-        ["C1", "2"]
-      ],
-      "referenceGround": true
-    },
-    {
-      "terminals": [
-        ["R1", "2"],
-        ["L1", "1"],
-        ["C1", "1"]
-      ],
-      "referenceGround": false
-    }
-  ],
-  "legend": ["Referenceground(SPICEnode0):GND"],
-  "polarity": {
-    "placement_measurement": "translated-text-anchors",
-    "body_horizontal_span": ["24.1836", "47.9961"],
-    "positive": {
-      "anchor": ["4.158474", "-36.876301"],
-      "side_of_centre": "left"
-    },
-    "negative": {
-      "anchor": ["60.852074", "-36.876301"],
-      "side_of_centre": "right"
-    },
-    "matches_expected_pin_sides": true
-  },
-  "historical": {
-    "archived_artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
-    "archived_polarity_matches_expected": false
-  },
   "limits": [
-    "Compiled under bubblewrap with no network; not the Host trusted runner/authorization path.",
+    "Compiled/executed under bubblewrap with no network; not the Host trusted runner/authorization path.",
     "Fixed RLC fixture only; no other circuits, hardware, or standards certification.",
-    "Polarity placement is a drawing observation, not a polarity model or release verdict."
+    "Polarity placement is a drawing observation, not a polarity model or release verdict.",
+    "Schemdraw is installed into a temporary target directory with uv; the version pin is recorded, not vendored."
   ]
 }

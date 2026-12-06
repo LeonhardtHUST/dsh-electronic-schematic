@@ -1,0 +1,15 @@
+{
+  "placement_measurement": "library-stroke-centres",
+  "body_horizontal_span": ["54", "90"],
+  "positive": {
+    "anchor": ["63", "-0"],
+    "side_of_centre": "left",
+    "inside_horizontal_span": true
+  },
+  "negative": {
+    "anchor": ["81", "0"],
+    "side_of_centre": "right",
+    "inside_horizontal_span": true
+  },
+  "matches_expected_pin_sides": true
+}
