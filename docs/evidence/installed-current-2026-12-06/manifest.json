@@ -1,0 +1,44 @@
+{
+  "action": "installed",
+  "profile": "verify-install",
+  "package": {
+    "name": "dsh-electronic-schematic",
+    "version": "0.1.0",
+    "plugin_id": "dsh-electronic-schematic"
+  },
+  "artifact": {
+    "path": "/tmp/dsh-profile-0p6ccI/artifacts/dsh-electronic-schematic-0.1.0-65a523c893f1.tgz",
+    "basename": "dsh-electronic-schematic-0.1.0-65a523c893f1.tgz",
+    "bytes": 458540,
+    "sha256": "65a523c893f1088c5b339515c7dce2e3e492f2ad81a7603dd9faf084ec3b3cc0"
+  },
+  "checks": [
+    {
+      "name": "profile_manifest",
+      "status": "pass",
+      "detail": "profile package.json is readable"
+    },
+    {
+      "name": "dependency",
+      "status": "pass",
+      "detail": "dependencies[\"dsh-electronic-schematic\"] = file:/tmp/dsh-profile-0p6ccI/artifacts/dsh-electronic-schematic-0.1.0-65a523c893f1.tgz"
+    },
+    {
+      "name": "bundle",
+      "status": "pass",
+      "detail": "dsh.profile.bundles includes \"dsh-electronic-schematic\""
+    },
+    {
+      "name": "dump_config",
+      "status": "pass",
+      "detail": "composition tree contains \"- id: dsh-electronic-schematic\""
+    },
+    {
+      "name": "client_artifact",
+      "status": "pass",
+      "detail": "installed client sha256 matches local (e8777982f697d12fbeeb8368af809b35fbd8a1277788e2fded70d2f33cc61009)"
+    }
+  ],
+  "verified": true,
+  "restart_required": true
+}

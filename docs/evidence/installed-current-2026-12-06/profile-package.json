@@ -1,0 +1,12 @@
+{
+  "name": "dsh-profile-verify-install",
+  "private": true,
+  "dependencies": {
+    "dsh-electronic-schematic": "file:/tmp/dsh-profile-0p6ccI/artifacts/dsh-electronic-schematic-0.1.0-65a523c893f1.tgz"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["@deepseek-ai/dsh-base", "dsh-electronic-schematic"]
+    }
+  }
+}
