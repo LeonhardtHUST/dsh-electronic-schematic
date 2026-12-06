@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { renderSchematic } from '/mnt/d/projects/github/dsh-electronic-schematic/src/render/index.js';
-const root = '/mnt/d/projects/github/dsh-electronic-schematic';
+import { renderSchematic } from '../../../src/render/index.js';
+
 const out = [];
 for (const name of ['inverting', 'noninverting']) {
-  const ir = JSON.parse(readFileSync(`${root}/tests/fixtures/opamp-${name}.ir.json`, 'utf8'));
+  const fixture = new URL(`../../../tests/fixtures/opamp-${name}.ir.json`, import.meta.url);
+  const ir = JSON.parse(readFileSync(fixture, 'utf8'));
   for (const backend of ['schemdraw', 'circuitikz']) {
     const render = (supply_pins) =>
       renderSchematic(ir, {
