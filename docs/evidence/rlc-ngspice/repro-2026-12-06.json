@@ -1,0 +1,25 @@
+{
+  "schema_version": "rlc-op-repro/1.0",
+  "date": "2026-12-06",
+  "scope": "current exportSpice netlist executed under bubblewrap; archived .op signals reproduced; not a Host runner",
+  "tool": "ngspice-42",
+  "command": [
+    "bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --dir /tmp/work --bind \"$WORK\" /tmp/work --unshare-net --die-with-parent --chdir /tmp/work --setenv TMPDIR /tmp/work --setenv HOME /tmp/work ngspice -b run.cir"
+  ],
+  "input": {
+    "file": "schematic.cir",
+    "sha256": "319c5c046eadc83d7fca4d8de4a769f893b0ed312ac08c67e55bfbb6bc682243",
+    "bytes": 137,
+    "run_deck": "run-with-op.cir",
+    "run_deck_sha256": "8801296c24a3e4b6f6ba70104dc85a73bd0b5dc9f42bbe3ad2208279bc40bb67"
+  },
+  "signals": {
+    "v(vin)": 10,
+    "v(vout)": 0,
+    "i(v1)": -0.1,
+    "i(l1)": 0.1
+  },
+  "matches_archived": true,
+  "log": "repro-2026-12-06.log.txt",
+  "limits": ["Fixed RLC fixture only; ngspice-42; not the Host trusted runner/authorization path."]
+}

@@ -23,3 +23,7 @@
 - 只覆盖带显式直流源的 `op`；`tran`/`ac` 仍只准备请求，未执行，也无波形金标准。
 - `executeSimulation` 只验证 runner 回执的数值/摘要契约；`ngspice.out` 是实际求解器输出，`schematic.cir`/`run-with-op.cir` 保留输入字节。
 - 回执中的信号名/方向映射由 runner 显式记录，未从 IR 自动补齐未输出的量。
+
+## 2026-12-06 复跑
+
+用当前 `exportSpice` 重新生成的网表与归档 `schematic.cir` 逐字节相同（SHA-256 `319c5c04…`），在 `bwrap`（无网络）中用 `ngspice-42` 执行 `.op` 得到相同工作点：`v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`。命令、退出码与日志见 [repro-2026-12-06.json](repro-2026-12-06.json) 与 [repro-2026-12-06.log.txt](repro-2026-12-06.log.txt)；这是固定夹具的隔离执行，不是 Host 受信 runner。
