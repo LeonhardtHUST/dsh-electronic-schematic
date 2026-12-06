@@ -87,6 +87,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 284 轮实现可选本机执行：设置面板新增默认关闭的「允许后端执行」与任意代码执行风险提示；开启后仅在 bwrap 中运行固定 LaTeX/Schemdraw/ngspice 命令。固定 RLC 的 `render_execute` 与 `op` 已端到端通过；不是 Host 受信 runner，也无逐次授权。
+
 - 第 287 轮核对 RC 夹具的侧车按页网表与客户端导出分组，结果一致；归档并加回归（本地提交）。
 
 - 第 286 轮在未推送状态下本地复核：全量 1,485 项通过、`vp check` 干净、`smoke:package` 87 成员/458,540 字节、`smoke:install` 通过、5 项 Python 检查通过；替代性本地检查，不等于双平台 CI。

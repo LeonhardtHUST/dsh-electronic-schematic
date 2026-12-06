@@ -165,6 +165,9 @@ export const zh = {
   notSet: '未设置',
   enabledSetting: '启用插件',
   subagentsEnabled: '启用子代理角色',
+  allowBackendExecution: '允许后端执行（LaTeX / Python / ngspice）',
+  backendExecutionWarning:
+    '⚠ 高风险：开启后，生成的源码会在本机沙箱中真实运行。LaTeX、Python 与 ngspice 属于任意代码执行，可能读取/写入文件、消耗 CPU/内存，或触发后端缺陷。仅在你信任本机与输入时开启；关闭此项不会影响源码导出与内置预览。',
   activation: '激活方式',
   readerMode: '识图模型来源',
   readerCatalogProvider: '识图目录提供方',
@@ -411,6 +414,9 @@ export const en = {
   notSet: 'Not set',
   enabledSetting: 'Plugin enabled',
   subagentsEnabled: 'Enable subagent roles',
+  allowBackendExecution: 'Allow backend execution (LaTeX / Python / ngspice)',
+  backendExecutionWarning:
+    '⚠ High risk: when enabled, generated sources really run in a local sandbox. LaTeX, Python and ngspice are arbitrary code execution: they may read/write files, consume CPU or memory, or trigger backend defects. Enable only if you trust this host and the inputs; turning it off does not affect source export or built-in previews.',
   activation: 'Activation',
   readerMode: 'Reader model source',
   readerCatalogProvider: 'Reader catalog provider',

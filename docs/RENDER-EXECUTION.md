@@ -6,7 +6,7 @@
 - `render` 与 `render_execute` 使用相同的后端、预设和电源显示设置。执行须选定 `circuitikz` 或 `schemdraw`；`auto` 不会静默改用机械后端。
   Host runner 的接入方式与验收前置见 [接入设计](HOST-RUNNER-DESIGN.md)（提案，未实现）。
 
-- `render_execute` 只通过命令或面板请求，不向模型工具公开。宿主须同时提供受信 runner 与逐次授权回调；授权绑定本次任务的源码摘要、输入拓扑指纹、后端、预设与超时。等待授权期间若取消或停用，不派发任务。默认安装没有这两项能力，合法执行请求返回 `SANDBOX_DENIED`。请求不能传入 runner、源码、命令、工作目录或环境覆盖。
+- `render_execute` 只通过命令或面板请求，不向模型工具公开。默认安装不提供执行能力，返回 `SANDBOX_DENIED`；可在工作台“Host 设置”开启**默认关闭**的 `allowBackendExecution`，由插件在 bubblewrap 中运行固定命令（LaTeX+dvisvgm／Schemdraw／ngspice），禁网、限时、限制产物。该开关是操作者级授权，**不是**逐次授权或 Host 受信 runner；请求仍不能传入 runner、命令、工作目录或环境覆盖。
 - [执行器](../src/render/executor.js)只接收内部调用方单独提供的 runner 与取消信号，校验后端、UTF-8 源码（最多 1,000,000 字节）以及返回的格式、版本和非空产物（最多 8 MiB）。源码与产物各有独立 SHA-256，产物以 Base64 返回。通过这些校验不等于产物结构或电气拓扑已经过回读验证。
 - runner 必须由宿主单独授权，并负责强制执行超时、CPU/内存、文件与网络限制和清理。执行器只转交超时和取消信号、自身不提供隔离。只读版本探测也需要单独注入，不可当作真实后端已可执行的证明。
 

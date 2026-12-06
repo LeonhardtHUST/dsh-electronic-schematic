@@ -1,6 +1,6 @@
 # Host 受信 runner 接入设计（提案，未实现）
 
-本文件描述如何把 `render_execute`／`simulate_execute` 从「默认拒绝」接通到**宿主提供的受信执行器**。它不改变当前行为：默认仍返回 `SANDBOX_DENIED`／`SIMULATION_AUTH_REQUIRED`。
+本文件描述如何把 `render_execute`／`simulate_execute` 从「默认拒绝」接通到执行器。**当前已实现的是插件侧可选本机沙箱 runner**（设置项 `allowBackendExecution`，默认 false）：只运行固定命令，在 bubblewrap 中禁网、限时并限制产物；它不是部署方注入的 Host 受信 runner，也没有逐次授权 UI。默认仍失败关闭。
 
 ## 现状
 
@@ -34,16 +34,16 @@ createOperations({
 3. 取消信号必须终止子进程，不能只停止等待；
 4. 产物字节由 runner 返回，插件再校验格式、版本与大小。
 
-### B. 插件适配 Host 沙箱（需另行设计）
+### B. 插件适配 Host 沙箱（已实现轻量版，非完整审批）
 
-若 Host 只暴露 `ctx.shell`／`ctx.sandbox`／`ctx.approval`，插件可增加适配层：
+当前实现走本机 `bubblewrap` + 固定命令，而不是 `ctx.shell`：设置开关即操作者授权；没有逐次审批 UI。完整 Host 沙箱路径仍未实现：
 
 - 用 `ctx.shell.resolve` + `execute` 运行固定命令（latex／dvisvgm／python／ngspice）；
 - 用 `ctx.sandbox` 的 policy 保证文件/网络边界；
 - 用 `ctx.approval.request` 获取逐次授权；
 - 仍要自行校验源码/产物摘要与取消。
 
-该路径尚未实现，原因是：`ctx.shell` 的默认执行器可能是非隔离的本地 shell，不能仅凭存在性当作「受信」；`ctx.approval` 需要已打开的 Agent turn，工作台的无 Agent 请求目前没有可用的授权入口。
+不直接使用 `ctx.shell` 的原因：其默认执行器可能是非隔离的本地 shell，不能仅凭存在性当作「受信」；`ctx.approval` 需要已打开的 Agent turn，工作台的无 Agent 请求目前没有可用的授权入口。
 
 ## 验收前置
 

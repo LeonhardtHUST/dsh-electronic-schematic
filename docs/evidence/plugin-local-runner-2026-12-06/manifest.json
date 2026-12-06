@@ -1,0 +1,20 @@
+{
+  "schema_version": "plugin-local-runner-evidence/1.0",
+  "date": "2026-12-06",
+  "runner": "src/host/execution.js",
+  "setting": "allowBackendExecution (default false)",
+  "receipts": {
+    "render.json": {
+      "bytes": 557,
+      "sha256": "430dee785b3d22ac9fba359cdb4fb8cb6f3d94638f450532cd385ece803ae9d7"
+    },
+    "simulation.json": {
+      "bytes": 914,
+      "sha256": "4f4f83e58fecbc4a6084676db18ec3ae9ae0082d9f0445a15f01deca8f1db8af"
+    }
+  },
+  "limits": [
+    "Plugin-local bubblewrap runner, not a Host trusted runner or per-request authorization.",
+    "Fixed RLC fixture only; Schemdraw execution requires an installed dependency and is not archived here."
+  ]
+}

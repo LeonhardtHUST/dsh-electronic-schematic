@@ -54,6 +54,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   preset: 'default',
   backend: 'auto',
   diagramContext: 'textbook_concept',
+  allowBackendExecution: false,
   reader: null,
   render: {},
 });
@@ -74,6 +75,7 @@ export const SETTINGS_FIELDS = Object.freeze([
   'readerEffort',
   'readerPreset',
   'subagentsEnabled',
+  'allowBackendExecution',
 ]);
 
 const READER_MODES = ['follow_main_session', 'dsh_catalog', 'custom'];
@@ -168,6 +170,11 @@ export function validateSettingsPatch(patch) {
     if (typeof patch.subagentsEnabled !== 'boolean')
       throw new ProtocolError('INVALID_REQUEST', 'subagentsEnabled must be boolean');
     next.subagentsEnabled = patch.subagentsEnabled;
+  }
+  if (patch.allowBackendExecution !== undefined) {
+    if (typeof patch.allowBackendExecution !== 'boolean')
+      throw new ProtocolError('INVALID_REQUEST', 'allowBackendExecution must be boolean');
+    next.allowBackendExecution = patch.allowBackendExecution;
   }
   return next;
 }
@@ -438,6 +445,7 @@ export function normalizePluginConfig(raw) {
     backend: typeof raw.backend === 'string' ? raw.backend : DEFAULT_CONFIG.backend,
     diagramContext:
       typeof raw.diagramContext === 'string' ? raw.diagramContext : DEFAULT_CONFIG.diagramContext,
+    allowBackendExecution: raw.allowBackendExecution === true,
     reader: Object.keys(readerPatch).length === 0 ? null : readerPatch,
     render: isRecord(raw.render) ? raw.render : {},
   };

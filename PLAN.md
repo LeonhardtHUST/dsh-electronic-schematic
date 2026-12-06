@@ -409,6 +409,13 @@
 - 侧车按页网表与客户端分组的交叉核对：平板双页的 `BUS` 跨页并集、RC 三网均一致；回归锁定。
 - 这些仍是合成夹具、平板/投影，不含真实层次、复用、PCB DRC 或端到端性能；不是 Host runner 或许可证据。
 
+## 第 284 轮可选本机执行 type:progress
+
+- 工作台 Host 设置新增「允许后端执行」开关，默认关闭，并显示任意代码执行风险提示；设置经 profile 持久化。
+- 开启后插件侧运行固定命令：LaTeX+dvisvgm、Schemdraw、ngspice；bubblewrap 禁网、临时目录、超时与产物上限；bwrap 缺失时失败关闭。
+- 固定 RLC 实测：CircuitikZ SVG 23,020 B `bcde4450…`；`op` 得 `v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`（[证据](docs/evidence/plugin-local-runner-2026-12-06/README.md)）。
+- 这是操作者级开关，不是 Host 受信 runner，也没有逐次授权；严格预设与许可门禁不变。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。

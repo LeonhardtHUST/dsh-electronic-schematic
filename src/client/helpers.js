@@ -107,6 +107,7 @@ export const SETTINGS_FIELDS = Object.freeze([
   'readerEffort',
   'readerPreset',
   'subagentsEnabled',
+  'allowBackendExecution',
 ]);
 
 /** Fixed subagent roles exposed by the Host `role` action. */

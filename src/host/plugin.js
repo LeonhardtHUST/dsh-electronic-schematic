@@ -3,6 +3,7 @@
  * the conditional workbench tool, and a scoped prompt section.
  */
 import { DEFAULT_CONFIG, normalizePluginConfig } from './config.js';
+import { createExecutionRuntime } from './execution.js';
 import { createOperations } from './operations.js';
 import { parseCommandLine, fail, stringifyEnvelope } from './protocol.js';
 import { registerTools } from './tools.js';
@@ -55,8 +56,17 @@ export function apply(ctx, rawConfig) {
   const readConfig = () => readEntryConfig(ctx, initial);
   const active = new Set();
   const autoActivation = createAutoActivation(readConfig);
-  // The default bundle provides neither simulation execution nor per-job authorization.
-  const operations = createOperations({ ctx, readConfig, active, autoActivation });
+  // Execution is opt-in: the runtime refuses unless `allowBackendExecution`
+  // is explicitly enabled in the settings, and runs only fixed commands under
+  // bubblewrap. It never falls back to direct execution.
+  const execution = createExecutionRuntime({ readConfig });
+  const operations = createOperations({
+    ctx,
+    readConfig,
+    active,
+    autoActivation,
+    ...execution,
+  });
 
   const commands =
     ctx.commands ?? (typeof ctx.get === 'function' ? ctx.get('commands') : undefined);

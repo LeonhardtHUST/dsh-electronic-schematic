@@ -46,7 +46,7 @@ vp check
 
 SPICE 只支持具有明确 `spice_value`、有序端子 `1`/`2` 的 R/C/L/V/I。存在歧义、未确认连接、缺失端子、冲突网络、未观察到的引脚或不支持的器件时拒绝导出。网表没有自动补充模型、激励或分析指令。
 
-绘图后端只生成其明确支持的符号和连通性。无法支持的器件或策略必须报错，不自动替换成看似相近的标准符号。生成的 Python、TeX 和 SPICE 都不会自动执行。源码编译及仿真需要另行配置相应环境并人工检查。
+绘图后端只生成其明确支持的符号和连通性。无法支持的器件或策略必须报错，不自动替换成看似相近的标准符号。生成的 Python、TeX 和 SPICE 默认不会自动执行。工作台“Host 设置”提供**默认关闭**的“允许后端执行”开关；开启后，插件只运行固定的 LaTeX+dvisvgm／Schemdraw／ngspice 命令，在 bubblewrap 沙箱中禁网、限时并限制产物大小。它不是通用 shell，也不是 Host 受信 runner 或逐次授权。
 
 “GB/T Strict”“IEC Standard”等预设为待逐符号审计的候选。此插件不包含认证符号库，也不宣称符合任何完整标准。
 
@@ -55,7 +55,7 @@ SPICE 只支持具有明确 `spice_value`、有序端子 `1`/`2` 的 R/C/L/V/I�
 - **严格预设失败关闭**：`gbt-strict`、`iec-standard` 两个严格档位当前对所有渲染请求都返回 `SYMBOL_UNVERIFIED`——门禁按预设档位判定，尚无已发布的核验图元，不做逐图元放行，也不降级输出。单次调用可显式选择非严格预设（`default`、`ieee-classic`、`custom`、`legacy-textbook`），但 IR 内的 `render_request` 不能把操作者配置的严格档位换成非严格档位。
 - **人工复核需凭据**：只有 `confirm_crossing`（工作台与 `/schematic` 命令入口；模型工具不暴露该动作）在当前 Host 进程写出的复核记录才能授权导出与分析；凭据按记录类型、`document_id` 与拓扑指纹绑定，进程重启或插件重载后需重新确认。自报的 `user_confirmation`／`resolution_status`、`validate` 现发的修订状态、跨文档或改变电气拓扑后的搬运、以及被改判取代的旧记录，在导出与只读分析入口返回 `IR_CONFIRMATION_UNVERIFIED`（拓扑无法指纹时以 `IR_INVALID` 失败）。门禁位于操作分派层，覆盖除 `validate`／`confirm_crossing`／`reader` 外的所有携带 IR 的动作。`document_id` 由文档自报，Host 没有独立的文档身份认证。
 - **证据按字节绑定**：归档 SVG、求解器归档输入/原始输出、标准原件摘要与回读回执都以 SHA-256 绑定其原始字节（运行时仿真回执绑定的是规范化样本摘要，不是求解器 stdout 字节）。源码与常规文本按 `eol=lf` 检出；需要逐字节复现的归档（`-text` 标记的 SVG／TeX／Python／`.cir`／samples.json 与 `spec/delivery-v1.0/**`）不做换行归一，保留提交字节。
-- **不自动执行**：生成的 TeX／Python／SPICE 不会自动运行；机械后端与仿真执行需要受信 runner 与逐次授权，缺任一即拒绝。
+- **默认不执行**：生成的 TeX／Python／SPICE 默认不会运行。可选的本机沙箱执行（`allowBackendExecution`）默认关闭，面板会显示任意代码执行风险提示；它只运行固定命令，仍不替代 Host 受信 runner 或逐次授权。
 
 ## 提交规范
 

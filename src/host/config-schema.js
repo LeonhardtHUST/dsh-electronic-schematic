@@ -44,6 +44,7 @@ export async function loadConfigSchema() {
     readerEffort: z.string().default(''),
     readerPreset: z.string().default(''),
     subagentsEnabled: z.boolean().default(false),
+    allowBackendExecution: z.boolean().default(false),
     reader: z.any().default(null),
     render: z.any().default({}),
   });

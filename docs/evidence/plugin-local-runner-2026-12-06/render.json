@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "backend": "circuitikz",
+  "format": "svg",
+  "version": "3.141592653-2.6-1.40.25",
+  "bytes": 23020,
+  "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b",
+  "source_sha256": "dee631e74ba27a6b637c04056442cde56a4de3915cbc353bf9b323200dcb7e22",
+  "source_execution": "executed",
+  "source_bytes": 898,
+  "source_format": "tex",
+  "request_agent": "runner-evidence",
+  "job": {
+    "id": "fe368f63-db8b-484d-8f3c-67fa0f6ba2a1",
+    "startedAt": "2026-12-06T15:31:41.786Z",
+    "configHash": "65e382560982d8dc"
+  }
+}

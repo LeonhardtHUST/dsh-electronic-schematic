@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { prepareSimulation } from '../../src/core/simulation.js';
+import { createOperations } from '../../src/host/operations.js';
+import {
+  DEFAULT_CONFIG,
+  normalizePluginConfig,
+  validateSettingsPatch,
+} from '../../src/host/config.js';
+import { buildBwrapArgs, createExecutionRuntime } from '../../src/host/execution.js';
+import { renderSchematic } from '../../src/render/index.js';
+
+const ir = JSON.parse(
+  readFileSync(new URL('../fixtures/rlc-series-parallel.ir.json', import.meta.url), 'utf8'),
+);
+const available = (command) => {
+  const result = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 });
+  return !result.error && result.status === 0;
+};
+const hasSandbox = ['bwrap', 'latex', 'dvisvgm'].every(available);
+const hasSpice = ['bwrap', 'ngspice'].every(available);
+
+test('backend execution is opt-in and refuses by default', async () => {
+  const off = createExecutionRuntime({ readConfig: () => ({}) });
+  assert.equal(await off.authorizeRender(), false);
+  assert.equal(await off.authorizeSimulation(), false);
+  await assert.rejects(off.renderRunner({ backend: 'circuitikz', source: 'x', timeoutMs: 1000 }), {
+    code: 'SANDBOX_DENIED',
+  });
+
+  const on = createExecutionRuntime({ readConfig: () => ({ allowBackendExecution: true }) });
+  assert.equal(await on.authorizeRender(), true);
+  assert.equal(await on.authorizeSimulation(), true);
+});
+
+test('the setting validates and defaults to false', () => {
+  assert.equal(normalizePluginConfig({}).allowBackendExecution, false);
+  assert.equal(normalizePluginConfig({ allowBackendExecution: true }).allowBackendExecution, true);
+  assert.deepEqual(validateSettingsPatch({ allowBackendExecution: true }), {
+    allowBackendExecution: true,
+  });
+  assert.throws(() => validateSettingsPatch({ allowBackendExecution: 'yes' }), {
+    code: 'INVALID_REQUEST',
+  });
+});
+
+test('the sandbox argv is fixed and has no shell or network', () => {
+  const args = buildBwrapArgs({
+    workdir: '/tmp/work',
+    command: 'latex',
+    args: ['-no-shell-escape', 'diagram.tex'],
+  });
+  assert.equal(args.includes('--unshare-net'), true);
+  assert.equal(args.includes('--clearenv'), true);
+  const separator = args.indexOf('--');
+  assert.equal(separator > 0, true);
+  assert.deepEqual(args.slice(separator + 1), ['latex', '-no-shell-escape', 'diagram.tex']);
+  assert.equal(args.includes('/root'), false);
+});
+
+test('the runner fails closed when bubblewrap is missing', async () => {
+  const runtime = createExecutionRuntime({
+    readConfig: () => ({ allowBackendExecution: true }),
+    env: { ...process.env, DSH_SCHEMATIC_BWRAP: '/nonexistent/bwrap' },
+  });
+  await assert.rejects(
+    runtime.renderRunner({ backend: 'circuitikz', source: 'x', timeoutMs: 1000 }),
+    { code: 'RENDER_UNAVAILABLE' },
+  );
+});
+
+test(
+  'the runner executes the current CircuitikZ source under bubblewrap',
+  { skip: !hasSandbox, timeout: 120_000 },
+  async () => {
+    const source = renderSchematic(ir, { backend: 'circuitikz', preset: 'default' }).source;
+    const runtime = createExecutionRuntime({
+      readConfig: () => ({ allowBackendExecution: true }),
+    });
+    const result = await runtime.renderRunner({
+      backend: 'circuitikz',
+      source,
+      timeoutMs: 60_000,
+    });
+    assert.equal(result.format, 'svg');
+    assert.match(result.artifact.toString('utf8'), /<svg[\s>]/u);
+    assert.equal(result.artifact.length > 1000, true);
+  },
+);
+
+test(
+  'render_execute is gated by the setting and runs end to end',
+  { skip: !hasSandbox, timeout: 120_000 },
+  async () => {
+    const run = async (allowBackendExecution) => {
+      const readConfig = () => ({ ...DEFAULT_CONFIG, allowBackendExecution });
+      const operations = createOperations({
+        ctx: {},
+        readConfig,
+        active: new Set(),
+        ...createExecutionRuntime({ readConfig }),
+      });
+      return operations.operate(
+        { action: 'render_execute', ir, options: { backend: 'circuitikz', timeoutMs: 60_000 } },
+        { agent: { id: 'test-agent' } },
+      );
+    };
+    const disabled = await run(false);
+    assert.equal(disabled.ok, false);
+    assert.equal(disabled.error.code, 'SANDBOX_DENIED');
+    const enabled = await run(true);
+    assert.equal(enabled.ok, true, enabled.error?.message);
+    assert.equal(enabled.data.source_execution, 'executed');
+    assert.equal(enabled.data.format, 'svg');
+    assert.equal(enabled.data.bytes > 1000, true);
+  },
+);
+
+test(
+  'the simulation runner returns the fixed RLC operating point',
+  { skip: !hasSpice },
+  async () => {
+    const prepared = prepareSimulation(ir, { analysis: 'op' });
+    const runtime = createExecutionRuntime({
+      readConfig: () => ({ allowBackendExecution: true }),
+    });
+    const result = await runtime.simulationRunner({
+      analysis: prepared.analysis,
+      netlist: prepared.netlist,
+      netlist_sha256: prepared.reproducibility.netlist_sha256,
+    });
+    assert.equal(result.status, 'completed');
+    const values = Object.fromEntries(
+      result.signals.map((signal) => [signal.name, signal.values[0]]),
+    );
+    assert.deepEqual(values, { 'v(vin)': 10, 'v(vout)': 0, 'i(v1)': -0.1, 'i(l1)': 0.1 });
+  },
+);

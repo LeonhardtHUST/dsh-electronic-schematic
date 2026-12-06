@@ -117,6 +117,10 @@ test('apply 注册双语 locale、main keyed 与 sidebar.panellist', async () =>
   );
   assert.equal(dictionaries.zh.title, '原理图工作台');
   assert.equal(dictionaries.en.title, 'Schematic workbench');
+  assert.match(dictionaries.zh.allowBackendExecution, /允许后端执行/u);
+  assert.match(dictionaries.zh.backendExecutionWarning, /高风险/u);
+  assert.match(dictionaries.en.allowBackendExecution, /Allow backend execution/u);
+  assert.match(dictionaries.en.backendExecutionWarning, /High risk/u);
 
   assert.equal(slots.length, 2);
   const main = slots.find((slot) => slot.options.name === 'main');

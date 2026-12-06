@@ -380,8 +380,17 @@ test('buildSaveSettingsOptions 过滤未知与空值并归一化 maxImages', () 
       readerEffort: '',
       unknown: 'x',
       subagentsEnabled: false,
+      allowBackendExecution: false,
     }),
-    { settings: { enabled: true, preset: 'gbt-strict', maxImages: 4, subagentsEnabled: false } },
+    {
+      settings: {
+        enabled: true,
+        preset: 'gbt-strict',
+        maxImages: 4,
+        subagentsEnabled: false,
+        allowBackendExecution: false,
+      },
+    },
   );
 });
 

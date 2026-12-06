@@ -1480,12 +1480,18 @@ export function createWorkbench({ React, commands }) {
               .filter((part) => part !== '')
               .join(' · '),
           ),
+          h('p', { className: 'ses-warn', role: 'note' }, t('backendExecutionWarning')),
           profile.note !== '' ? h('p', { className: 'ses-hint' }, profile.note) : null,
           h(
             'div',
             { className: 'ses-settingsGrid' },
             profileCheckbox(t('enabledSetting'), 'ses-enabled', 'enabled'),
             profileCheckbox(t('subagentsEnabled'), 'ses-subagents-enabled', 'subagentsEnabled'),
+            profileCheckbox(
+              t('allowBackendExecution'),
+              'ses-allow-backend-execution',
+              'allowBackendExecution',
+            ),
             profileSelect(t('activation'), 'ses-activation', 'activation', ACTIVATION_VALUES),
             profileSelect(t('presetLabel'), 'ses-profile-preset', 'preset', PRESET_NAMES),
             profileSelect(t('backend'), 'ses-profile-backend', 'backend', BACKEND_VALUES),
