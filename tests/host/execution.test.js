@@ -66,6 +66,25 @@ test('the sandbox argv is fixed and has no shell or network', () => {
   assert.equal(separator > 0, true);
   assert.deepEqual(args.slice(separator + 1), ['latex', '-no-shell-escape', 'diagram.tex']);
   assert.equal(args.includes('/root'), false);
+  assert.equal(args.includes('/etc'), false);
+  assert.equal(args.includes('/home'), false);
+});
+
+test('an already-aborted request never starts a backend', async () => {
+  const runtime = createExecutionRuntime({
+    readConfig: () => ({ allowBackendExecution: true }),
+  });
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    runtime.renderRunner({
+      backend: 'circuitikz',
+      source: 'x',
+      timeoutMs: 1000,
+      signal: controller.signal,
+    }),
+    { name: 'AbortError' },
+  );
 });
 
 test('the runner fails closed when bubblewrap is missing', async () => {
