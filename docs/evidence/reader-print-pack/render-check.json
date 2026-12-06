@@ -1,0 +1,22 @@
+{
+  "schema": "reader-print-render-check/1.0",
+  "date": "2026-12-06",
+  "method": "office_render 150 DPI on the committed PDFs",
+  "pages": [
+    {
+      "file": "master.pdf",
+      "px": [945, 620],
+      "render_sha256": "7c4fd46e2fa024edd05cfc580b8ce44dc186002202a7edd512affdb1db899ebc"
+    },
+    {
+      "file": "master-plain-cross.pdf",
+      "px": [945, 620],
+      "render_sha256": "fd64254cced75735fb2f39d03512cea620c57ce53c0478f3a35f99636c44d5f6"
+    }
+  ],
+  "observation": "Both pages render the full circuit without clipping; the target crossing differs only by the arc bridge versus a straight crossing.",
+  "limits": [
+    "Visual check only; the PDF bytes remain the print artifact.",
+    "No Reader dispatch, printing or annotation was performed."
+  ]
+}
