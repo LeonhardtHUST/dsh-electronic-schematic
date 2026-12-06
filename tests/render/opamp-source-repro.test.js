@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { renderSchematic } from '../../src/render/index.js';
@@ -15,6 +16,26 @@ const options = {
     user_settings: { supply_pins: 'show', hidden_power_annotation: 'show' },
   },
 };
+
+test('the archived op-amp SVGs are reproducible from the recorded current build', () => {
+  const repro = JSON.parse(
+    readFileSync(
+      new URL('../../docs/evidence/opamp-backends/repro-2026-12-06.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  for (const item of repro.cases) {
+    const bytes = archived(item.archived_svg);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), item.archived_sha256, item.case);
+    assert.equal(item.rebuilt_sha256, item.archived_sha256, item.case);
+    assert.equal(item.match, true, item.case);
+    assert.equal(
+      createHash('sha256').update(archived(item.source)).digest('hex'),
+      item.source_sha256,
+      item.case,
+    );
+  }
+});
 
 test('current op-amp sources reproduce the four archived show sources byte-for-byte', () => {
   for (const name of ['inverting', 'noninverting']) {

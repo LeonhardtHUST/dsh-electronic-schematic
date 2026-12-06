@@ -1,0 +1,88 @@
+{
+  "schema_version": "opamp-circuitikz-repro/1.0",
+  "date": "2026-12-06",
+  "scope": "current op-amp sources compiled under bubblewrap; archived CircuitikZ SVGs reproduced byte-for-byte; not a Host runner",
+  "tools": {
+    "tex": "pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian)",
+    "dvisvgm": "3.2.1",
+    "bwrap": "0.9.0"
+  },
+  "commands": [
+    "renderSchematic(ir, { backend:\"circuitikz\", preset:\"default\", powerPresentation:{ diagram_context:\"analog_analysis\", user_settings:{ supply_pins:\"show|hide\", hidden_power_annotation:\"show\" } } })",
+    "bwrap --ro-bind / / --dev /dev --proc /proc --bind \"$WORK\" \"$WORK\" --unshare-net --die-with-parent --chdir \"$WORK\" --setenv TMPDIR \"$WORK\" --setenv HOME \"$WORK\" latex -interaction=nonstopmode -halt-on-error diagram.tex",
+    "bwrap ... dvisvgm --bbox=min --output=diagram.svg diagram.dvi"
+  ],
+  "cases": [
+    {
+      "case": "inverting-show",
+      "fixture": "tests/fixtures/opamp-inverting.ir.json",
+      "source": "circuitikz-inverting-show.tex",
+      "source_sha256": "1a9a8c4ca76926ce4568db8739a6ad5d585c456b14ddb9009c380468a315373e",
+      "archived_svg": "circuitikz-inverting-show.svg",
+      "archived_sha256": "84f6b551ed2b606634919551e6438ddc2f2533163478477923c6e9db5e1a5f16",
+      "rebuilt_sha256": "84f6b551ed2b606634919551e6438ddc2f2533163478477923c6e9db5e1a5f16",
+      "match": true,
+      "exit_codes": {
+        "latex": 0,
+        "dvisvgm": 0
+      }
+    },
+    {
+      "case": "inverting-hide",
+      "fixture": "tests/fixtures/opamp-inverting.ir.json",
+      "source": "circuitikz-inverting-hide.tex",
+      "source_sha256": "09a5235952f1de293863d9c1554047e5f2a67128584a43351d10eee545177e30",
+      "archived_svg": "circuitikz-inverting-hide.svg",
+      "archived_sha256": "08ca69adb48b6833d4d66a89cef493718b9c54d40af75e59bce96648386d219b",
+      "rebuilt_sha256": "08ca69adb48b6833d4d66a89cef493718b9c54d40af75e59bce96648386d219b",
+      "match": true,
+      "exit_codes": {
+        "latex": 0,
+        "dvisvgm": 0
+      }
+    },
+    {
+      "case": "noninverting-show",
+      "fixture": "tests/fixtures/opamp-noninverting.ir.json",
+      "source": "circuitikz-noninverting-show.tex",
+      "source_sha256": "519d49a21b758b8506be68979326b2dbe2a4c4cbd5dcdf9cd80bd31ddce207b9",
+      "archived_svg": "circuitikz-noninverting-show.svg",
+      "archived_sha256": "143672b0a00c01840f03cd454a79922bdc7007ca586af7a38de3c577fa9606f9",
+      "rebuilt_sha256": "143672b0a00c01840f03cd454a79922bdc7007ca586af7a38de3c577fa9606f9",
+      "match": true,
+      "exit_codes": {
+        "latex": 0,
+        "dvisvgm": 0
+      }
+    },
+    {
+      "case": "noninverting-hide",
+      "fixture": "tests/fixtures/opamp-noninverting.ir.json",
+      "source": "circuitikz-noninverting-hide.tex",
+      "source_sha256": "f85675c052a9fac170a1e580dc1c32ec9e14e4eb09c48f2c7f182d79bc27c5c8",
+      "archived_svg": "circuitikz-noninverting-hide.svg",
+      "archived_sha256": "78ae198a7796fa3032d05399b0fa74b0f2bdcf51ce854efb48ac6a792bbacc08",
+      "rebuilt_sha256": "78ae198a7796fa3032d05399b0fa74b0f2bdcf51ce854efb48ac6a792bbacc08",
+      "match": true,
+      "exit_codes": {
+        "latex": 0,
+        "dvisvgm": 0
+      }
+    }
+  ],
+  "logs": [
+    "repro-logs/inverting-hide-dvisvgm.log.txt",
+    "repro-logs/inverting-hide-latex.log.txt",
+    "repro-logs/inverting-show-dvisvgm.log.txt",
+    "repro-logs/inverting-show-latex.log.txt",
+    "repro-logs/noninverting-hide-dvisvgm.log.txt",
+    "repro-logs/noninverting-hide-latex.log.txt",
+    "repro-logs/noninverting-show-dvisvgm.log.txt",
+    "repro-logs/noninverting-show-latex.log.txt"
+  ],
+  "limits": [
+    "CircuitikZ only; Schemdraw op-amp outputs were not re-executed here.",
+    "Not the Host trusted runner/authorization path.",
+    "Archived SVGs remain the evidence; this record only shows they are reproducible from current sources."
+  ]
+}

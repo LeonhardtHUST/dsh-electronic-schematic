@@ -1,0 +1,5 @@
+pre-processing DVI file (format version 2)
+processing page 1
+  graphic size: 231.892666pt x 374.720689pt (81.500951mm x 131.69926mm)
+  output written to diagram.svg
+1 of 1 page converted in 0.558481 seconds
