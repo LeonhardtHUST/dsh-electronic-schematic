@@ -59,7 +59,9 @@
       "matches_expected_pin_sides": true
     },
     "historical_artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
-    "historical_polarity_matches_expected": false
+    "historical_polarity_matches_expected": false,
+    "reproduced_byte_identical": true,
+    "reproduction_note": "second bwrap latex+dvisvgm run produced the same SVG SHA-256"
   },
   "schemdraw": {
     "source": {

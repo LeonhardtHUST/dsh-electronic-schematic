@@ -12,6 +12,7 @@ test('the current CircuitikZ build keeps its source and SVG byte-identical', () 
   const manifest = readJson('manifest.json');
   assert.equal(sha256(read('circuitikz.diagram.tex')), manifest.circuitikz.source.sha256);
   assert.equal(sha256(read('circuitikz.diagram.svg')), manifest.circuitikz.artifact.sha256);
+  assert.equal(manifest.circuitikz.reproduced_byte_identical, true);
   const source = read('circuitikz.diagram.tex').toString('utf8');
   assert.match(source, /at \(1,0\) \{\$\+\$\}/u);
   assert.match(source, /at \(3,0\) \{\$-\$\}/u);

@@ -31,6 +31,7 @@ bwrap ... --setenv PYTHONPATH /tmp/schemdraw-023-target python3 -B schemdraw.dia
 
 - CircuitikZ 对照 2026-12-01 归档（`a831818a…`）的极性位置为 `false`；当前编译结果已按预期分置。
 - Schemdraw 当前输出与归档（`0cda9561…`）**逐字节相同**，说明该后端源码与产物可复现。
+- CircuitikZ 第二次独立编译得到同一 SVG SHA-256（`bcde4450…`），编译链可复现。
 
 原始回执：[`circuitikz` 回读](readback.json)、[`circuitikz` 回执](readback-receipt.json)、[`circuitikz` 极性](polarity.json)、[`schemdraw` 回读](schemdraw.readback.json)、[`schemdraw` 回执](schemdraw.readback-receipt.json)、[`schemdraw` 极性](schemdraw.polarity.json)、[`manifest.json`](manifest.json)。
 
