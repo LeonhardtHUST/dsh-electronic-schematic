@@ -4,12 +4,14 @@
 
 ## 已观察的运行
 
-| 提交                                               | 运行                                                                                              | 结果        | 失败平台                                                            |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
-| `8b1b6f4` docs(audit): 记录 S00555 独立复看        | [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | failure     | windows-latest（ubuntu-latest 亦有 1 项）                           |
-| `4407755` docs(audit): 补记矩形门原页复核          | [47594078640](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594078640) | failure     | ubuntu（`.dsh-install` 本地链接）与 windows（安装计划断言、同链接） |
-| `6b9eb95` test(ci): 修正安装计划与本地归档链接断言 | [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | **success** | 无；ubuntu 与 windows 两个 job 均通过                               |
-| 前一提交                                           | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                      |
+| 提交                                                 | 运行                                                                                              | 结果        | 失败平台                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| `8b1b6f4` docs(audit): 记录 S00555 独立复看          | [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | failure     | windows-latest（ubuntu-latest 亦有 1 项）                               |
+| `4407755` docs(audit): 补记矩形门原页复核            | [47594078640](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594078640) | failure     | ubuntu（`.dsh-install` 本地链接）与 windows（安装计划断言、同链接）     |
+| `6b9eb95` test(ci): 修正安装计划与本地归档链接断言   | [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | **success** | 无；ubuntu 与 windows 两个 job 均通过                                   |
+| `3f93671` docs(ci): 记录首次双平台通过               | [47594947280](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594947280) | **success** | 无；双平台复跑稳定                                                      |
+| `e0b21b7` test(ci): 在双平台 CI 运行 Python 证据回归 | [47595625226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47595625226) | **success** | 无；新增 `vp run check:python`，两个平台各输出 `passed 5 python checks` |
+| 前一提交                                             | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                          |
 
 日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
 
@@ -48,7 +50,7 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 
 ## 结果
 
-`6b9eb95` 的运行 `47594620458` 在 **ubuntu-latest 与 windows-latest 两个 job 上全部通过**（`vp run test`、`vp run check`、`vp run verify:client`、环境探针）。这是修复后的首次双平台通过，对应第 225–230 轮的跨平台改动。
+`6b9eb95` 的运行 `47594620458` 在 **ubuntu-latest 与 windows-latest 两个 job 上全部通过**（`vp run test`、`vp run check`、`vp run verify:client`、环境探针）。这是修复后的首次双平台通过，对应第 225–230 轮的跨平台改动。第 231 轮又把五个 Python 证据回归加入 CI（`e0b21b7`，运行 `47595625226`），两个平台各输出 `passed 5 python checks`。
 
 仍未验证：安装脚本 `--dry-run` 真机冒烟、安装后工作台加载、真实 Reader 与后端执行。CI 通过不等于发布或运行时放行。
 

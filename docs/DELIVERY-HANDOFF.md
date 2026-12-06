@@ -58,7 +58,7 @@
 
 ## 当前工作树检查点
 
-- 第 230 轮经用户授权推送并在 GitHub Actions 上取得首次双平台通过：[运行 47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458)（`6b9eb95`）的 ubuntu-latest 与 windows-latest 两个 job 全部通过（test／check／verify:client／环境探针）。此前 `47594078640` 暴露并修复了两类问题：`.dsh-install` 本地归档链接不应要求 CI 存在；安装计划断言应按 `renderCommand` 的平台结果比较。CI 通过仍不等于安装、Reader 或后端验收。
+- 第 230 轮经用户授权推送并在 GitHub Actions 上取得首次双平台通过：[运行 47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458)（`6b9eb95`）的 ubuntu-latest 与 windows-latest 两个 job 全部通过（test／check／verify:client／环境探针）。此前 `47594078640` 暴露并修复了两类问题：`.dsh-install` 本地归档链接不应要求 CI 存在；安装计划断言应按 `renderCommand` 的平台结果比较。第 231 轮把五个 Python 证据回归加入双平台 CI（`e0b21b7`，运行 `47595625226`：两个平台各 `passed 5 python checks`）；CI 通过仍不等于安装、Reader 或后端验收。
 
 - 第 229 轮直接以 `office_render` 140 DPI 复核 GB/T 4728.12 PDF 54：S01566／S01567 均为矩形框加 `≥1`／`&`、左省略点输入与右输出线；S01566 的「1」替代规则与 S01567 续页字段与既有记录一致。
 
