@@ -1,0 +1,44 @@
+{
+  "schema_version": "eda-client-netlist-rebuild/1.0",
+  "date": "2026-12-06",
+  "scope": "rebuilt single-page RLC fixture opened in the real client; original client-exported ENET archived",
+  "client": {
+    "name": "嘉立创EDA(专业版)",
+    "version": "V4.1.105",
+    "transport": "CDP 9222 via lceda-connect CLI"
+  },
+  "project": {
+    "name": "dsh-passive-fixture",
+    "pages": ["P1"],
+    "pcb": ["PCB1"]
+  },
+  "build": {
+    "tool": "lceda-connect 0.4.6 eprj3 build --schematic-only",
+    "design": "scripts/export-eprj3-design.mjs over docs/evidence/eprj3-passive/rlc-passive.ir.json",
+    "deterministic": false,
+    "erc_warnings": ["VIN has no power flag", "VOUT has no power flag"]
+  },
+  "export": {
+    "api": "A.sch_ManufactureData.getNetlistFile(\"dsh-passive-fixture\")",
+    "version": "2.0.0",
+    "bytes": 7658,
+    "sha256": "9692dbd3d6f6efdf8cca9a466dc1c4728266d6cca31231f6a4596f95a4ae76be",
+    "file": "dsh-passive-fixture.enet"
+  },
+  "verification": {
+    "command": "vp exec node scripts/verify-client-netlist.mjs docs/evidence/eda-client-netlist-rebuild-2026-12-06/dsh-passive-fixture.enet docs/evidence/eda-client-netlist/groups.expected.json",
+    "matches": true,
+    "nets": ["MID", "REF", "VIN", "VOUT"]
+  },
+  "historical_build": {
+    "date": "2026-12-01",
+    "sha256": "252e78e2b6f23f4f4a0a4426e959f9c4f1907c466759d314a174b5715ea46042",
+    "bytes": 7658,
+    "status": "not byte-reproduced by this rebuild; its sanitized copy remains content-checked only"
+  },
+  "limits": [
+    "Single-page fixture only; hierarchy reuse, PCB routing and PCB DRC are not covered.",
+    "Layout and interior UUIDs differ from the 2026-12-01 build, so the ENET bytes differ while the four groups match.",
+    "Archived bytes are a synthetic fixture, not a user design."
+  ]
+}

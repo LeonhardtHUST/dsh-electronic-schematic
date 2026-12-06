@@ -64,13 +64,13 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 以下项不能靠本地继续推进，需要环境或授权；命令与判定标准已就绪，条件满足即可执行。
 
-| 项                                    | 需要的条件                                                                                                                                                 | 就绪的入口                                                                                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 同纸本照片的 Reader→人工复核→重绘闭环 | 同一母本的实拍与独立人工盲标，再获准把照片派发到已注册 vision 路由。已有弧桥母本及同版式裸 X 对照                                                          | [真图 Reader 规程](READER-ACCEPTANCE.md)、[可打印母本](evidence/reader-review-fixture/README.md)                                                       |
-| 新版 Web Token 三组对照               | Web 尚未采集；用户要求停止 ego，不再操作。隔离 headless 补齐 Session Controller 后已完成 30/30，不能替代 Web。首采失败记录保留                             | [Token 规程](TOKEN-BASELINE.md)、[隔离 Headless 回执](evidence/t16-rc5-isolated-go/README.md)                                                          |
-| 原始 JLCEDA `.enet` 落盘归档          | 固定两页夹具的**原始 ENET 已归档**（2026-12-06 重建，7,678 字节，`07417d39…`，8 端子核对通过）；历史 `a5092378…` 构建未被逐字节复现，其他夹具/版本仍需导出 | [重建原始导出](evidence/eda-client-two-page-rebuild-2026-12-06/README.md)、[客户端验收](evidence/eprj3-passive/README.md#windows-客户端全工程网表验收) |
-| Host 受信 runner 与逐次授权           | 部署方注入隔离 runner 与授权策略                                                                                                                           | [执行边界](RENDER-EXECUTION.md)、[仿真边界](SIMULATION-ACCEPTANCE.md)                                                                                  |
-| 逐图元标准核验                        | 标准原件已补齐并做条目核对（[记录](standards-audit/README.md)、[版权边界](standards-audit/licence.md)）；仍缺逐图元原图比对、独立复核签署与法务确认        | [材料盘点](SYMBOL-AUDIT.md#标准条目核对2026-12-01仍非运行时放行)                                                                                       |
+| 项                                    | 需要的条件                                                                                                                                                                                                     | 就绪的入口                                                                                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 同纸本照片的 Reader→人工复核→重绘闭环 | 同一母本的实拍与独立人工盲标，再获准把照片派发到已注册 vision 路由。已有弧桥母本及同版式裸 X 对照                                                                                                              | [真图 Reader 规程](READER-ACCEPTANCE.md)、[可打印母本](evidence/reader-review-fixture/README.md)                                            |
+| 新版 Web Token 三组对照               | Web 尚未采集；用户要求停止 ego，不再操作。隔离 headless 补齐 Session Controller 后已完成 30/30，不能替代 Web。首采失败记录保留                                                                                 | [Token 规程](TOKEN-BASELINE.md)、[隔离 Headless 回执](evidence/t16-rc5-isolated-go/README.md)                                               |
+| 原始 JLCEDA `.enet` 落盘归档          | 固定**单页与两页**夹具的原始 ENET 已归档（2026-12-06 重建：单页 7,658 字节 `9692dbd3…`、两页 7,678 字节 `07417d39…`，分组核对均通过）；历史 `252e78e2…`／`a5092378…` 构建未被逐字节复现，其他夹具/版本仍需导出 | [单页重建](evidence/eda-client-netlist-rebuild-2026-12-06/README.md)、[两页重建](evidence/eda-client-two-page-rebuild-2026-12-06/README.md) |
+| Host 受信 runner 与逐次授权           | 部署方注入隔离 runner 与授权策略                                                                                                                                                                               | [执行边界](RENDER-EXECUTION.md)、[仿真边界](SIMULATION-ACCEPTANCE.md)                                                                       |
+| 逐图元标准核验                        | 标准原件已补齐并做条目核对（[记录](standards-audit/README.md)、[版权边界](standards-audit/licence.md)）；仍缺逐图元原图比对、独立复核签署与法务确认                                                            | [材料盘点](SYMBOL-AUDIT.md#标准条目核对2026-12-01仍非运行时放行)                                                                            |
 
 ## 真实模型运行的环境结论（2026-12-01 复核）
 
@@ -80,6 +80,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 - 新版 T16 已在[隔离 headless](evidence/t16-rc5-isolated-go/README.md)用同一候选包完成三臂，并归档脱敏请求级证据；共 30 条匹配的路由、输入及宿主工具快照。Web 的工作台激活仍是 profile 级，单开新会话不隔离其他两臂；没有操作 ego 或改动 Web profile，Web 专项仍缺证。
 
 ## 当前工作树检查点
+
+- 第 257 轮补上**固定单页夹具**的原始 ENET：重建 `.eprj3`、在客户端打开并导出 7,658 字节（SHA-256 `9692dbd3…`），四网八端子核对通过；历史 `252e78e2…` 未逐字节复现，边界已记录。
 
 - 第 253 轮补上固定两页夹具的**原始 ENET**：重建 `.eprj3`、在客户端打开并导出 7,678 字节（SHA-256 `07417d39…`），`verify-eprj3-bound-pages-enet.mjs` 核对 8 端子与网名通过；历史 `a5092378…` 未被逐字节复现，差异已记录。
 

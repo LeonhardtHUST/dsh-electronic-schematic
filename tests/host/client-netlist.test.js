@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   mkdtempSync,
   readFileSync,
@@ -23,6 +24,28 @@ test('the archived client netlist matches the expected four groups', () => {
   const expected = read('docs/evidence/eda-client-netlist/groups.expected.json');
   const report = compareGroups(actual, expected);
   assert.equal(report.matches, true, JSON.stringify(report.rows.filter((r) => !r.matches)));
+  assert.deepEqual(
+    report.rows.map(({ net }) => net),
+    ['MID', 'REF', 'VIN', 'VOUT'],
+  );
+});
+
+test('the archived rebuilt single-page ENET still matches the four groups', () => {
+  const file = fileURLToPath(
+    new URL(
+      '../../docs/evidence/eda-client-netlist-rebuild-2026-12-06/dsh-passive-fixture.enet',
+      import.meta.url,
+    ),
+  );
+  const bytes = readFileSync(file);
+  assert.equal(bytes.length, 7658);
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    '9692dbd3d6f6efdf8cca9a466dc1c4728266d6cca31231f6a4596f95a4ae76be',
+  );
+  const expected = read('docs/evidence/eda-client-netlist/groups.expected.json');
+  const report = compareGroups(groupsFromEnet(JSON.parse(bytes.toString('utf8'))), expected);
+  assert.equal(report.matches, true, JSON.stringify(report.rows.filter((row) => !row.matches)));
   assert.deepEqual(
     report.rows.map(({ net }) => net),
     ['MID', 'REF', 'VIN', 'VOUT'],
