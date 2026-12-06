@@ -1,0 +1,32 @@
+{
+  "schema": "sidecar-flat-two-sheet-groups/1.0",
+  "project": "dsh-flat-two-sheet-fixture",
+  "sheets": [
+    {
+      "sheet": "SourceSheet",
+      "nets": [
+        {
+          "name": "BUS",
+          "pins": ["C1.1", "R1.1"]
+        },
+        {
+          "name": "REF_A",
+          "pins": ["C1.2", "R1.2"]
+        }
+      ]
+    },
+    {
+      "sheet": "LoadSheet",
+      "nets": [
+        {
+          "name": "BUS",
+          "pins": ["L1.1", "R2.1"]
+        },
+        {
+          "name": "RETURN_B",
+          "pins": ["L1.2", "R2.2"]
+        }
+      ]
+    }
+  ]
+}
