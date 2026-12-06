@@ -87,6 +87,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 2026-12-06 按用户授权用 ego 访问 `https://agent.ts.leonhardt.tech/`：页面完整加载（New Session／OpenCode Go／Workspaces）；打开 Plugins 面板时显示「Could not read all plugins, possibly due to a network problem」，只列出内置插件设置。未安装插件、未创建会话、未改动该实例；这不是插件兼容性或 Token 证据。另已生成 [Reader 纸本打印包](evidence/reader-print-pack/README.md)（160×105 mm，300 dpi）。
+
 - 第 272 轮归档混合门复跑：三份冻结源码在 bwrap 中重新编译/执行，三份归档 SVG 全部逐字节复现；矩形门仍属非严格候选（[记录](evidence/mixed-gates-source/repro-2026-12-06.json)）。
 
 - 第 271 轮复跑固定 RLC 的 ngspice 工作点：当前 `exportSpice` 网表与归档 `schematic.cir` 逐字节相同（`319c5c04…`），bwrap 隔离下 `ngspice-42` 得到相同 `.op` 值；日志、回执与回归入库（[复跑](evidence/rlc-ngspice/repro-2026-12-06.json)）。
