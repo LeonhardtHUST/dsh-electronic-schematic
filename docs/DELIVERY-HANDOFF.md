@@ -87,6 +87,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 283 轮补平板双页客户端网表：`dsh-flat-two-sheet-fixture` 整工程导出 7,530 字节（`122b8420…`），`BUS` 跨页合并、`REF_A`/`RETURN_B` 分组全部通过；归档与回归入库（本地提交，未推送）。
+
 - 第 282 轮补第三个客户端网表夹具：`dsh-rc-fixture` 单页导出 6,022 字节（`cf647512…`），三网六端子核对通过；归档与回归入库。
 
 - 2026-12-06 按用户授权用 ego 访问 `https://agent.ts.leonhardt.tech/`：页面完整加载（New Session／OpenCode Go／Workspaces）；打开 Plugins 面板时显示「Could not read all plugins, possibly due to a network problem」，只列出内置插件设置。未安装插件、未创建会话、未改动该实例；这不是插件兼容性或 Token 证据。另已生成 [Reader 纸本打印包](evidence/reader-print-pack/README.md)（160×105 mm，300 dpi）。

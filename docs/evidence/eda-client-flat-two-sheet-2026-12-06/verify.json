@@ -1,0 +1,23 @@
+{
+  "matches": true,
+  "rows": [
+    {
+      "net": "BUS",
+      "actual": ["C1.1", "L1.1", "R1.1", "R2.1"],
+      "expected": ["C1.1", "L1.1", "R1.1", "R2.1"],
+      "matches": true
+    },
+    {
+      "net": "REF_A",
+      "actual": ["C1.2", "R1.2"],
+      "expected": ["C1.2", "R1.2"],
+      "matches": true
+    },
+    {
+      "net": "RETURN_B",
+      "actual": ["L1.2", "R2.2"],
+      "expected": ["L1.2", "R2.2"],
+      "matches": true
+    }
+  ]
+}

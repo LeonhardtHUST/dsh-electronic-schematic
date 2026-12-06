@@ -11,6 +11,7 @@
 | 单页夹具 ENET   | [netlist-rebuild](evidence/eda-client-netlist-rebuild-2026-12-06/README.md)   | 7,658 字节，`9692dbd3…`，四网八端子通过                                                                                         | 真实客户端 V4.1.105，CDP API 导出                                |
 | 两页夹具 ENET   | [two-page-rebuild](evidence/eda-client-two-page-rebuild-2026-12-06/README.md) | 7,678 字节，`07417d39…`，四网八端子通过                                                                                         | 同上                                                             |
 | RC 夹具 ENET    | [rc-netlist](evidence/eda-client-netlist-rc-2026-12-06/README.md)             | 6,022 字节，`cf647512…`，三网六端子通过                                                                                         | 真实客户端 V4.1.105，CDP API 导出                                |
+| 平板双页 ENET   | [flat-two-sheet](evidence/eda-client-flat-two-sheet-2026-12-06/README.md)     | 7,530 字节，`122b8420…`，三网八端子通过                                                                                         | 真实客户端 V4.1.105，CDP API 导出                                |
 | 当前候选安装    | [installed-current](evidence/installed-current-2026-12-06/README.md)          | 458,540 字节，`65a523c8…`，五项检查通过                                                                                         | 临时 `DSH_HOME`，未加载工作台                                    |
 
 ## 复算入口

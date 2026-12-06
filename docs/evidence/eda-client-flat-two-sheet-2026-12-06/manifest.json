@@ -1,0 +1,38 @@
+{
+  "schema_version": "eda-client-flat-two-sheet/1.0",
+  "date": "2026-12-06",
+  "scope": "flat two-sheet fixture opened in the real client; original whole-project ENET archived",
+  "client": {
+    "name": "嘉立创EDA(专业版)",
+    "version": "V4.1.105",
+    "transport": "CDP 9222 via lceda-connect CLI"
+  },
+  "project": {
+    "name": "dsh-flat-two-sheet-fixture",
+    "pages": ["SourceSheet", "LoadSheet"],
+    "pcb": ["PCB1"]
+  },
+  "build": {
+    "tool": "lceda-connect 0.4.6 eprj3 build",
+    "design": "docs/evidence/eprj3-passive/flat-two-sheet.design.json",
+    "drc": "100/100 placed-only",
+    "netcheck": "OK — 8 pins"
+  },
+  "export": {
+    "api": "A.sch_ManufactureData.getNetlistFile(\"dsh-flat-two-sheet-fixture\")",
+    "version": "2.0.0",
+    "bytes": 7530,
+    "sha256": "122b842053816ff5da3629234bdf4721de455bd09a69a9453c5bdfb619b53e45",
+    "file": "dsh-flat-two-sheet-fixture.enet"
+  },
+  "verification": {
+    "command": "vp exec node scripts/verify-client-netlist.mjs ...",
+    "matches": true,
+    "nets": ["BUS", "REF_A", "RETURN_B"]
+  },
+  "observation": "The whole-project export merges BUS across both pages and keeps REF_A/RETURN_B as named groups; this is a flat project, not a hierarchy test.",
+  "limits": [
+    "Synthetic flat two-sheet fixture; no hierarchy, cross-page binding, routing or DRC beyond placed-only.",
+    "Not a Host runner, licensing or standards verdict."
+  ]
+}

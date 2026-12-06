@@ -74,6 +74,28 @@ test('the archived rebuilt RC ENET matches its three groups', () => {
   );
 });
 
+test('the archived flat two-sheet ENET keeps BUS merged and the two return groups', () => {
+  const file = fileURLToPath(
+    new URL(
+      '../../docs/evidence/eda-client-flat-two-sheet-2026-12-06/dsh-flat-two-sheet-fixture.enet',
+      import.meta.url,
+    ),
+  );
+  const bytes = readFileSync(file);
+  assert.equal(bytes.length, 7530);
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    '122b842053816ff5da3629234bdf4721de455bd09a69a9453c5bdfb619b53e45',
+  );
+  const expected = read('docs/evidence/eda-client-flat-two-sheet-2026-12-06/groups.expected.json');
+  const report = compareGroups(groupsFromEnet(JSON.parse(bytes.toString('utf8'))), expected);
+  assert.equal(report.matches, true, JSON.stringify(report.rows.filter((row) => !row.matches)));
+  assert.deepEqual(
+    report.rows.map(({ net }) => net),
+    ['BUS', 'REF_A', 'RETURN_B'],
+  );
+});
+
 test('a shorted or missing pin is reported, not smoothed over', () => {
   const expected = read('docs/evidence/eda-client-netlist/groups.expected.json');
   const broken = read('docs/evidence/eda-client-netlist/enet-sanitized.json');
