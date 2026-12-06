@@ -30,6 +30,7 @@ const HEAVY_ACTIONS = ACTIONS.filter(
       'simulate_execute',
       'render_execute',
       'confirm_crossing',
+      'save_settings',
     ].includes(action),
 );
 const HEAVY_PARAMETERS = {

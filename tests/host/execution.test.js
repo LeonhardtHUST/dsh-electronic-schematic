@@ -10,6 +10,7 @@ import {
   validateSettingsPatch,
 } from '../../src/host/config.js';
 import { buildBwrapArgs, createExecutionRuntime } from '../../src/host/execution.js';
+import { HEAVY_ACTIONS } from '../../src/host/tools.js';
 import { renderSchematic } from '../../src/render/index.js';
 
 const ir = JSON.parse(
@@ -33,6 +34,13 @@ test('backend execution is opt-in and refuses by default', async () => {
   const on = createExecutionRuntime({ readConfig: () => ({ allowBackendExecution: true }) });
   assert.equal(await on.authorizeRender(), true);
   assert.equal(await on.authorizeSimulation(), true);
+});
+
+test('the model tool cannot save settings or run backends', () => {
+  assert.equal(HEAVY_ACTIONS.includes('save_settings'), false);
+  assert.equal(HEAVY_ACTIONS.includes('render_execute'), false);
+  assert.equal(HEAVY_ACTIONS.includes('simulate_execute'), false);
+  assert.equal(HEAVY_ACTIONS.includes('settings'), true);
 });
 
 test('the setting validates and defaults to false', () => {
