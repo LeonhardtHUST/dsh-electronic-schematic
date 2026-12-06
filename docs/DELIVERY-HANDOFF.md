@@ -80,6 +80,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 245 轮直接复核 IEC 快照 PDF 21–24：S00019/S00020 与 S00021/S00022 分别互列「其他形式」，S00021 用无点 T、S00022 用实心点四臂；双 T 的两种形式不是连接与未连接的对照。
+
 - 第 244 轮直接复核 IEC 快照 PDF 1153 的 S01467：圆在输出侧、`Shape class: Circles`，`Applied in` 含 S01579，备注允许连接线穿过非圆；状态 0 仍不是 SPICE 节点 0。
 
 - 第 243 轮直接复核 IEC 快照 PDF 193–194：S00205 圆内横向直径（与引线垂直）、S00206 纵向直径（与引线共线），均为 Circles/Lines 的功能图符号，图例无极性或箭头标记。
