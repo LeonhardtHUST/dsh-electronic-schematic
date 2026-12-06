@@ -1,0 +1,23 @@
+{
+  "schema": "sidecar-rc-groups/1.0",
+  "project": "dsh-rc-fixture",
+  "sheets": [
+    {
+      "sheet": "P1",
+      "nets": [
+        {
+          "name": "REF",
+          "pins": ["C1.2", "R2.2"]
+        },
+        {
+          "name": "VIN",
+          "pins": ["R1.1", "R2.1"]
+        },
+        {
+          "name": "VOUT",
+          "pins": ["C1.1", "R1.2"]
+        }
+      ]
+    }
+  ]
+}
