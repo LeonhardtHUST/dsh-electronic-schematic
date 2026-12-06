@@ -1,5 +1,5 @@
 {
-  "schema_version": "rlc-current-build/1.0",
+  "schema_version": "rlc-current-build/1.1",
   "date": "2026-12-06",
   "scope": "current built-in RLC sources compiled/executed under bubblewrap; not a Host runner",
   "fixture": "tests/fixtures/rlc-series-parallel.ir.json",
@@ -7,7 +7,7 @@
     "tex": "pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian)",
     "dvisvgm": "3.2.1",
     "bwrap": "0.9.0",
-    "python": "system python3 with uv-installed schemdraw 0.23 target"
+    "schemdraw": "0.23 (installed into a temporary target directory with uv; not vendored)"
   },
   "circuitikz": {
     "source": {
@@ -20,48 +20,8 @@
       "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b",
       "bytes": 23020
     },
-    "groups": [
-      {
-        "terminals": [
-          ["V1", "1"],
-          ["R1", "1"]
-        ],
-        "referenceGround": false
-      },
-      {
-        "terminals": [
-          ["V1", "2"],
-          ["L1", "2"],
-          ["C1", "2"]
-        ],
-        "referenceGround": true
-      },
-      {
-        "terminals": [
-          ["R1", "2"],
-          ["L1", "1"],
-          ["C1", "1"]
-        ],
-        "referenceGround": false
-      }
-    ],
-    "polarity": {
-      "placement_measurement": "translated-text-anchors",
-      "body_horizontal_span": ["24.1836", "47.9961"],
-      "positive": {
-        "anchor": ["4.158474", "-36.876301"],
-        "side_of_centre": "left"
-      },
-      "negative": {
-        "anchor": ["60.852074", "-36.876301"],
-        "side_of_centre": "right"
-      },
-      "matches_expected_pin_sides": true
-    },
-    "historical_artifact_sha256": "a831818a2acc6d3416cb07500fafb0f9117c0835d7884acef056f4d298a21a1c",
-    "historical_polarity_matches_expected": false,
-    "reproduced_byte_identical": true,
-    "reproduction_note": "second bwrap latex+dvisvgm run produced the same SVG SHA-256"
+    "receipt": "readback-receipt.json",
+    "polarity": "polarity.json"
   },
   "schemdraw": {
     "source": {
@@ -74,54 +34,49 @@
       "sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
       "bytes": 5262
     },
-    "groups": [
-      {
-        "terminals": [
-          ["V1", "1"],
-          ["R1", "1"]
-        ],
-        "referenceGround": false
-      },
-      {
-        "terminals": [
-          ["V1", "2"],
-          ["L1", "2"],
-          ["C1", "2"]
-        ],
-        "referenceGround": true
-      },
-      {
-        "terminals": [
-          ["R1", "2"],
-          ["L1", "1"],
-          ["C1", "1"]
-        ],
-        "referenceGround": false
-      }
-    ],
-    "polarity": {
-      "placement_measurement": "library-stroke-centres",
-      "body_horizontal_span": ["54", "90"],
-      "positive": {
-        "anchor": ["63", "-0"],
-        "side_of_centre": "left",
-        "inside_horizontal_span": true
-      },
-      "negative": {
-        "anchor": ["81", "0"],
-        "side_of_centre": "right",
-        "inside_horizontal_span": true
-      },
-      "matches_expected_pin_sides": true
-    },
+    "receipt": "schemdraw.readback-receipt.json",
+    "polarity": "schemdraw.polarity.json",
     "historical_artifact_sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
     "artifact_reproduced_byte_identical": true
   },
-  "commands": [
-    "bwrap --ro-bind / / --dev /dev --proc /proc --bind WORK WORK --unshare-net --die-with-parent --chdir WORK --setenv TMPDIR WORK --setenv HOME WORK latex -interaction=nonstopmode -halt-on-error diagram.tex",
-    "bwrap ... dvisvgm --bbox=min --output=diagram.svg diagram.dvi",
-    "bwrap ... --setenv PYTHONPATH /tmp/schemdraw-023-target python3 -B diagram.py"
-  ],
+  "reproduction": {
+    "circuitikz": {
+      "first": {
+        "svg": "circuitikz.diagram.svg",
+        "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b"
+      },
+      "second": {
+        "svg": "circuitikz.diagram.repro.svg",
+        "sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b"
+      },
+      "logs": ["logs/latex-first.log", "logs/dvisvgm-first.log", "logs/latex-repro.log"],
+      "exit_codes": {
+        "latex_first": 0,
+        "dvisvgm_first": 0,
+        "latex_second": 0,
+        "dvisvgm_second": 0
+      },
+      "note": "two independent compilations produced the same SVG bytes; the DVI files differ only in the embedded timestamp"
+    },
+    "schemdraw": {
+      "svg": "schemdraw.diagram.svg",
+      "sha256": "0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c",
+      "logs": ["logs/schemdraw-run.log"],
+      "exit_codes": {
+        "python": 0
+      }
+    }
+  },
+  "commands": {
+    "circuitikz": [
+      "bwrap --ro-bind / / --dev /dev --proc /proc --bind \"$WORK\" \"$WORK\" --unshare-net --die-with-parent --chdir \"$WORK\" --setenv TMPDIR \"$WORK\" --setenv HOME \"$WORK\" latex -interaction=nonstopmode -halt-on-error circuitikz.diagram.tex",
+      "bwrap ... dvisvgm --bbox=min --output=circuitikz.diagram.svg circuitikz.diagram.dvi"
+    ],
+    "schemdraw": [
+      "bwrap ... --setenv PYTHONPATH /tmp/schemdraw-023-target python3 -B schemdraw.diagram.py",
+      "the script writes diagram.svg; it was renamed to schemdraw.diagram.svg for the archive"
+    ]
+  },
   "limits": [
     "Compiled/executed under bubblewrap with no network; not the Host trusted runner/authorization path.",
     "Fixed RLC fixture only; no other circuits, hardware, or standards certification.",

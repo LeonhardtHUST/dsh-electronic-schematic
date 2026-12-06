@@ -81,6 +81,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 261 轮按 Flash `high` 复核加固当前构建证据：归档第二次编译 SVG／日志／退出码，新增 `readback-polarity.py`（摘要绑定）并按真实回读与极性复算重写测试；更正归档日期与命令文件名。
+
 - 第 260 轮核对运放归档：当前渲染器重新生成两夹具 × 两后端的 show 源码，与归档逐字节相同；新增回归锁定，归档 SVG 仍对应当前源码。
 
 - 第 258 轮在 bwrap 隔离执行**当前 RLC 双后端源码**：CircuitikZ 编译后 `+`／`−` 左/右分置、三组端子一致；Schemdraw 当前输出与归档**逐字节相同**（[证据](evidence/rlc-current-2026-12-06/README.md)）。这是隔离执行证据，不是 Host runner。

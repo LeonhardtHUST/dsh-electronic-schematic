@@ -1,13 +1,22 @@
 {
-  "placement_measurement": "translated-text-anchors",
-  "body_horizontal_span": ["24.1836", "47.9961"],
-  "positive": {
-    "anchor": ["4.158474", "-36.876301"],
-    "side_of_centre": "left"
-  },
-  "negative": {
-    "anchor": ["60.852074", "-36.876301"],
-    "side_of_centre": "right"
-  },
-  "matches_expected_pin_sides": true
+  "schema": "rlc-current-polarity/1.0",
+  "scope": "current-build-placement-only-no-electrical-or-standards-verdict",
+  "artifact_sha256": "bcde4450f3aac5d9d2678bfe1dcb9f64a6b6e8307b1df5dabd84c0eed0da8e7b",
+  "backend": "circuitikz",
+  "expected_convention": "this fixture is drawn left-positive, right-negative",
+  "measurement": {
+    "placement_measurement": "translated-text-anchors",
+    "body_horizontal_span": ["24.1836", "47.9961"],
+    "positive": {
+      "anchor": ["4.158474", "-36.876301"],
+      "side_of_centre": "left",
+      "inside_horizontal_span": false
+    },
+    "negative": {
+      "anchor": ["60.852074", "-36.876301"],
+      "side_of_centre": "right",
+      "inside_horizontal_span": false
+    },
+    "matches_expected_pin_sides": true
+  }
 }
