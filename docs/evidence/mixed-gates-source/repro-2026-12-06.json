@@ -1,0 +1,66 @@
+{
+  "schema_version": "mixed-gates-repro/1.0",
+  "date": "2026-12-06",
+  "scope": "current mixed-gate sources compiled/executed under bubblewrap; archived SVGs reproduced byte-for-byte; not a Host runner",
+  "tools": {
+    "tex": "pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian)",
+    "dvisvgm": "3.2.1",
+    "bwrap": "0.9.0",
+    "schemdraw": "0.23 (temporary uv target)"
+  },
+  "cases": [
+    {
+      "name": "circuitikz-default",
+      "backend": "circuitikz",
+      "source": "circuitikz-default/diagram.tex",
+      "source_sha256": "93cd80267871ca0779dded4e4872c8dde2003180b289e85d03de1d2310bfe7ae",
+      "archived_svg": "circuitikz-default/diagram.svg",
+      "archived_sha256": "354bbd77a87878d7b0d615c2b291c2ee7f39573c14a495c18a899c977751451a",
+      "rebuilt_sha256": "354bbd77a87878d7b0d615c2b291c2ee7f39573c14a495c18a899c977751451a",
+      "match": true,
+      "exit_codes": {
+        "latex": 0,
+        "dvisvgm": 0
+      }
+    },
+    {
+      "name": "circuitikz-rectangular",
+      "backend": "circuitikz",
+      "source": "circuitikz-rectangular/diagram.tex",
+      "source_sha256": "3283be7b97469b6ad8a832e89f23da2c756e0f4e3bfaae9394a9143800cc235c",
+      "archived_svg": "circuitikz-rectangular/diagram.svg",
+      "archived_sha256": "1a0843bf997458430bbe30933148f71e9ccfd70969c1633b246cfdc0f78b3304",
+      "rebuilt_sha256": "1a0843bf997458430bbe30933148f71e9ccfd70969c1633b246cfdc0f78b3304",
+      "match": true,
+      "exit_codes": {
+        "latex": 0,
+        "dvisvgm": 0
+      }
+    },
+    {
+      "name": "schemdraw-default",
+      "backend": "schemdraw",
+      "source": "schemdraw-default/diagram.py",
+      "source_sha256": "639b4ac22c6c9dd2e85baec7ffb55a9cd95ebc37f87b142dd8c4e5c9440efbe6",
+      "archived_svg": "schemdraw-default/diagram.svg",
+      "archived_sha256": "4c76e692e5f3ce452d4b6dfd636ecdf56eebe5beb92935f3e77e7b36bac86a64",
+      "rebuilt_sha256": "4c76e692e5f3ce452d4b6dfd636ecdf56eebe5beb92935f3e77e7b36bac86a64",
+      "match": true,
+      "exit_codes": {
+        "python": 0
+      }
+    }
+  ],
+  "logs": [
+    "repro-logs/circuitikz-default-dvisvgm.log.txt",
+    "repro-logs/circuitikz-default-latex.log.txt",
+    "repro-logs/circuitikz-rectangular-dvisvgm.log.txt",
+    "repro-logs/circuitikz-rectangular-latex.log.txt",
+    "repro-logs/schemdraw-default-run.log.txt"
+  ],
+  "limits": [
+    "Fixed mixed-gate fixture only; rectangular gates remain non-strict candidates.",
+    "Not the Host trusted runner/authorization path.",
+    "Archived SVGs remain the evidence; this record only shows they are reproducible from current sources."
+  ]
+}
