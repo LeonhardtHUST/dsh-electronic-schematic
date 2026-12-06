@@ -4,7 +4,7 @@
 
 恢复基线为 `c36c536`，检出时工作树干净，未推送。**当前本地检查点**：HEAD `8b5d496`，工作树仅保留运放五文件暂存补丁（提交调用曾获 `review-timeout`，未重试），远端 `master` 停在 `8b1b6f4`，本地领先若干提交且未推送。以 [T01–T18 证据表](ACCEPTANCE.md) 逐行重数：**18 项限定 `PASS`**，其他状态为 0；先前摘要误写为 19。总体 DoD 未达到。
 
-近期增量（2026-12-01）：本地标准文献补齐并完成条目级与图元级核对（[记录](standards-audit/README.md)）；参考地、运放等边三角、电感半圆按文本与图修正，并纳入 10 项几何可复算审计；[逐图元机器记录](standards-audit/glyph-records.yaml) 保留 17 条技术复核笔记，许可待确认、`runtime_release: false`；严格预设不再按类型放行，仍返回 `SYMBOL_UNVERIFIED`。独立复核 5 轮：[P2 证据](audits/p2-independent-review.md)、[标准引文](audits/standards-citations-review.md)、[签署核对](audits/glyph-signoff.md)及[复签](audits/glyph-signoff-round2.md)/[窄范围](audits/glyph-signoff-round4.md)/[第五轮](audits/glyph-signoff-round5.md)，处置见 [audits 索引](audits/README.md)。当前全量离线回归 **1,463 项**、`vp check` 无告警；CI 尚无修复后的新运行。EDA 客户端线（2026-12-01）：在 Windows 宿主的嘉立创EDA专业版 V4.1.105 上打开重建的单页与两页工程，取得客户端单页网表及两页整工程网表（[单页](evidence/eda-client-netlist/README.md)、[两页](evidence/eda-client-two-page/README.md)）；固定平面投影的两组跨页绑定与分开的两组局部网在客户端整工程读数中均保留；目标网名在生成阶段已分配。两次内存 `.enet` 文件对象均与各自的 API 读数逐字节相同；原件未下载落盘，归档为去标识读数和摘要。两份清单均记录客户端原理图检查 0 条，单页侧车 ERC 报 2 条 `W001`（规则集不同；没有 PCB DRC 验收）。客户端截图见 [eda-client-shots](evidence/eda-client-shots/README.md)。核验结束后已关闭本次启动的全部客户端进程（此前客户端未运行，状态已还原），CDP 端点不再存在；下次需要时用 `lceda-connect cdp start` 或 `lceda-pro --remote-debugging-port=9222` 重新启动。
+近期增量（2026-12-01）：本地标准文献补齐并完成条目级与图元级核对（[记录](standards-audit/README.md)）；参考地、运放等边三角、电感半圆按文本与图修正，并纳入 10 项几何可复算审计；[逐图元机器记录](standards-audit/glyph-records.yaml) 保留 17 条技术复核笔记，许可待确认、`runtime_release: false`；严格预设不再按类型放行，仍返回 `SYMBOL_UNVERIFIED`。独立复核 5 轮：[P2 证据](audits/p2-independent-review.md)、[标准引文](audits/standards-citations-review.md)、[签署核对](audits/glyph-signoff.md)及[复签](audits/glyph-signoff-round2.md)/[窄范围](audits/glyph-signoff-round4.md)/[第五轮](audits/glyph-signoff-round5.md)，处置见 [audits 索引](audits/README.md)。当前全量离线回归 **1,468 项**、`vp check` 无告警；CI 已在 ubuntu 与 windows 双平台通过（见 [CI 检查点](CHECKPOINT-CI.md)）。EDA 客户端线（2026-12-01）：在 Windows 宿主的嘉立创EDA专业版 V4.1.105 上打开重建的单页与两页工程，取得客户端单页网表及两页整工程网表（[单页](evidence/eda-client-netlist/README.md)、[两页](evidence/eda-client-two-page/README.md)）；固定平面投影的两组跨页绑定与分开的两组局部网在客户端整工程读数中均保留；目标网名在生成阶段已分配。两次内存 `.enet` 文件对象均与各自的 API 读数逐字节相同；原件未下载落盘，归档为去标识读数和摘要。两份清单均记录客户端原理图检查 0 条，单页侧车 ERC 报 2 条 `W001`（规则集不同；没有 PCB DRC 验收）。客户端截图见 [eda-client-shots](evidence/eda-client-shots/README.md)。核验结束后已关闭本次启动的全部客户端进程（此前客户端未运行，状态已还原），CDP 端点不再存在；下次需要时用 `lceda-connect cdp start` 或 `lceda-pro --remote-debugging-port=9222` 重新启动。
 
 安装后终检：[归档 `0cb9497b…`](evidence/installed-final-smoke.json) 在隔离 profile 装好后实际渲染出 4,325 字节 SVG、报告带 `audit_records`、严格预设仍 `SYMBOL_UNVERIFIED`，卸载逐字节恢复。
 
@@ -21,7 +21,7 @@
 | 门禁覆盖       | `00ebb9d`、`6fc5b05`、`913adf8`、`3893908` | 仿真与只读分析入口纳入；门禁上移到分派层并覆盖 `options.ir`；图片来源自证约定按复核字段处理 |
 | 字段与历史     | `49cb87a`、`fb42334`、`6cbdc5d`、`a4ea4f0` | 不确定项不得重复交点字段；历史链校验；`validate` 不回显破损状态                             |
 | 报告披露       | `4fa687a`                                  | 交点报告增列几何、标记、证据强度与人工确认                                                  |
-| 跨平台 CI      | `1e1d05c`、`1c8615a`、`f40bde4`            | LF 检出、路径按平台锚定、行尾策略回归；修复后 CI 尚未运行                                   |
+| 跨平台 CI      | `1e1d05c`、`1c8615a`、`f40bde4`            | LF 检出、路径按平台锚定、行尾策略回归；双平台 CI 已通过（运行 `47600657260` 等）            |
 | 文档可追溯     | `e601480`、`ccbce78`、`5cb5532`            | 标题锚点校验、根文档纳入、禁止 tests 行号锚点；T01/T03/T07/T10/T17/T18 证据修正             |
 | 当前候选包     | `4cbb0a3`                                  | 458,345 字节／87 成员，包内字节与检出一致，未安装                                           |
 
@@ -128,7 +128,7 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 - 第 203 轮 [S00567 独立复核](SYMBOL-AUDIT.md#通用电容-s00567主体与逐后端读数)：Flash `low` 按 PDF 掩膜重建核对，确认两片等长极板与共轴引线、无极性/可调标记，S00571 多“+”、S00573 多贯穿箭头；页内无尺寸或公差字段。另新增 [CI 检查点](CHECKPOINT-CI.md) 记录双平台失败与修复；`f40bde4` 用 Git 属性与 blob 字节把行尾策略固化为回归。全量离线 1460/1460 通过。
 
-- 第 201–202 轮处理 GitHub CI（Plugin checks）双平台失败：根因是 Windows 检出按 CRLF 读取文本证据、文档链接指向仅本地存在的标准原件、安装脚本测试硬编码 POSIX 路径。修复为 `1e1d05c`（`* text=auto eol=lf`、链接检查跳过本地标准、安装测试用平台解析路径）与 `1c8615a`（假 DSH home 按平台锚定）。本地全量离线 1458/1458 通过；远端 `master` 尚停在 `8b1b6f4`，新一轮 CI 需同步后才会运行，结果未验证。
+- 第 201–202 轮处理 GitHub CI（Plugin checks）双平台失败：根因是 Windows 检出按 CRLF 读取文本证据、文档链接指向仅本地存在的标准原件、安装脚本测试硬编码 POSIX 路径。修复为 `1e1d05c`（`* text=auto eol=lf`、链接检查跳过本地标准、安装测试用平台解析路径）与 `1c8615a`（假 DSH home 按平台锚定）。本地全量离线 1458/1458 通过；该轮后本地提交已同步并取得双平台通过；历史失败与修复见 [CI 检查点](CHECKPOINT-CI.md)。
 
 - 第 200–201 轮把「不确定项不得重复交点专用字段」提升为核心生命周期约束（`IR_INVALID`），并让 Reader 复用同一字段清单；补 7 字段回归，确认人工确认写入的 `resolution_status` 不受影响。
 
