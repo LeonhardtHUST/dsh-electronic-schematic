@@ -4,6 +4,8 @@
 
 恢复基线为 `c36c536`，检出时工作树干净，未推送。**当前本地检查点**：HEAD `8b5d496`，工作树仅保留运放五文件暂存补丁（提交调用曾获 `review-timeout`，未重试），远端 `master` 停在 `8b1b6f4`，本地领先若干提交且未推送。以 [T01–T18 证据表](ACCEPTANCE.md) 逐行重数：**18 项限定 `PASS`**，其他状态为 0；先前摘要误写为 19。总体 DoD 未达到。
 
+当前矩阵：P0-0／P0-1／P0-2／P0-3／P0-4、P1-1／P1-2 与 P2 均为「部分」。已完结的新增项：双平台 CI、Python／安装／打包冒烟、运放回读补丁、固定两页夹具原始 ENET（2026-12-06 重建，`07417d39…`）。仍开放的外部条件见下表。
+
 近期增量（2026-12-01）：本地标准文献补齐并完成条目级与图元级核对（[记录](standards-audit/README.md)）；参考地、运放等边三角、电感半圆按文本与图修正，并纳入 10 项几何可复算审计；[逐图元机器记录](standards-audit/glyph-records.yaml) 保留 17 条技术复核笔记，许可待确认、`runtime_release: false`；严格预设不再按类型放行，仍返回 `SYMBOL_UNVERIFIED`。独立复核 5 轮：[P2 证据](audits/p2-independent-review.md)、[标准引文](audits/standards-citations-review.md)、[签署核对](audits/glyph-signoff.md)及[复签](audits/glyph-signoff-round2.md)/[窄范围](audits/glyph-signoff-round4.md)/[第五轮](audits/glyph-signoff-round5.md)，处置见 [audits 索引](audits/README.md)。当前全量离线回归 **1,468 项**、`vp check` 无告警；CI 已在 ubuntu 与 windows 双平台通过（见 [CI 检查点](CHECKPOINT-CI.md)）。EDA 客户端线（2026-12-01）：在 Windows 宿主的嘉立创EDA专业版 V4.1.105 上打开重建的单页与两页工程，取得客户端单页网表及两页整工程网表（[单页](evidence/eda-client-netlist/README.md)、[两页](evidence/eda-client-two-page/README.md)）；固定平面投影的两组跨页绑定与分开的两组局部网在客户端整工程读数中均保留；目标网名在生成阶段已分配。两次内存 `.enet` 文件对象均与各自的 API 读数逐字节相同；原件未下载落盘，归档为去标识读数和摘要。两份清单均记录客户端原理图检查 0 条，单页侧车 ERC 报 2 条 `W001`（规则集不同；没有 PCB DRC 验收）。客户端截图见 [eda-client-shots](evidence/eda-client-shots/README.md)。核验结束后已关闭本次启动的全部客户端进程（此前客户端未运行，状态已还原），CDP 端点不再存在；下次需要时用 `lceda-connect cdp start` 或 `lceda-pro --remote-debugging-port=9222` 重新启动。
 
 安装后终检：[归档 `0cb9497b…`](evidence/installed-final-smoke.json) 在隔离 profile 装好后实际渲染出 4,325 字节 SVG、报告带 `audit_records`、严格预设仍 `SYMBOL_UNVERIFIED`，卸载逐字节恢复。
@@ -62,14 +64,13 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 以下项不能靠本地继续推进，需要环境或授权；命令与判定标准已就绪，条件满足即可执行。
 
-| 项                                    | 需要的条件                                                                                                                                          | 就绪的入口                                                                                       |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| CI 跨平台修复验证                     | 需要把本地提交同步到 GitHub 以触发 `Plugin checks`；本地静态核对已完成                                                                              | [CI 检查点](CHECKPOINT-CI.md)                                                                    |
-| 同纸本照片的 Reader→人工复核→重绘闭环 | 同一母本的实拍与独立人工盲标，再获准把照片派发到已注册 vision 路由。已有弧桥母本及同版式裸 X 对照                                                   | [真图 Reader 规程](READER-ACCEPTANCE.md)、[可打印母本](evidence/reader-review-fixture/README.md) |
-| 新版 Web Token 三组对照               | Web 尚未采集；用户要求停止 ego，不再操作。隔离 headless 补齐 Session Controller 后已完成 30/30，不能替代 Web。首采失败记录保留                      | [Token 规程](TOKEN-BASELINE.md)、[隔离 Headless 回执](evidence/t16-rc5-isolated-go/README.md)    |
-| 原始 JLCEDA `.enet` 落盘归档          | 在获授权的 Windows 客户端下载并本地保存原件，再核对原始格式及摘要                                                                                   | [客户端验收](evidence/eprj3-passive/README.md#windows-客户端全工程网表验收)                      |
-| Host 受信 runner 与逐次授权           | 部署方注入隔离 runner 与授权策略                                                                                                                    | [执行边界](RENDER-EXECUTION.md)、[仿真边界](SIMULATION-ACCEPTANCE.md)                            |
-| 逐图元标准核验                        | 标准原件已补齐并做条目核对（[记录](standards-audit/README.md)、[版权边界](standards-audit/licence.md)）；仍缺逐图元原图比对、独立复核签署与法务确认 | [材料盘点](SYMBOL-AUDIT.md#标准条目核对2026-12-01仍非运行时放行)                                 |
+| 项                                    | 需要的条件                                                                                                                                                 | 就绪的入口                                                                                                                                             |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 同纸本照片的 Reader→人工复核→重绘闭环 | 同一母本的实拍与独立人工盲标，再获准把照片派发到已注册 vision 路由。已有弧桥母本及同版式裸 X 对照                                                          | [真图 Reader 规程](READER-ACCEPTANCE.md)、[可打印母本](evidence/reader-review-fixture/README.md)                                                       |
+| 新版 Web Token 三组对照               | Web 尚未采集；用户要求停止 ego，不再操作。隔离 headless 补齐 Session Controller 后已完成 30/30，不能替代 Web。首采失败记录保留                             | [Token 规程](TOKEN-BASELINE.md)、[隔离 Headless 回执](evidence/t16-rc5-isolated-go/README.md)                                                          |
+| 原始 JLCEDA `.enet` 落盘归档          | 固定两页夹具的**原始 ENET 已归档**（2026-12-06 重建，7,678 字节，`07417d39…`，8 端子核对通过）；历史 `a5092378…` 构建未被逐字节复现，其他夹具/版本仍需导出 | [重建原始导出](evidence/eda-client-two-page-rebuild-2026-12-06/README.md)、[客户端验收](evidence/eprj3-passive/README.md#windows-客户端全工程网表验收) |
+| Host 受信 runner 与逐次授权           | 部署方注入隔离 runner 与授权策略                                                                                                                           | [执行边界](RENDER-EXECUTION.md)、[仿真边界](SIMULATION-ACCEPTANCE.md)                                                                                  |
+| 逐图元标准核验                        | 标准原件已补齐并做条目核对（[记录](standards-audit/README.md)、[版权边界](standards-audit/licence.md)）；仍缺逐图元原图比对、独立复核签署与法务确认        | [材料盘点](SYMBOL-AUDIT.md#标准条目核对2026-12-01仍非运行时放行)                                                                                       |
 
 ## 真实模型运行的环境结论（2026-12-01 复核）
 
