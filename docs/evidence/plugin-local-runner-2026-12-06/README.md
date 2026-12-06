@@ -9,7 +9,7 @@
   - `python3 -B diagram.py`（Schemdraw；依赖需由操作者安装）
   - `ngspice -b run.cir`（仅工作点）
 - 每次在 `mkdtemp` 临时目录中执行；bubblewrap 只读绑定 `/usr`、`/lib`、`/lib64`、`/bin` 及实际存在的 `/etc/fonts`、`/etc/texmf`、`/var/lib/texmf`，`--tmpfs /tmp`，工作目录绑定到 `/work`，`--unshare-net`、`--unshare-pid`、`--die-with-parent`、`--clearenv`；wrapper 进程本身也只继承 `PATH`，不传插件进程环境；
-- 超时杀进程、stdout/stderr 各限 256 KiB、产物限 8 MiB；
+- 固定 `sh` 包装设置 `ulimit -v 2 GiB`、`-f 16 MiB`、`-t 30 s`；超时杀进程、stdout/stderr 各限 256 KiB、产物限 8 MiB 且拒绝符号链接/硬链接；
 - 不接受请求传入命令、工作目录或环境；bwrap 缺失时直接失败，不回退本地直接执行。模型工具不暴露 `save_settings`／`render_execute`／`simulate_execute`，开关只能由工作台或 `/schematic` 命令设置。
 
 ## 实测回执

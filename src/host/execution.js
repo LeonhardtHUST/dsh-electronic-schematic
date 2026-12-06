@@ -8,7 +8,7 @@
  * never falls back to direct execution when bubblewrap is unavailable.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -189,10 +189,14 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
 
   async function runSandboxed(workdir, command, args, timeoutMs, signal) {
     requireBinary(bwrap);
+    // Fixed POSIX shell wrapper only applies resource limits, then execs the
+    // fixed backend command. It does not interpolate request data.
+    const limits =
+      'ulimit -v 2097152 2>/dev/null || exit 126; ulimit -f 32768 2>/dev/null || exit 126; ulimit -t 30 2>/dev/null || exit 126; exec "$@"';
     const bwrapArgs = buildBwrapArgs({
       workdir,
-      command,
-      args,
+      command: '/bin/sh',
+      args: ['-c', limits, 'sh', command, ...args],
       schemdrawPath: command === python ? schemdrawPath : '',
     });
     // Do not pass the plugin process environment into the wrapper; the
@@ -301,9 +305,11 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
 }
 
 function readBounded(path) {
-  const size = statSync(path).size;
-  if (size <= 0) throw fail('RENDER_OUTPUT_MISSING', 'backend produced no artifact');
-  if (size > ARTIFACT_LIMIT_BYTES)
+  const info = lstatSync(path);
+  if (!info.isFile() || info.isSymbolicLink() || info.nlink !== 1)
+    throw fail('RENDER_OUTPUT_MISSING', 'backend artifact is not a regular single-link file');
+  if (info.size <= 0) throw fail('RENDER_OUTPUT_MISSING', 'backend produced no artifact');
+  if (info.size > ARTIFACT_LIMIT_BYTES)
     throw fail('RENDER_OUTPUT_TOO_LARGE', `artifact exceeds ${ARTIFACT_LIMIT_BYTES} bytes`);
   return readFileSync(path);
 }
