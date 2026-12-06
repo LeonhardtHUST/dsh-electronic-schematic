@@ -11,6 +11,7 @@
 | `6b9eb95` test(ci): 修正安装计划与本地归档链接断言   | [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | **success** | 无；ubuntu 与 windows 两个 job 均通过                                   |
 | `3f93671` docs(ci): 记录首次双平台通过               | [47594947280](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594947280) | **success** | 无；双平台复跑稳定                                                      |
 | `e0b21b7` test(ci): 在双平台 CI 运行 Python 证据回归 | [47595625226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47595625226) | **success** | 无；新增 `vp run check:python`，两个平台各输出 `passed 5 python checks` |
+| `5b0c6fd` fix(evidence): 核对运放后端回读与供电显隐  | [47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) | **success** | 无；此前的运放暂存补丁正式提交后双平台通过，工作树恢复干净              |
 | 前一提交                                             | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                          |
 
 日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
