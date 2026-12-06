@@ -4,15 +4,16 @@
 
 ## 已观察的运行
 
-| 提交                                                 | 运行                                                                                              | 结果        | 失败平台                                                                |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------- |
-| `8b1b6f4` docs(audit): 记录 S00555 独立复看          | [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | failure     | windows-latest（ubuntu-latest 亦有 1 项）                               |
-| `4407755` docs(audit): 补记矩形门原页复核            | [47594078640](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594078640) | failure     | ubuntu（`.dsh-install` 本地链接）与 windows（安装计划断言、同链接）     |
-| `6b9eb95` test(ci): 修正安装计划与本地归档链接断言   | [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | **success** | 无；ubuntu 与 windows 两个 job 均通过                                   |
-| `3f93671` docs(ci): 记录首次双平台通过               | [47594947280](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594947280) | **success** | 无；双平台复跑稳定                                                      |
-| `e0b21b7` test(ci): 在双平台 CI 运行 Python 证据回归 | [47595625226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47595625226) | **success** | 无；新增 `vp run check:python`，两个平台各输出 `passed 5 python checks` |
-| `5b0c6fd` fix(evidence): 核对运放后端回读与供电显隐  | [47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) | **success** | 无；此前的运放暂存补丁正式提交后双平台通过，工作树恢复干净              |
-| 前一提交                                             | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                          |
+| 提交                                                 | 运行                                                                                              | 结果        | 失败平台                                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| `8b1b6f4` docs(audit): 记录 S00555 独立复看          | [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | failure     | windows-latest（ubuntu-latest 亦有 1 项）                                                |
+| `4407755` docs(audit): 补记矩形门原页复核            | [47594078640](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594078640) | failure     | ubuntu（`.dsh-install` 本地链接）与 windows（安装计划断言、同链接）                      |
+| `6b9eb95` test(ci): 修正安装计划与本地归档链接断言   | [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | **success** | 无；ubuntu 与 windows 两个 job 均通过                                                    |
+| `3f93671` docs(ci): 记录首次双平台通过               | [47594947280](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594947280) | **success** | 无；双平台复跑稳定                                                                       |
+| `e0b21b7` test(ci): 在双平台 CI 运行 Python 证据回归 | [47595625226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47595625226) | **success** | 无；新增 `vp run check:python`，两个平台各输出 `passed 5 python checks`                  |
+| `911165a` test(ci): 接入安装 dry-run 冒烟            | [47597503616](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47597503616) | **success** | 无；两个平台均输出 `install dry-run smoke OK`（计划完整、未创建 DSH home、未执行或校验） |
+| `5b0c6fd` fix(evidence): 核对运放后端回读与供电显隐  | [47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) | **success** | 无；此前的运放暂存补丁正式提交后双平台通过，工作树恢复干净                               |
+| 前一提交                                             | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                                           |
 
 日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
 
@@ -53,7 +54,7 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 
 `6b9eb95` 的运行 `47594620458` 在 **ubuntu-latest 与 windows-latest 两个 job 上全部通过**（`vp run test`、`vp run check`、`vp run verify:client`、环境探针）。这是修复后的首次双平台通过，对应第 225–230 轮的跨平台改动。第 231 轮又把五个 Python 证据回归加入 CI（`e0b21b7`，运行 `47595625226`），两个平台各输出 `passed 5 python checks`。
 
-第 233 轮把安装脚本 `--dry-run` 冒烟接入 CI：`scripts/install-dry-run-smoke.mjs` 在临时目录运行真实 CLI，断言只输出计划、不创建 DSH home、不执行或校验任何步骤；本地已通过，CI 结果见后续运行。
+第 233 轮把安装脚本 `--dry-run` 冒烟接入 CI：`scripts/install-dry-run-smoke.mjs` 在临时目录运行真实 CLI，断言只输出计划、不创建 DSH home、不执行或校验任何步骤。运行 `47597503616` 中 ubuntu 与 windows 均输出 `install dry-run smoke OK`，此前的本地审批阻塞不再影响该验证。
 
 仍未验证：安装后工作台加载、真实 Reader 与后端执行。CI 通过不等于发布或运行时放行。
 

@@ -58,7 +58,7 @@
 
 ## 当前工作树检查点
 
-- 第 233 轮新增安装 dry-run 冒烟（`smoke:install`）：临时 home 运行真实 CLI，断言计划完整、无写入、无执行；本地通过并加入 CI，补上此前被审批拦下的真机冒烟。
+- 第 233 轮新增安装 dry-run 冒烟（`smoke:install`）：临时 home 运行真实 CLI，断言计划完整、无写入、无执行；[CI 47597503616](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47597503616) 在 ubuntu 与 windows 均输出 `install dry-run smoke OK`，补上此前被审批拦下的真机冒烟。
 
 - 第 232 轮：曾长期暂存的运放回读五文件已正式提交 `5b0c6fd` 并推送，[CI 47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) 双平台通过；工作树与 `origin/master` 一致、无暂存残留。
 
