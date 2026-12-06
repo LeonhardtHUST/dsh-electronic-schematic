@@ -15,7 +15,7 @@ const scripts = [
   'scripts/test-plugin-package-scope.py',
 ];
 
-function interpreter() {
+export function pythonInterpreter() {
   for (const candidate of [process.env.LCEDA_PYTHON, 'python3', 'python']) {
     if (!candidate) continue;
     const probe = spawnSync(candidate, ['-B', '-c', 'import sys; print(sys.version_info[0])'], {
@@ -27,7 +27,7 @@ function interpreter() {
 }
 
 export function runPythonChecks({ requirePython = false } = {}) {
-  const python = interpreter();
+  const python = pythonInterpreter();
   if (!python) {
     if (requirePython) throw new Error('PYTHON3_REQUIRED');
     return { skipped: true, results: [] };

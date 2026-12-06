@@ -40,7 +40,8 @@
     "commitlint": "vp exec commitlint",
     "prepare": "vp config --no-agent",
     "check:python": "node scripts/run-python-checks.mjs --require",
-    "smoke:install": "node scripts/install-dry-run-smoke.mjs"
+    "smoke:install": "node scripts/install-dry-run-smoke.mjs",
+    "smoke:package": "node scripts/package-scope-smoke.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",
