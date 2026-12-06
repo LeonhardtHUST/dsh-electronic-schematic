@@ -395,6 +395,14 @@
 - **独立复核修复**：按 Flash `high` 的证据审计补齐第二次编译产物与日志、摘要绑定极性读取器，测试改为真实回算；CI 双平台通过。
 - 仍非 Host 受信 runner，也不构成安装后工作台、Reader 或标准放行证据。
 
+## 第 270 轮复现检查点 type:progress
+
+- **当前 RLC 双后端**：CircuitikZ 极性修正后两次编译字节一致；Schemdraw 输出与归档逐字节相同（[证据](docs/evidence/rlc-current-2026-12-06/README.md)）。
+- **运放双后端**：两夹具 × show/hide 共八个归档 SVG 在 bwrap 隔离中全部逐字节复现（[记录](docs/evidence/opamp-backends/repro-2026-12-06.json)）。
+- **混合门**：三份冻结源码重新编译/执行，三份归档 SVG 全部逐字节复现（[记录](docs/evidence/mixed-gates-source/repro-2026-12-06.json)）。
+- **SPICE 工作点**：当前网表与归档逐字节相同，ngspice-42 `.op` 值复现（[复跑](docs/evidence/rlc-ngspice/repro-2026-12-06.json)）。
+- 以上均为 bwrap 隔离执行，不是 Host 受信 runner；不改变 T01–T18 的限定判定。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。
