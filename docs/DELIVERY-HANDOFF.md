@@ -87,6 +87,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 286 轮在未推送状态下本地复核：全量 1,485 项通过、`vp check` 干净、`smoke:package` 87 成员/458,540 字节、`smoke:install` 通过、5 项 Python 检查通过；替代性本地检查，不等于双平台 CI。
+
 - 第 285 轮交叉核对平板双页：侧车按页网表并集与客户端整工程 ENET 分组一致；`sidecar-groups.json` 与回归入库（本地提交，未推送）。
 
 - 第 283 轮补平板双页客户端网表：`dsh-flat-two-sheet-fixture` 整工程导出 7,530 字节（`122b8420…`），`BUS` 跨页合并、`REF_A`/`RETURN_B` 分组全部通过；归档与回归入库（本地提交，未推送）。
