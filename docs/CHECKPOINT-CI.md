@@ -53,7 +53,9 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 
 `6b9eb95` 的运行 `47594620458` 在 **ubuntu-latest 与 windows-latest 两个 job 上全部通过**（`vp run test`、`vp run check`、`vp run verify:client`、环境探针）。这是修复后的首次双平台通过，对应第 225–230 轮的跨平台改动。第 231 轮又把五个 Python 证据回归加入 CI（`e0b21b7`，运行 `47595625226`），两个平台各输出 `passed 5 python checks`。
 
-仍未验证：安装脚本 `--dry-run` 真机冒烟、安装后工作台加载、真实 Reader 与后端执行。CI 通过不等于发布或运行时放行。
+第 233 轮把安装脚本 `--dry-run` 冒烟接入 CI：`scripts/install-dry-run-smoke.mjs` 在临时目录运行真实 CLI，断言只输出计划、不创建 DSH home、不执行或校验任何步骤；本地已通过，CI 结果见后续运行。
+
+仍未验证：安装后工作台加载、真实 Reader 与后端执行。CI 通过不等于发布或运行时放行。
 
 ## 未验证
 

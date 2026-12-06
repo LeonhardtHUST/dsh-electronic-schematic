@@ -58,6 +58,8 @@
 
 ## 当前工作树检查点
 
+- 第 233 轮新增安装 dry-run 冒烟（`smoke:install`）：临时 home 运行真实 CLI，断言计划完整、无写入、无执行；本地通过并加入 CI，补上此前被审批拦下的真机冒烟。
+
 - 第 232 轮：曾长期暂存的运放回读五文件已正式提交 `5b0c6fd` 并推送，[CI 47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) 双平台通过；工作树与 `origin/master` 一致、无暂存残留。
 
 - 第 230 轮经用户授权推送并在 GitHub Actions 上取得首次双平台通过：[运行 47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458)（`6b9eb95`）的 ubuntu-latest 与 windows-latest 两个 job 全部通过（test／check／verify:client／环境探针）。此前 `47594078640` 暴露并修复了两类问题：`.dsh-install` 本地归档链接不应要求 CI 存在；安装计划断言应按 `renderCommand` 的平台结果比较。第 231 轮把五个 Python 证据回归加入双平台 CI（`e0b21b7`，运行 `47595625226`：两个平台各 `passed 5 python checks`）；CI 通过仍不等于安装、Reader 或后端验收。

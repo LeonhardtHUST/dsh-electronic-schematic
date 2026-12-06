@@ -24,4 +24,5 @@ jobs:
       - run: vp run check
       - run: vp run verify:client
       - run: vp run check:python
+      - run: vp run smoke:install
       - run: vp exec node scripts/probe-environment.mjs
