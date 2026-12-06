@@ -81,6 +81,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 269 轮归档运放 CircuitikZ 可复现记录：四个 show/hide 源码在 bwrap 隔离重新编译，归档 SVG 全部逐字节复现；命令、退出码、日志与回归入库（[记录](evidence/opamp-backends/repro-2026-12-06.json)）。
+
 - 第 265 轮直接复核 GB/T 4728.4 PDF 12：S00583 四弧无磁芯；S00585 加两端下折直线并采用 S00583；S00586 同位直线断开，支持既有磁芯区分。
 
 - 第 264 轮直接复核 GB/T 4728.4 PDF 9：S00571 在基础电容上多 `+`、S00573 多斜向箭头，两者采用符号均含 S00567，页内无尺寸/公差字段。
