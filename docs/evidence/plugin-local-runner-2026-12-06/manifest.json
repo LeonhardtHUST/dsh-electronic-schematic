@@ -11,6 +11,10 @@
     "simulation.json": {
       "bytes": 914,
       "sha256": "4f4f83e58fecbc4a6084676db18ec3ae9ae0082d9f0445a15f01deca8f1db8af"
+    },
+    "schemdraw.json": {
+      "bytes": 546,
+      "sha256": "6a35f7b5944a7f3d26b23e474933d8de25879a17d86aaa1fc7bd28f78fe55781"
     }
   },
   "limits": [

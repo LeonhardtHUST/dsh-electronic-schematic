@@ -26,6 +26,10 @@ const available = (command) => {
 };
 const hasSandbox = ['bwrap', 'latex', 'dvisvgm'].every(available);
 const hasSpice = ['bwrap', 'ngspice'].every(available);
+const hasSystemSchemdraw =
+  available('python3') &&
+  spawnSync('python3', ['-c', 'import schemdraw'], { encoding: 'utf8', timeout: 10_000 }).status ===
+    0;
 const schemdrawPath =
   ['/tmp/schemdraw-023-target', process.env.DSH_SCHEMATIC_SCHEMDRAW_PATH].find(
     (path) => typeof path === 'string' && path !== '' && existsSync(path),
@@ -213,6 +217,32 @@ test(
     assert.equal(enabled.data.source_execution, 'executed');
     assert.equal(enabled.data.format, 'svg');
     assert.equal(enabled.data.bytes > 1000, true);
+  },
+);
+
+test(
+  'the system Schemdraw dependency runs through render_execute',
+  { skip: !hasSandbox || !hasSystemSchemdraw, timeout: 120_000 },
+  async () => {
+    const readConfig = () => ({ ...DEFAULT_CONFIG, allowBackendExecution: true });
+    const operations = createOperations({
+      ctx: {},
+      readConfig,
+      active: new Set(),
+      ...createExecutionRuntime({ readConfig }),
+    });
+    const result = await operations.operate(
+      { action: 'render_execute', ir, options: { backend: 'schemdraw', timeoutMs: 60_000 } },
+      { agent: { id: 'test-agent' } },
+    );
+    assert.equal(result.ok, true, result.error?.message);
+    assert.equal(result.data.format, 'svg');
+    assert.equal(result.data.bytes, 5262);
+    assert.equal(
+      result.data.sha256,
+      '0cda9561b0b153a347e73d0e2d785bd04f3d8eaff2f3584113d96db9e763565c',
+    );
+    assert.match(result.data.version, /schemdraw/u);
   },
 );
 
