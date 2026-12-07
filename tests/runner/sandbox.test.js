@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { linkSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test from './unix-test.mjs';
 import { createFixedExecutor } from '../../src/runner/executors.js';
 import { ARTIFACT_LIMIT_BYTES } from '../../src/runner/protocol.js';
 import {
