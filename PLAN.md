@@ -416,6 +416,8 @@
 - 固定 RLC 实测：CircuitikZ SVG 23,020 B `bcde4450…`；`op` 得 `v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`（[证据](docs/evidence/plugin-local-runner-2026-12-06/README.md)）。
 - 这是操作者级开关，不是 Host 受信 runner，也没有逐次授权；严格预设与许可门禁不变。
 
+- 2026-12-07 在用户授权的 `agent.ts` 实例安装当前包并重启；ego 实际看到 Host settings 复选框与风险提示（[截图](docs/evidence/installed-execution-2026-12-06/host-settings-warning.png)）。实例无会话，未切换开关或执行后端。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。
