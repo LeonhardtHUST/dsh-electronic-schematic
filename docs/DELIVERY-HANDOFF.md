@@ -6,7 +6,7 @@
 
 当前矩阵：P0-0／P0-1／P0-2／P0-3／P0-4 与 P1-1／P1-2 为「部分」，P2 为「原型」（以 [功能矩阵](FEATURE-MATRIX.md) 为准）。已完结的新增项：双平台 CI、Python／安装／打包冒烟、运放回读补丁、固定单页与两页夹具原始 ENET（2026-12-06 重建，`9692dbd3…`／`07417d39…`）。仍开放的外部条件见下表。
 
-近期增量（2026-12-01）：本地标准文献补齐并完成条目级与图元级核对（[记录](standards-audit/README.md)）；参考地、运放等边三角、电感半圆按文本与图修正，并纳入 10 项几何可复算审计；[逐图元机器记录](standards-audit/glyph-records.yaml) 保留 17 条技术复核笔记，许可待确认、`runtime_release: false`；严格预设不再按类型放行，仍返回 `SYMBOL_UNVERIFIED`。独立复核 5 轮：[P2 证据](audits/p2-independent-review.md)、[标准引文](audits/standards-citations-review.md)、[签署核对](audits/glyph-signoff.md)及[复签](audits/glyph-signoff-round2.md)/[窄范围](audits/glyph-signoff-round4.md)/[第五轮](audits/glyph-signoff-round5.md)，处置见 [audits 索引](audits/README.md)。当前全量离线回归 **1,581 项**、`vp check` 无告警；CI 已在 ubuntu 与 windows 双平台通过（见 [CI 检查点](CHECKPOINT-CI.md)）。EDA 客户端线（2026-12-01）：在 Windows 宿主的嘉立创EDA专业版 V4.1.105 上打开重建的单页与两页工程，取得客户端单页网表及两页整工程网表（[单页](evidence/eda-client-netlist/README.md)、[两页](evidence/eda-client-two-page/README.md)）；固定平面投影的两组跨页绑定与分开的两组局部网在客户端整工程读数中均保留；目标网名在生成阶段已分配。两次内存 `.enet` 文件对象均与各自的 API 读数逐字节相同；2026-12-01 的原件未落盘，当时归档为去标识读数和摘要。2026-12-06 已重建两套夹具并落盘原始 ENET（单页 `9692dbd3…`、两页 `07417d39…`，8 端子核对通过）；历史构建摘要未被逐字节复现。两份清单均记录客户端原理图检查 0 条，单页侧车 ERC 报 2 条 `W001`（规则集不同；没有 PCB DRC 验收）。客户端截图见 [eda-client-shots](evidence/eda-client-shots/README.md)。2026-12-01 核验结束后曾关闭客户端；2026-12-06 为原始 ENET 导出再次启动了客户端并保留若干窗口；复核时（2026-12-06）CDP 端点仍可用，不再声称端点已不存在。
+近期增量（2026-12-01）：本地标准文献补齐并完成条目级与图元级核对（[记录](standards-audit/README.md)）；参考地、运放等边三角、电感半圆按文本与图修正，并纳入 10 项几何可复算审计；[逐图元机器记录](standards-audit/glyph-records.yaml) 保留 17 条技术复核笔记，许可待确认、`runtime_release: false`；严格预设不再按类型放行，仍返回 `SYMBOL_UNVERIFIED`。独立复核 5 轮：[P2 证据](audits/p2-independent-review.md)、[标准引文](audits/standards-citations-review.md)、[签署核对](audits/glyph-signoff.md)及[复签](audits/glyph-signoff-round2.md)/[窄范围](audits/glyph-signoff-round4.md)/[第五轮](audits/glyph-signoff-round5.md)，处置见 [audits 索引](audits/README.md)。当前全量离线回归 **1,582 项**、`vp check` 无告警；CI 已在 ubuntu 与 windows 双平台通过（见 [CI 检查点](CHECKPOINT-CI.md)）。EDA 客户端线（2026-12-01）：在 Windows 宿主的嘉立创EDA专业版 V4.1.105 上打开重建的单页与两页工程，取得客户端单页网表及两页整工程网表（[单页](evidence/eda-client-netlist/README.md)、[两页](evidence/eda-client-two-page/README.md)）；固定平面投影的两组跨页绑定与分开的两组局部网在客户端整工程读数中均保留；目标网名在生成阶段已分配。两次内存 `.enet` 文件对象均与各自的 API 读数逐字节相同；2026-12-01 的原件未落盘，当时归档为去标识读数和摘要。2026-12-06 已重建两套夹具并落盘原始 ENET（单页 `9692dbd3…`、两页 `07417d39…`，8 端子核对通过）；历史构建摘要未被逐字节复现。两份清单均记录客户端原理图检查 0 条，单页侧车 ERC 报 2 条 `W001`（规则集不同；没有 PCB DRC 验收）。客户端截图见 [eda-client-shots](evidence/eda-client-shots/README.md)。2026-12-01 核验结束后曾关闭客户端；2026-12-06 为原始 ENET 导出再次启动了客户端并保留若干窗口；复核时（2026-12-06）CDP 端点仍可用，不再声称端点已不存在。
 
 安装后终检（2026-12-01 历史候选）：[归档 `0cb9497b…`](evidence/installed-final-smoke.json) 在隔离 profile 装好后实际渲染出 4,325 字节 SVG、报告带 `audit_records`、严格预设仍 `SYMBOL_UNVERIFIED`，卸载逐字节恢复。
 
@@ -86,6 +86,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 - 新版 T16 已在[隔离 headless](evidence/t16-rc5-isolated-go/README.md)用同一候选包完成三臂，并归档脱敏请求级证据；共 30 条匹配的路由、输入及宿主工具快照。Web 的工作台激活仍是 profile 级，单开新会话不隔离其他两臂；没有操作 ego 或改动 Web profile，Web 专项仍缺证。
 
 ## 当前工作树检查点
+
+- 第 310 轮独立 runner 已推送并通过双平台 CI（`47781609749`）：插件 `confirm_execution` 一次性 grant、Unix socket runner、HMAC/nonce/receipt、客户端两步确认；固定 RLC render/Schemdraw/op 端到端通过。runner 入口已作为包内 `bin.dsh-schematic-runner` 打包；仍非 DSH 原生 Host runner。
 
 - 第 309 轮实现独立 runner + 一次性授权：`confirm_execution` 签发 grant，`render_execute`/`simulate_execute` 只接受 grant；runner 走 Unix socket、HMAC、nonce 重放拒绝、签名回执。固定 RLC 的 CircuitikZ/Schemdraw/ngspice 端到端通过；客户端两步确认。仍非 DSH 原生 Host runner。
 
