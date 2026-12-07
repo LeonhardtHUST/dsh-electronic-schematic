@@ -1,0 +1,13 @@
+{
+  "source": "agent.ts.leonhardt.tech workbench",
+  "session": "Ping Pong Reply",
+  "ir": "fixed RLC fixture with render_request.backend=schemdraw",
+  "backend": "schemdraw",
+  "format": "svg",
+  "version": "schemdraw 0.23",
+  "bytes": 5264,
+  "sha256": "2654e8c30fa26ed04cf81fb78b79617ae2cb9467dbe81dbf7fa42ebbf21f42ff",
+  "source_sha256": "4cb5d83e7e1f09fcc47fb623660c1c31e9d79dcd836b65573cf637df87445a39",
+  "grant": "one-shot confirm_execution grant; token not archived",
+  "screenshot": "agent-web-success.png"
+}

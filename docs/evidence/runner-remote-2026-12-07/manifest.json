@@ -18,6 +18,14 @@
     "agent-web-confirm.png": {
       "bytes": 47286,
       "sha256": "27ac1631b8d85b277f6378a7518453b96e9979409d613eb99e4e37221c243e11"
+    },
+    "agent-web-success.png": {
+      "bytes": 90792,
+      "sha256": "21533c44ea798d19832e07b2862fedb92bf0d171372833216cdee0f36f2b8da4"
+    },
+    "agent-web-receipt.json": {
+      "bytes": 519,
+      "sha256": "75d92761977bfec1b3936741931c103534c111b7dde0fa7544fd59a2cbea9a39"
     }
   },
   "limits": [

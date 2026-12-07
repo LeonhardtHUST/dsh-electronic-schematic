@@ -39,4 +39,4 @@ node scripts/schematic-runner.mjs
 2. 点击 **Execute backend render**，实际出现 **Confirm backend execution** 对话框，显示 `circuitikz`、源码 SHA-256、拓扑指纹与过期时间（[截图](agent-web-confirm.png)）；
 3. 点击 Confirm 后 UI 返回 `gateway/internal: Failed to fetch`；runner 日志显示 ping 成功、执行请求随后以 `RUNNER_DENIED`（客户端断开取消）结束。
 
-因此：**两步确认 UI 已真实出现**；本轮未取得从 Web UI 成功返回的 SVG，失败在 DSH/网关的命令传输层，不是 runner 授权校验或后端命令本身（本地端到端已通过）。截图保留错误原文，不把它写成成功。
+因此：**两步确认 UI 已真实出现**。CircuitikZ 尝试时 Confirm 后返回 `gateway/internal: Failed to fetch`；同一会话把 IR 的 `render_request.backend` 改为 `schemdraw` 后重试，Web UI **成功返回**：5,264 字节 SVG，`version: schemdraw 0.23`，`sha256 2654e8c3…`（[截图](agent-web-success.png)、[回执](agent-web-receipt.json)）。失败与成功都不是 Host 受信 runner 证据。
