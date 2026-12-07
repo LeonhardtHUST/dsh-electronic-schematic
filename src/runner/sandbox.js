@@ -35,6 +35,7 @@ export function resolveBinaries(env = process.env) {
     python: env.DSH_SCHEMATIC_PYTHON || 'python3',
     ngspice: env.DSH_SCHEMATIC_NGSPICE || 'ngspice',
     schemdrawPath: env.DSH_SCHEMATIC_SCHEMDRAW_PATH || '',
+    procMode: env.DSH_SCHEMATIC_BWRAP_PROC || 'mount',
     path: env.PATH || DEFAULT_PATH,
   };
 }
@@ -62,7 +63,7 @@ export function assertBwrapAvailable(env = process.env) {
  * Fixed bubblewrap argv. Exported so operators and tests can review the sandbox
  * boundary without executing it. Request data never reaches this layout.
  */
-export function buildBwrapArgs({ workdir, command, args, schemdrawPath }) {
+export function buildBwrapArgs({ workdir, command, args, schemdrawPath, procMode = 'mount' }) {
   if (typeof workdir !== 'string' || !workdir.startsWith('/'))
     fail('RUNNER_REQUEST_INVALID', 'sandbox workdir must be absolute');
   if (typeof command !== 'string' || command.length === 0)
@@ -79,14 +80,19 @@ export function buildBwrapArgs({ workdir, command, args, schemdrawPath }) {
     '/etc/texmf',
     '/var/lib/texmf',
   ].filter((path) => existsSync(path));
+  if (!['mount', 'tmpfs', 'none'].includes(procMode))
+    fail('RUNNER_REQUEST_INVALID', 'bwrap proc mode must be mount, tmpfs or none');
   const bwrap = [];
   // Whitelist system roots; never bind the user's home or the repository root.
   for (const path of bound) bwrap.push('--ro-bind', path, path);
   bwrap.push(
     '--dev',
     '/dev',
-    '--proc',
-    '/proc',
+    ...(procMode === 'mount'
+      ? ['--proc', '/proc']
+      : procMode === 'tmpfs'
+        ? ['--tmpfs', '/proc']
+        : []),
     '--tmpfs',
     '/tmp',
     '--bind',
@@ -245,6 +251,7 @@ export async function runBwrapCommand({
     command: '/bin/sh',
     args: ['-c', limits, 'sh', command, ...args],
     schemdrawPath,
+    procMode: binaries.procMode,
   });
   try {
     return await runProcess(binaries.bwrap, bwrapArgs, {

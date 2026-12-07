@@ -48,6 +48,7 @@ export async function main({ env = process.env, argv = process.argv.slice(2) } =
         '  DSH_SCHEMATIC_RUNNER_SECRET  required shared HMAC secret (32+ UTF-8 bytes, used verbatim)',
         '  DSH_SCHEMATIC_RUNNER_SOCKET  Unix socket path (default /tmp/dsh-schematic-runner.sock)',
         '  DSH_SCHEMATIC_BWRAP          bubblewrap binary (default bwrap)',
+        '  DSH_SCHEMATIC_BWRAP_PROC     proc mode: mount (default), tmpfs, or none',
         '  DSH_SCHEMATIC_LATEX          latex binary (default latex)',
         '  DSH_SCHEMATIC_DVISVGM        dvisvgm binary (default dvisvgm)',
         '  DSH_SCHEMATIC_PYTHON         python3 binary (default python3)',

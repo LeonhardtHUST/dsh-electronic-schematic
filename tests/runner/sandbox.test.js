@@ -92,6 +92,19 @@ test('the bubblewrap argv is fixed and does not expose the repository or home', 
   assert.deepEqual(args.slice(separator + 1), ['latex', '-no-shell-escape', 'diagram.tex']);
 });
 
+test('proc mode can switch to a private tmpfs', (t) => {
+  const dir = fixtureDir(t);
+  const args = buildBwrapArgs({ workdir: dir, command: 'latex', args: [], procMode: 'tmpfs' });
+  assert.deepEqual(args.slice(args.indexOf('--tmpfs'), args.indexOf('--tmpfs') + 2), [
+    '--tmpfs',
+    '/proc',
+  ]);
+  assert.equal(args.includes('--proc'), false);
+  const none = buildBwrapArgs({ workdir: dir, command: 'latex', args: [], procMode: 'none' });
+  assert.equal(none.includes('--proc'), false);
+  assert.equal(none.includes('/proc'), false);
+});
+
 test('bubblewrap absence fails closed before any backend runs', async () => {
   const env = { ...process.env, DSH_SCHEMATIC_BWRAP: '/nonexistent/bwrap' };
   throwsCode(() => assertBwrapAvailable(env), 'RUNNER_BACKEND_FAILED', /bubblewrap/u);

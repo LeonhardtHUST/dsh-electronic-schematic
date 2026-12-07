@@ -40,6 +40,7 @@ node scripts/schematic-runner.mjs --help
 - socket 目录必须已存在；runner 不创建目录。监听成功后 socket 权限为 `0600`。
 - 已存在且非 socket 的路径、属于其他用户的 socket 会被拒绝；陈旧的同用户 socket
   在确认无人监听后删除；仍有 runner 监听时以 `RUNNER_DENIED` 拒绝启动。
+- `DSH_SCHEMATIC_BWRAP_PROC`：`mount`（默认）/`tmpfs`/`none`；LXC 等禁止挂载 proc 的容器用 `tmpfs`。
 - 后端二进制可通过 `DSH_SCHEMATIC_BWRAP`、`DSH_SCHEMATIC_LATEX`、
   `DSH_SCHEMATIC_DVISVGM`、`DSH_SCHEMATIC_PYTHON`、`DSH_SCHEMATIC_NGSPICE`、
   `DSH_SCHEMATIC_SCHEMDRAW_PATH` 覆盖；这些是运维配置，**请求不能提供 command/cwd/env**。
