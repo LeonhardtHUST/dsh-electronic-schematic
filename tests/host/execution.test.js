@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import test from 'node:test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { prepareSimulation } from '../../src/core/simulation.js';
 import { createOperations } from '../../src/host/operations.js';
 import {
@@ -134,6 +136,27 @@ test(
     );
   },
 );
+
+test('the sandbox drops capabilities and exposes only loopback', { skip: !hasSandbox }, () => {
+  const work = mkdtempSync(join(tmpdir(), 'dsh-cap-test-'));
+  try {
+    const args = buildBwrapArgs({
+      workdir: work,
+      command: '/bin/sh',
+      args: ['-c', 'grep CapEff /proc/self/status; cat /proc/net/dev'],
+    });
+    const result = spawnSync('bwrap', args, {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /CapEff:\s*0+/u);
+    assert.match(result.stdout, /\blo\b/u);
+    assert.doesNotMatch(result.stdout, /\beth0\b/u);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
 
 test('the runner fails closed when bubblewrap is missing', async () => {
   const runtime = createExecutionRuntime({
