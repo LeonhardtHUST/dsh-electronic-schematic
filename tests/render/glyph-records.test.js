@@ -34,7 +34,7 @@ test('every glyph record is reviewable and none claims release', () => {
   assert.equal(doc.schema_version, 'glyph-audit/1.0');
   assert.equal(doc.runtime_release, false);
   assert.equal(doc.reviewer_default, 'pending');
-  assert.equal(doc.license_default, 'pending');
+  assert.equal(doc.license_default, 'owner-confirmed-original-drawings-20261207');
   const ids = new Set();
   for (const record of doc.records) {
     for (const field of REQUIRED) assert.ok(field in record, `${record.id}: ${field}`);
@@ -47,7 +47,11 @@ test('every glyph record is reviewable and none claims release', () => {
       `${record.id}: reviewer must name a person/agent or stay pending`,
     );
     assert.ok(record.reviewer.length > 0, `${record.id}: empty reviewer`);
-    assert.equal(record.license, 'pending', `${record.id}: licence remains unconfirmed`);
+    assert.equal(
+      record.license,
+      'owner-confirmed-original-drawings-20261207',
+      `${record.id}: licence decision must be recorded`,
+    );
   }
 });
 
