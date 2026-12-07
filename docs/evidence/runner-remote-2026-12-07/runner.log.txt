@@ -1,0 +1,9 @@
+{"event":"runner-started","socket_path":"/tmp/dsh-runner-e2e2.sock","pid":622955}
+{"event":"request","id":"46870666-dea6-4ff3-b0f7-5858da81c7bf","op":"ping","ok":true}
+{"event":"request","id":"2623c195-0e61-4f4e-98c2-32cdeca1496a","op":"ping","ok":true}
+{"event":"request","id":"2ee04baa-726f-4390-9ae3-35cf7ec7a766","op":"render","ok":true,"duration_ms":509,"nonce":"43ad8bd9-bbe1-4272-945a-6ebe00aeed35"}
+{"event":"request","id":"070d98eb-014f-4680-81b4-034685acd1e2","op":"ping","ok":true}
+{"event":"request","id":"bda099cb-53ba-427b-a34d-406dd51a3313","op":"ping","ok":true}
+{"event":"request","id":"a92fe63b-abec-45e3-b754-5ca2d7d6ff5a","op":"simulate","ok":true,"duration_ms":39,"nonce":"8df7b3f9-d22a-4d46-adf7-59e089d4413c"}
+{"event":"runner-stopping","signal":"SIGTERM"}
+{"event":"runner-stopped"}

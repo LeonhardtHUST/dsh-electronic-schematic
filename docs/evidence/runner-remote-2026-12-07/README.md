@@ -23,7 +23,7 @@ node scripts/schematic-runner.mjs
 | `confirm_execution`（simulate） | 签发 netlist/analysis 绑定 grant                                       |
 | `simulate_execute`              | `ngspice-42`，`v(vin)=10`、`v(vout)=0`、`i(v1)=-0.1`、`i(l1)=0.1`      |
 
-回执：[render.json](render.json)、[simulation.json](simulation.json)；runner 日志：[runner.log](runner.log)。
+回执：[render.json](render.json)、[simulation.json](simulation.json)；runner 日志：[runner.log.txt](runner.log.txt)。
 
 ## 边界
 

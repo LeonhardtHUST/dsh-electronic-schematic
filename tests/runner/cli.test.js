@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test from './unix-test.mjs';
 import { createFixedExecutor } from '../../src/runner/executors.js';
 import { readRunnerConfig, startRunnerFromEnv } from '../../src/runner/cli.js';
 import { DEFAULT_SOCKET_PATH } from '../../src/runner/protocol.js';

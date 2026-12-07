@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test from './unix-test.mjs';
 import { createRunnerClient } from '../../src/host/runner-client.js';
 import { sha256Hex } from '../../src/runner/protocol.js';
 import {

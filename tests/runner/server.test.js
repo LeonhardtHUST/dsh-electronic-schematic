@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import test from 'node:test';
+import test from './unix-test.mjs';
 import {
   ARTIFACT_LIMIT_BYTES,
   MAX_LINE_BYTES,
