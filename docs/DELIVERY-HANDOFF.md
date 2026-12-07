@@ -87,7 +87,7 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
-- 第 297–298 轮真实 Web 设置页：隔离 web profile 登录后 `/` 仍 404（未解决）；经用户授权把当前 tarball 装入 `agent.ts.leonhardt.tech` 的 DSH 容器（profile `web`，备份原 `package.json`/lock，重启 `dsh.service`），ego 打开后侧栏出现 **Schematic workbench**；展开 Advanced settings 实际看到 **Host settings**、复选框 **Allow backend execution** 与风险提示（[截图](evidence/installed-execution-2026-12-06/host-settings-warning.png)）。因未选会话，面板显示只读，未切换开关或执行后端。
+- 第 297–298 轮真实 Web 设置页：隔离 web profile 改用**固定端口**并带 token cookie 后 `/` 返回 200（此前 `--port 0` 下 404）；经用户授权把当前 tarball 装入 `agent.ts.leonhardt.tech` 的 DSH 容器（profile `web`，原 `package.json`/lock 备份为 `.bak-20261207`，重启 `dsh.service`），ego 打开后侧栏出现 **Schematic workbench**；Advanced settings 中实际看到 **Host settings**、复选框 **Allow backend execution** 与风险提示（[截图](evidence/installed-execution-2026-12-06/host-settings-warning.png)）。因未选会话，面板显示只读，未切换开关或执行后端。
 
 - 第 296 轮按 Flash `low` 对抗复核加固执行沙箱：补 `--cap-drop ALL` 与 IPC/UTS/cgroup 命名空间；超时/取消等待关闭后再清理，清理失败不掩盖原错误；总预算按一次请求计算；补 nofile 限制；探针 PATH 与沙箱环境一致。Windows CI 暴露的「取消先探测 bwrap」问题已修复，双平台通过（运行 `47743110590`）。
 
