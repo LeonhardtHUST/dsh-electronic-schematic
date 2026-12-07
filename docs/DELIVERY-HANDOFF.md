@@ -87,6 +87,8 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
+- 第 297 轮尝试真实 Web 设置页：隔离 web profile 服务可启动并给出 token 重定向，但登录后 `/` 返回 404，未渲染前端；`agent.ts.leonhardt.tech` 可加载，但侧栏/More 均无「原理图工作台」入口。设置项已由源码、构建 bundle、安装 schema 与保存路径验证，**未完成浏览器肉眼确认**。
+
 - 第 296 轮按 Flash `low` 对抗复核加固执行沙箱：补 `--cap-drop ALL` 与 IPC/UTS/cgroup 命名空间；超时/取消等待关闭后再清理，清理失败不掩盖原错误；总预算按一次请求计算；补 nofile 限制；探针 PATH 与沙箱环境一致。Windows CI 暴露的「取消先探测 bwrap」问题已修复，双平台通过（运行 `47743110590`）。
 
 - 第 284 轮实现可选本机执行：设置面板新增默认关闭的「允许后端执行」与任意代码执行风险提示；开启后仅在 bwrap 中运行固定 LaTeX/Schemdraw/ngspice 命令。固定 RLC 的 `render_execute` 与 `op` 已端到端通过；不是 Host 受信 runner，也无逐次授权。
