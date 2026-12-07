@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import baseTest from 'node:test';
 import {
   GRANT_TTL_MS,
   RENDER_GRANT_FIELDS,
@@ -17,6 +17,9 @@ import {
   verifyGrantSignature,
 } from '../../src/host/runner-client.js';
 import { TEST_SECRET, sha256Text, startFakeRunner } from './runner-fixtures.js';
+
+const skipUnix = process.platform === 'win32';
+const test = (name, fn) => baseTest(name, { skip: skipUnix }, fn);
 
 const BACKEND = 'schemdraw';
 const SOURCE = 'import schemdraw\nschemdraw.Drawing()\n';

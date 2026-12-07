@@ -7,7 +7,7 @@
  * authorization failure is closed.
  */
 import assert from 'node:assert/strict';
-import test, { after, before } from 'node:test';
+import baseTest, { after, before } from 'node:test';
 import { readSpec } from '../../src/core/data.js';
 import { DEFAULT_CONFIG } from '../../src/host/config.js';
 import { createExecutionRuntime } from '../../src/host/execution.js';
@@ -19,6 +19,9 @@ import {
   sha256Text,
   startFakeRunner,
 } from './runner-fixtures.js';
+
+const skipUnix = process.platform === 'win32';
+const test = (name, fn) => baseTest(name, { skip: skipUnix }, fn);
 
 const RC = JSON.parse(readSpec('examples/rc-verified.ir.json'));
 const AGENT = { id: 'test-agent' };
@@ -50,12 +53,13 @@ let socketRunner;
 let socketOperations;
 
 before(async () => {
+  if (skipUnix) return;
   socketRunner = await startFakeRunner();
   socketOperations = makeSocketOperations(socketRunner.socketPath);
 });
 
 after(async () => {
-  await socketRunner.close();
+  if (socketRunner) await socketRunner.close();
 });
 
 async function confirm(operations, { ir = clone(RC), options = OPTIONS, agent = AGENT } = {}) {
