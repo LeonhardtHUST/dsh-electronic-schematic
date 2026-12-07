@@ -86,6 +86,10 @@ test('the sandbox argv is fixed and has no shell or network', () => {
     args: ['-no-shell-escape', 'diagram.tex'],
   });
   assert.equal(args.includes('--unshare-net'), true);
+  assert.equal(args.includes('--unshare-ipc'), true);
+  assert.equal(args.includes('--unshare-uts'), true);
+  assert.equal(args.includes('--cap-drop'), true);
+  assert.equal(args[args.indexOf('--cap-drop') + 1], 'ALL');
   assert.equal(args.includes('--clearenv'), true);
   const separator = args.indexOf('--');
   assert.equal(separator > 0, true);

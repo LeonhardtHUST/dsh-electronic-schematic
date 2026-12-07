@@ -30,6 +30,12 @@ function fail(code, message) {
   return error;
 }
 
+function budget(deadline) {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) throw fail('RENDER_EXECUTION_FAILED', 'execution budget exhausted');
+  return remaining;
+}
+
 function collect(stream, state) {
   if (!stream) return;
   stream.on('data', (chunk) => {
@@ -42,6 +48,8 @@ function collect(stream, state) {
 function runProcess(command, args, { timeoutMs, signal, env }) {
   return new Promise((resolve, reject) => {
     let settled = false;
+    let termination = null;
+    let killTimer = null;
     const outState = { chunks: [], length: 0 };
     const errState = { chunks: [], length: 0 };
     let child;
@@ -61,6 +69,7 @@ function runProcess(command, args, { timeoutMs, signal, env }) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (killTimer !== null) clearTimeout(killTimer);
       signal?.removeEventListener?.('abort', onAbort);
       fn(value);
     };
@@ -71,16 +80,20 @@ function runProcess(command, args, { timeoutMs, signal, env }) {
         // already gone
       }
     };
-    const onAbort = () => {
+    const terminate = (error) => {
+      if (termination !== null) return;
+      termination = error;
       kill();
+      // Wait briefly for close so cleanup does not run against a live process.
+      killTimer = setTimeout(() => finish(reject, error), 3000);
+    };
+    const onAbort = () => {
       const error = new Error('execution aborted');
       error.name = 'AbortError';
-      finish(reject, error);
+      terminate(error);
     };
     const timer = setTimeout(() => {
-      kill();
-      const error = fail('RENDER_EXECUTION_FAILED', `command timed out after ${timeoutMs} ms`);
-      finish(reject, error);
+      terminate(fail('RENDER_EXECUTION_FAILED', `command timed out after ${timeoutMs} ms`));
     }, timeoutMs);
     if (signal) {
       if (signal.aborted) return onAbort();
@@ -94,7 +107,8 @@ function runProcess(command, args, { timeoutMs, signal, env }) {
         stdout: Buffer.concat(outState.chunks).toString('utf8'),
         stderr: Buffer.concat(errState.chunks).toString('utf8'),
       };
-      finish(resolve, result);
+      if (termination !== null) finish(reject, termination);
+      else finish(resolve, result);
     });
   });
 }
@@ -138,6 +152,11 @@ export function buildBwrapArgs({ workdir, command, args, schemdrawPath }) {
     '/work',
     '--unshare-net',
     '--unshare-pid',
+    '--unshare-ipc',
+    '--unshare-uts',
+    '--unshare-cgroup',
+    '--cap-drop',
+    'ALL',
     '--die-with-parent',
     '--new-session',
     '--clearenv',
@@ -162,11 +181,13 @@ export function buildBwrapArgs({ workdir, command, args, schemdrawPath }) {
   return bwrap;
 }
 
-function requireBinary(command) {
+function requireBinary(command, pathEnv = DEFAULT_PATH) {
+  // Read-only version probe; generated source is only ever passed to the
+  // sandboxed invocation below, never to this host-side probe.
   const probe = spawnSync(command, ['--version'], {
     encoding: 'utf8',
     timeout: 5000,
-    env: { PATH: process.env.PATH ?? DEFAULT_PATH },
+    env: { PATH: pathEnv },
   });
   if (probe.error || probe.status !== 0) {
     throw fail('RENDER_UNAVAILABLE', `required backend command is unavailable: ${command}`);
@@ -188,11 +209,11 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
   const schemdrawPath = env.DSH_SCHEMATIC_SCHEMDRAW_PATH || '';
 
   async function runSandboxed(workdir, command, args, timeoutMs, signal) {
-    requireBinary(bwrap);
+    requireBinary(bwrap, env.PATH ?? DEFAULT_PATH);
     // Fixed POSIX shell wrapper only applies resource limits, then execs the
     // fixed backend command. It does not interpolate request data.
     const limits =
-      'ulimit -v 2097152 2>/dev/null || exit 126; ulimit -f 32768 2>/dev/null || exit 126; ulimit -t 30 2>/dev/null || exit 126; exec "$@"';
+      'ulimit -v 2097152 2>/dev/null || exit 126; ulimit -f 16384 2>/dev/null || exit 126; ulimit -t 120 2>/dev/null || exit 126; ulimit -n 64 2>/dev/null || exit 126; exec "$@"';
     const bwrapArgs = buildBwrapArgs({
       workdir,
       command: '/bin/sh',
@@ -210,6 +231,7 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
 
   async function renderRunner({ backend, source, timeoutMs, signal }) {
     if (!enabled()) throw fail('SANDBOX_DENIED', 'backend execution is disabled in settings');
+    const deadline = Date.now() + timeoutMs;
     const workdir = mkdtempSync(join(tmpdir(), 'dsh-render-'));
     try {
       if (backend === 'circuitikz') {
@@ -218,7 +240,7 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
           workdir,
           latex,
           ['-interaction=nonstopmode', '-halt-on-error', '-no-shell-escape', 'diagram.tex'],
-          timeoutMs,
+          budget(deadline),
           signal,
         );
         assertExit(tex, 'latex');
@@ -226,7 +248,7 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
           workdir,
           dvisvgm,
           ['--bbox=min', '--output=diagram.svg', 'diagram.dvi'],
-          timeoutMs,
+          budget(deadline),
           signal,
         );
         assertExit(svgRun, 'dvisvgm');
@@ -236,35 +258,52 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
         return { format: 'svg', artifact, version };
       }
       if (backend === 'schemdraw') {
-        requireBinary(python);
+        requireBinary(python, env.PATH ?? DEFAULT_PATH);
         const probe = await runSandboxed(
           workdir,
           python,
           ['-c', 'import schemdraw; print(schemdraw.__version__)'],
-          15_000,
+          Math.min(15_000, budget(deadline)),
           signal,
         );
         assertExit(probe, 'schemdraw probe');
         writeFileSync(join(workdir, 'diagram.py'), source, 'utf8');
-        const run = await runSandboxed(workdir, python, ['-B', 'diagram.py'], timeoutMs, signal);
+        const run = await runSandboxed(
+          workdir,
+          python,
+          ['-B', 'diagram.py'],
+          budget(deadline),
+          signal,
+        );
         assertExit(run, 'schemdraw');
         const artifact = readBounded(join(workdir, 'diagram.svg'));
         return { format: 'svg', artifact, version: `schemdraw ${probe.stdout.trim()}` };
       }
       throw fail('RENDER_EXECUTION_FAILED', `unsupported backend: ${backend}`);
     } finally {
-      rmSync(workdir, { recursive: true, force: true });
+      try {
+        rmSync(workdir, { recursive: true, force: true });
+      } catch {
+        // Cleanup must not replace the backend result or its error.
+      }
     }
   }
 
   async function simulationRunner({ netlist, timeoutMs = 30_000, signal }) {
     if (!enabled()) throw fail('SIMULATION_AUTH_REQUIRED', 'backend execution is disabled');
+    const deadline = Date.now() + timeoutMs;
     const workdir = mkdtempSync(join(tmpdir(), 'dsh-sim-'));
     try {
       const deck = netlist.replace(/\n\.end\n?$/u, '\n.op\n.end\n');
       writeFileSync(join(workdir, 'run.cir'), deck, 'utf8');
-      const probe = await runSandboxed(workdir, ngspice, ['--version'], 10_000, signal);
-      const run = await runSandboxed(workdir, ngspice, ['-b', 'run.cir'], timeoutMs, signal);
+      const probe = await runSandboxed(
+        workdir,
+        ngspice,
+        ['--version'],
+        Math.min(10_000, budget(deadline)),
+        signal,
+      );
+      const run = await runSandboxed(workdir, ngspice, ['-b', 'run.cir'], budget(deadline), signal);
       assertExit(run, 'ngspice');
       const text = `${run.stdout}\n${run.stderr}`;
       const versionText = `${probe.stdout}\n${probe.stderr}`;
@@ -292,7 +331,11 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
       const version = /ngspice-\d+/u.exec(versionText)?.[0] ?? 'ngspice';
       return { status: 'completed', version, signals };
     } finally {
-      rmSync(workdir, { recursive: true, force: true });
+      try {
+        rmSync(workdir, { recursive: true, force: true });
+      } catch {
+        // Cleanup must not replace the backend result or its error.
+      }
     }
   }
 
