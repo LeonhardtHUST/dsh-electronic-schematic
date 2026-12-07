@@ -95,7 +95,7 @@ GB/T 4728.2—2018 PDF 59（印刷 55）和 IEC 60617:2025-06-03 快照 PDF 190 
 
 **历史修订**：内置参考地曾补画四段线；现已按[接地与仿真参考的区别](#仿真参考不等同于接地)撤回该符号。运放等边三角和电感半圆保留为候选，不等于标准放行。
 
-逐图元的机器可读记录在 [glyph-records.yaml](standards-audit/glyph-records.yaml)：17 条技术笔记保留 `reviewer`，`license: pending`。非严格 `render` 报告按元件类型附带 `audit_records`（如 `R1 → passive.resistor.rect / .zigzag`），不把引用升级为批准。记录文件随包分发，不含标准正文；[历史安装后回执](evidence/installed-audit-records.json)验证了该文件的打包与报告引用；[十八项候选几何读数](standards-audit/geometry-audit.json)可用 [audit-glyph-geometry.mjs](../scripts/audit-glyph-geometry.mjs) 从输出 SVG 复算。默认图用绝对坐标；根、分组或图元若新增 SVG `transform` 属性，对该份图不出有效读数，不把变换前数字当作实际形状或引线位置。单分组 RLC 读数也要求 V1、R1、C1、L1 各自位号唯一：同号图元重复时，即使其中一个外形正确也不借用。此约束不套到合法分开表示的封装单元。此工具不解释 CSS，也不是通用 SVG 解析器。
+逐图元的机器可读记录在 [glyph-records.yaml](standards-audit/glyph-records.yaml)：17 条技术笔记保留 `reviewer`；许可已由项目所有者确认（2026-12-07，`license: owner-confirmed-original-drawings-20261207`），技术原页签署仍待独立审核。非严格 `render` 报告按元件类型附带 `audit_records`（如 `R1 → passive.resistor.rect / .zigzag`），不把引用升级为批准。记录文件随包分发，不含标准正文；[历史安装后回执](evidence/installed-audit-records.json)验证了该文件的打包与报告引用；[十八项候选几何读数](standards-audit/geometry-audit.json)可用 [audit-glyph-geometry.mjs](../scripts/audit-glyph-geometry.mjs) 从输出 SVG 复算。默认图用绝对坐标；根、分组或图元若新增 SVG `transform` 属性，对该份图不出有效读数，不把变换前数字当作实际形状或引线位置。单分组 RLC 读数也要求 V1、R1、C1、L1 各自位号唯一：同号图元重复时，即使其中一个外形正确也不借用。此约束不套到合法分开表示的封装单元。此工具不解释 CSS，也不是通用 SVG 解析器。
 
 版权与使用边界按标准自身声明处理：[IEC 鼓励引用并要求注明来源、禁止复制或大量抽取](standards-audit/licence.md)；本地文件已被忽略、不入包，实现为独立绘制。
 

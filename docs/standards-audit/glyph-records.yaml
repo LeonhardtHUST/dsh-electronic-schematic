@@ -1,13 +1,13 @@
 # 逐图元核对记录（机器可读，供未来的受信放行登记使用）
 #
 # 本文件只记录“我们能证明什么”。`conformance` 仅描述当前候选几何与标准文本描述的
-# 关系；`reviewer` 是技术笔记，不是运行时批准。`license` 均待确认，因此记录不得用于运行时放行。
+# 关系；`reviewer` 是技术笔记，不是运行时批准。2026-12-07 项目所有者决定：标准原文不进仓库，图形是项目自绘产出，许可不再作为阻塞；技术签署（原页对照）仍待独立审核，因此记录不得用于运行时放行。
 # builtin_geometry_checks 仅索引 geometry-audit.json 的内置候选读数，不引用机械产物或核准实现。
 # 生成依据见 ../standards-audit/README.md 与三份核对记录；不复制标准图形或正文。
 schema_version: 'glyph-audit/1.0'
-runtime_release: false # 技术复核不授权实际后端变体；发布许可尚待确认
+runtime_release: false # 技术签署/原页对照仍待独立审核；许可已由项目所有者确认
 reviewer_default: pending
-license_default: pending
+license_default: owner-confirmed-original-drawings-20261207
 records:
   - id: passive.resistor.rect
     our_element: passive.resistor
@@ -22,7 +22,7 @@ records:
     conformance: aligned-with-text-partial
     notes: '固定内置读数分别锁定 120×24 和引线接点，不以宽高比单独放行。原页可见模数点阵，未定量核对规范比例或容差。IEEE 锯齿和机械源码不复用此报告出处。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: passive.resistor.zigzag
     our_element: passive.resistor
     our_backend: builtin-svg（IEEE 分支）
@@ -36,7 +36,7 @@ records:
     conformance: aligned-with-text
     notes: '队长复看 PDF 39–40，确认锯齿图不带抽头或方向标记；示意图不用于推定候选的折线数量、高宽或合规尺寸。机械后端不沿用此几何回执。'
     reviewer: 'reviewer-7（复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: passive.capacitor.plates
     our_element: passive.capacitor
     our_backend: builtin-svg
@@ -50,7 +50,7 @@ records:
     conformance: aligned-with-text-partial
     notes: '内置数值为自定；原图无正极标记。GB/T PDF 9 的 S00571、S00573 分别采用此构型再加 S00077（正极标记）、S00081（调节箭头）。固定 C1 回读检查两板长 48，并拒绝附加标记或箭头路径；不认定派生变体合规。机械后端读数另记，不纳入本条实现证明。'
     reviewer: 'reviewer-3（技术核对 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: passive.inductor.semicircles
     our_element: passive.inductor
     our_backend: builtin-svg
@@ -64,7 +64,7 @@ records:
     conformance: aligned-with-text
     notes: '图已确认：四个半圆鼓包、无磁芯直线（PDF 第 12 页首图）；我们画四段 r=15，数量一致。半径绝对值仍非规范要求。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: logic.or.rectangular
     our_element: logic_basic.or
     our_backend: builtin-svg
@@ -78,7 +78,7 @@ records:
     conformance: aligned-with-text
     notes: 'IEC 快照 A00269 §4.1/§4.6 与 GB/T 一致；p.54 上图（矩形+≥1）已比对'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: logic.and.rectangular
     our_element: logic_basic.and
     our_backend: builtin-svg
@@ -92,7 +92,7 @@ records:
     conformance: aligned-with-text
     notes: '图已确认 & 在矩形内（PDF 第 54 页下图）；图中以三点表示多输入，我们按 IR 用两输入，属输入数而非字形差异'
     reviewer: 'reviewer-7（复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: logic.and.distinctive
     our_element: logic_basic.and
     our_backend: builtin-svg
@@ -106,7 +106,7 @@ records:
     conformance: allowed-not-preferred
     notes: '与 IEEE→ieeestd 映射一致，不构成违规'
     reviewer: 'reviewer-7（复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: logic.or.distinctive
     our_element: logic_basic.or
     our_backend: builtin-svg
@@ -120,7 +120,7 @@ records:
     conformance: allowed-not-preferred
     notes: '与 IEEE→ieeestd 映射一致（后端命名映射，不是 IEEE 91 核对；本机 IEEE 91 件无正文，IEEE 侧未核）；A00348 适用于 S01566 等九项，不构成违规'
     reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: analog.opamp.triangle
     our_element: analog.opamp
     our_backend: builtin-svg
@@ -134,7 +134,7 @@ records:
     conformance: aligned-with-text-partial
     notes: '两版 S01782 原图均是含小三角和 ∞ 的矩形；形状类别不能单独证明整机三角轮廓获该条目许可。候选轮廓、引线、字体与包体脚号不作为该原图的等同实现。'
     reviewer: 'reviewer-3（技术核对 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: power.dc-voltage-source.circle
     our_element: energy.dc_voltage_source
     our_backend: 'builtin-svg（GB/T 分支）'
@@ -148,7 +148,7 @@ records:
     conformance: aligned-with-text-partial
     notes: '技术复核覆盖主体和端子，不覆盖圆内尺寸、极性标记、IEC 60375 或许可。实现证据仅指 GB/T 内置预览，不是 4728.6 的长短线直流电源功能符号，也不外推到 IEC:2026、IEEE 或机械后端。'
     reviewer: 'glyph-voltage-audit（2026-12-02；仅 S00206 主体及端子技术复核）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: power.reference-ground.lines
     our_element: reference-ground（渲染标记）
     our_backend: builtin-svg
@@ -161,7 +161,7 @@ records:
     conformance: not-standardized
     notes: '保留旧记录 ID 以追溯。当前三个后端都只以文字披露 SPICE 参考；不从网名或 spice_ground 推断物理、保护或功能接地。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: switch.spst.blade
     our_element: switch_control.spst
     our_backend: builtin-svg
@@ -175,7 +175,7 @@ records:
     conformance: aligned-with-text-partial
     notes: 'S00227 原图是断开的直线符号，无触点圆环。GB/T PDF 86（印刷 80）的旧式 S00228 仅供参考，其图有一个圆环，不能用来认证我们的双圆环。S00229 为动断触点，不等同于通用 SPST 的已知闭合位置；刀片角度、内侧圆环和位移都是实现取值。'
     reviewer: 'reviewer-6（复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: energy.dc-current-source.circle-arrow
     our_element: energy.dc_current_source
     our_backend: builtin-svg
@@ -189,7 +189,7 @@ records:
     conformance: aligned-with-text-partial
     notes: '沿用旧记录 ID 以保留引用；旧箭头已移除。独立复核确认原图的横向直径及止于圆周的引线，不核尺寸、IEC 60375 方向约定、其他变体或机械后端。报告仍为 generic-unregistered。'
     reviewer: 'source-directions（参考原图与旧实现）；current-source-scope-check（独立复核 GB/T PDF 61、76 的主体与应用注）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: device.lm393p.comparator
     our_element: analog.comparator
     our_backend: builtin-svg
@@ -203,7 +203,7 @@ records:
     conformance: not-standardized
     notes: '器件级预览用两个三角单元、OC 说明和共享供电，不映射 S01800/S01801。固定全显夹具核对两个单元的 +／− 与 OC、六个信号端子和两个共享供电端子的引线接点与同组网标；OC 注记不证明输出级行为，不得据此声称型号合规。'
     reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: device.ads8681w.adc
     our_element: mixed_signal.adc
     our_backend: builtin-svg
@@ -217,7 +217,7 @@ records:
     conformance: not-standardized
     notes: '器件级预览（16 脚、分信号/供电/基准域）；我们画的是器件级引脚图而非 S01793 功能图元；报告标记 generic-unregistered，不得据此声称型号合规'
     reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: device.sn74hc00n.quad-nand
     our_element: logic_basic.nand
     our_backend: builtin-svg
@@ -230,7 +230,7 @@ records:
     conformance: not-standardized
     notes: '器件级预览为四个特征形单元、输出非圆及共享供电，未映射矩形 S01579；本夹具只测圆与输出引线的几何接触，不得据此声称型号合规。'
     reviewer: 'gui-reviewer/DeepSeek-V4.1-Flash（第 8–9 轮复核 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
   - id: connection.junction-dot
     our_element: crossing glyph（dot_plain）
     our_backend: builtin-svg
@@ -244,4 +244,4 @@ records:
     conformance: aligned-with-text-partial
     notes: 'S00020 为带点 T，S00022 条目名为双 T 连接形式 2，图样是四臂加中心实心点。交叉互连的使用规则另见 GB/T 6988.1 §7.1.3.1 图 29–30；该节引用 S00022，不直接引用 S00016，亦未规定裸 X 一律不接。'
     reviewer: 'reviewer-4（复签 2026-12-01）'
-    license: pending
+    license: owner-confirmed-original-drawings-20261207
