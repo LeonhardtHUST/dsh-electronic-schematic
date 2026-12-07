@@ -30,3 +30,13 @@ node scripts/schematic-runner.mjs
 - runner 是独立进程 + Unix socket + HMAC 一次性 grant，仍依赖运维把它放进沙箱（bwrap/容器/systemd 等）；
 - 不是 DSH Host 注入的 runner，没有 DSH 原生逐次授权审计；
 - 只验证固定 RLC 夹具、CircuitikZ/Schemdraw/op；不证明其他后端版本或部署环境。
+
+## agent.ts 真实 Web 两步确认（2026-12-07）
+
+新包与 runner 已部署到 `agent.ts` 容器（bubblewrap、TeX Live、Schemdraw 0.23 已安装；runner 用 `DSH_SCHEMATIC_BWRAP_PROC=tmpfs` 适配 LXC）。ego 实际操作：
+
+1. 选择会话 `Ping Pong Reply`，写入固定 RLC IR 并 Validate 通过；
+2. 点击 **Execute backend render**，实际出现 **Confirm backend execution** 对话框，显示 `circuitikz`、源码 SHA-256、拓扑指纹与过期时间（[截图](agent-web-confirm.png)）；
+3. 点击 Confirm 后 UI 返回 `gateway/internal: Failed to fetch`；runner 日志显示 ping 成功、执行请求随后以 `RUNNER_DENIED`（客户端断开取消）结束。
+
+因此：**两步确认 UI 已真实出现**；本轮未取得从 Web UI 成功返回的 SVG，失败在 DSH/网关的命令传输层，不是 runner 授权校验或后端命令本身（本地端到端已通过）。截图保留错误原文，不把它写成成功。
