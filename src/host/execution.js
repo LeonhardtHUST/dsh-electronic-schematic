@@ -30,6 +30,12 @@ function fail(code, message) {
   return error;
 }
 
+function abortExecution() {
+  const error = new Error('execution aborted');
+  error.name = 'AbortError';
+  return error;
+}
+
 function budget(deadline) {
   const remaining = deadline - Date.now();
   if (remaining <= 0) throw fail('RENDER_EXECUTION_FAILED', 'execution budget exhausted');
@@ -209,6 +215,7 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
   const schemdrawPath = env.DSH_SCHEMATIC_SCHEMDRAW_PATH || '';
 
   async function runSandboxed(workdir, command, args, timeoutMs, signal) {
+    if (signal?.aborted) throw abortExecution();
     requireBinary(bwrap, env.PATH ?? DEFAULT_PATH);
     // Fixed POSIX shell wrapper only applies resource limits, then execs the
     // fixed backend command. It does not interpolate request data.
@@ -231,6 +238,7 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
 
   async function renderRunner({ backend, source, timeoutMs, signal }) {
     if (!enabled()) throw fail('SANDBOX_DENIED', 'backend execution is disabled in settings');
+    if (signal?.aborted) throw abortExecution();
     const deadline = Date.now() + timeoutMs;
     const workdir = mkdtempSync(join(tmpdir(), 'dsh-render-'));
     try {
@@ -291,6 +299,7 @@ export function createExecutionRuntime({ readConfig, env = process.env }) {
 
   async function simulationRunner({ netlist, timeoutMs = 30_000, signal }) {
     if (!enabled()) throw fail('SIMULATION_AUTH_REQUIRED', 'backend execution is disabled');
+    if (signal?.aborted) throw abortExecution();
     const deadline = Date.now() + timeoutMs;
     const workdir = mkdtempSync(join(tmpdir(), 'dsh-sim-'));
     try {
