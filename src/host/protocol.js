@@ -24,6 +24,7 @@ export const ACTIONS = Object.freeze([
   'render',
   'draw_text',
   'render_execute',
+  'confirm_execution',
   'confirm_crossing',
   'reader',
   'role',

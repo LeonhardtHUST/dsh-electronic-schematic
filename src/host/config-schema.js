@@ -45,6 +45,9 @@ export async function loadConfigSchema() {
     readerPreset: z.string().default(''),
     subagentsEnabled: z.boolean().default(false),
     allowBackendExecution: z.boolean().default(false),
+    // The runner HMAC secret is environment-only (DSH_SCHEMATIC_RUNNER_SECRET)
+    // and intentionally absent from the persisted schema.
+    runnerSocket: z.string().default(''),
     reader: z.any().default(null),
     render: z.any().default({}),
   });

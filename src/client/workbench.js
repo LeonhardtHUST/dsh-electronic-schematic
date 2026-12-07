@@ -20,6 +20,8 @@ import {
   ROLE_NAMES,
   authoredIrText,
   buildCrossingConfirmation,
+  buildExecutionConfirmRequest,
+  buildExecutionRenderRequest,
   buildPowerOptions,
   buildPowerPresentation,
   buildPresetOptions,
@@ -28,12 +30,15 @@ import {
   buildRoleOptions,
   buildSaveSettingsOptions,
   buildSchematicRequest,
+  executionExpiryText,
+  executionGrantExpired,
   logicInstanceIds,
   mediaTypeForFileName,
   normalizeImageAttachment,
   parseIrText,
   pickDefaultSessionId,
   pickSessionRows,
+  readExecutionGrant,
   resultDownloads,
   settingsConfigOf,
 } from './helpers.js';
@@ -75,6 +80,12 @@ const CSS = `
 .ses-warn{color:var(--dsw-alias-state-warn-primary,var(--dsw-alias-label-primary));margin:0;font-size:12px}
 .ses-crossing{display:flex;flex-direction:column;gap:8px;margin:0;padding:12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);min-inline-size:0;overflow-wrap:anywhere}
 .ses-crossing>legend{padding:0 4px;font-weight:600}
+.ses-confirm{display:flex;flex-direction:column;gap:10px;padding:12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2)}
+.ses-confirm .ses-cardTitle{font-size:13px}
+.ses-confirm-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin:0}
+.ses-confirm-facts>dt{color:var(--dsw-alias-label-secondary)}
+.ses-confirm-facts>dd{margin:0;overflow-wrap:anywhere}
+.ses-hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;word-break:break-all}
 .ses-observation{margin:0;padding-inline-start:18px}
 .ses-observation p{margin:0}
 .ses-preview{display:block;max-width:100%;height:auto;margin:0 auto;background:var(--dsw-alias-bg-layer-2);border-radius:var(--dsw-radius-md)}
@@ -275,6 +286,10 @@ export function createWorkbench({ React, commands }) {
     const [saveNote, setSaveNote] = React.useState('');
     const [crossingDraft, setCrossingDraft] = React.useState(EMPTY_CROSSING_DRAFT);
     const [crossingReview, setCrossingReview] = React.useState(null);
+    const [execution, setExecution] = React.useState(null);
+    const [executionNote, setExecutionNote] = React.useState('');
+    // Invalidates an in-flight confirm request when the dialog is canceled or replaced.
+    const executionGeneration = React.useRef(0);
     const [reviewImage, setReviewImage] = React.useState(null);
     const reviewImageGeneration = React.useRef(0);
     const clearReviewImage = React.useCallback(() => {
@@ -298,6 +313,9 @@ export function createWorkbench({ React, commands }) {
         setAttachment(null);
         setResult(null);
         setSaveNote('');
+        executionGeneration.current++;
+        setExecution(null);
+        setExecutionNote('');
         clearReviewImage();
       },
       [clearReviewImage],
@@ -313,6 +331,9 @@ export function createWorkbench({ React, commands }) {
     const replaceIrText = React.useCallback(
       (text, review = null) => {
         scope.current.document++;
+        executionGeneration.current++;
+        setExecution(null);
+        setExecutionNote('');
         setIrText(text);
         setLogicInstances(null);
         resetCrossingReview(review);
@@ -325,6 +346,13 @@ export function createWorkbench({ React, commands }) {
         : null;
     const reviewedCrossings = activeReview?.crossings ?? [];
     const selectedCrossing = reviewedCrossings.find(({ id }) => id === crossingDraft.crossingId);
+    // A grant belongs to the document that produced it and dies with a session or edit.
+    const activeExecution =
+      execution !== null &&
+      execution.sessionId === sessionId &&
+      execution.document === scope.current.document
+        ? execution
+        : null;
 
     React.useEffect(() => {
       resetCrossingReview();
@@ -364,6 +392,7 @@ export function createWorkbench({ React, commands }) {
       }
     }, [rows, sessionId, switchSession]);
 
+    const commandsReady = typeof commands?.execute === 'function';
     const busyRef = React.useRef(false);
     const update = (patch) => setSettings((current) => ({ ...current, ...patch }));
     const updateProfile = (key, value) =>
@@ -377,6 +406,14 @@ export function createWorkbench({ React, commands }) {
     const run = React.useCallback(
       async (action, request, extraAttachments) => {
         if (busyRef.current || sessionId !== scope.current.sessionId) return;
+        if (!commandsReady) {
+          setResult({
+            action,
+            ok: false,
+            error: { code: 'REMOTE_UNAVAILABLE', message: 'The command Remote is unavailable' },
+          });
+          return;
+        }
         const origin = { ...scope.current };
         busyRef.current = true;
         setAuthorReplace(false);
@@ -384,6 +421,7 @@ export function createWorkbench({ React, commands }) {
         if (action === 'draw_text') setResult(null);
         setBusy(action);
         setCopied(false);
+        setExecutionNote('');
         if (action === 'validate') resetCrossingReview();
         let response;
         try {
@@ -544,6 +582,106 @@ export function createWorkbench({ React, commands }) {
         logicInstanceIds: instanceIds,
         logicInstanceStyles: instanceStyles,
       });
+
+    // Step one: ask the Host for a one-time grant. Nothing executes here.
+    const requestExecution = async () => {
+      if (!commandsReady) {
+        failLocal('render_execute', 'REMOTE_UNAVAILABLE', t('error.REMOTE_UNAVAILABLE'));
+        return;
+      }
+      if (busyRef.current || sessionId !== scope.current.sessionId) return;
+      const parsed = parseIrText(irText);
+      if (!parsed.ok) {
+        setResult({ action: 'render_execute', ok: false, error: parsed.error });
+        return;
+      }
+      const built = buildExecutionConfirmRequest({ ir: parsed.ir, options: renderSelection() });
+      if (!built.ok) {
+        failLocal('render_execute', built.error.code, built.error.message);
+        return;
+      }
+      const origin = {
+        sessionId,
+        session: scope.current.session,
+        document: scope.current.document,
+        generation: ++executionGeneration.current,
+      };
+      busyRef.current = true;
+      setAuthorReplace(false);
+      setAuthorAdopted(false);
+      setBusy('confirm_execution');
+      setCopied(false);
+      setExecutionNote('');
+      setExecution({ status: 'asking', ...origin });
+      let response;
+      try {
+        response = await commands.execute(sessionId, built.request);
+      } catch (error) {
+        response = {
+          ok: false,
+          error: { code: 'REMOTE_FAILED', message: String(error?.message ?? error) },
+        };
+      }
+      busyRef.current = false;
+      setBusy(null);
+      if (
+        origin.generation !== executionGeneration.current ||
+        origin.session !== scope.current.session ||
+        origin.document !== scope.current.document
+      )
+        return;
+      if (!response.ok) {
+        setExecution({ status: 'error', ...origin, error: response.error });
+        return;
+      }
+      const read = readExecutionGrant(response.data);
+      if (!read.ok) {
+        setExecution({ status: 'error', ...origin, error: read.error });
+        return;
+      }
+      setExecution({
+        status: 'ready',
+        ...origin,
+        grant: read.grant,
+        backend: read.backend,
+        source_sha256: read.source_sha256,
+        topology_fingerprint: read.topology_fingerprint,
+        expires_at: read.expires_at,
+        ir: parsed.ir,
+        options: built.options,
+      });
+    };
+
+    const cancelExecution = () => {
+      if (activeExecution === null) return;
+      executionGeneration.current++;
+      const note = activeExecution.status === 'error' ? '' : t('executionCanceled');
+      setExecution(null);
+      setExecutionNote(note);
+    };
+
+    // Step two: only the explicit confirmation sends the grant.
+    const executeGrantedRender = () => {
+      if (activeExecution?.status !== 'ready') return;
+      if (executionGrantExpired(activeExecution.grant)) {
+        setExecution({ ...activeExecution, status: 'expired' });
+        return;
+      }
+      const built = buildExecutionRenderRequest({
+        ir: activeExecution.ir,
+        options: activeExecution.options,
+        grant: activeExecution.grant,
+      });
+      executionGeneration.current++;
+      setExecution(null);
+      setExecutionNote('');
+      if (!built.ok) {
+        failLocal('render_execute', built.error.code, built.error.message);
+        return;
+      }
+      void run('render_execute', built.request);
+    };
+
     const logicStyleLabel = (value) =>
       t(
         { ieee: 'logicStyleIeee', iec: 'logicStyleIec', gbt: 'logicStyleGbt' }[value] ??
@@ -556,7 +694,7 @@ export function createWorkbench({ React, commands }) {
       erc: () => runWithIr('erc', { context: 'engineering_schematic' }),
       simulate: () => runWithIr('simulate', { analysis: 'op' }),
       netlist: () => runWithIr('netlist'),
-      render_execute: () => runWithIr('render_execute', renderSelection()),
+      render_execute: () => void requestExecution(),
       render: () => runWithIr('render', renderSelection()),
       draw_text: () => {
         if (authorTooLarge || !authorText.trim()) return;
@@ -677,7 +815,7 @@ export function createWorkbench({ React, commands }) {
         : undefined;
     const resultText =
       result === null ? '' : JSON.stringify(result.ok ? result.data : result.error, null, 2);
-    const disabled = busy !== null || sessionId === '';
+    const disabled = busy !== null || sessionId === '' || !commandsReady;
     const statusTone =
       busy !== null ? 'busy' : result?.ok === false ? 'error' : result === null ? 'idle' : 'ok';
     const statusLabel =
@@ -806,6 +944,119 @@ export function createWorkbench({ React, commands }) {
         },
         t(labelKey),
       );
+
+    const executionDialog = () => {
+      if (activeExecution === null) return null;
+      const status = activeExecution.status;
+      const grant = status === 'ready' || status === 'expired' ? activeExecution.grant : undefined;
+      const expired = grant !== undefined && executionGrantExpired(grant);
+      const facts =
+        grant === undefined
+          ? []
+          : [
+              ['executionBackend', grant.backend],
+              ['executionSourceHash', grant.source_sha256],
+              ['executionTopologyFingerprint', grant.topology_fingerprint],
+              ['executionExpiresAt', executionExpiryText(grant.expires_at)],
+            ];
+      const canConfirm = status === 'ready' || status === 'expired';
+      return h(
+        'section',
+        {
+          className: 'ses-confirm',
+          role: 'dialog',
+          'aria-modal': false,
+          'aria-labelledby': 'ses-execution-confirm-title',
+          'data-execution': status,
+        },
+        h(
+          'div',
+          { className: 'ses-cardHead' },
+          h(
+            'h3',
+            { id: 'ses-execution-confirm-title', className: 'ses-cardTitle' },
+            t('executionConfirmTitle'),
+          ),
+          h('span', { className: 'ses-hint' }, t('executionConfirmHint')),
+        ),
+        status === 'asking'
+          ? h('p', { role: 'status', className: 'ses-hint' }, t('executionRequesting'))
+          : null,
+        status === 'error'
+          ? h(
+              'div',
+              { role: 'alert' },
+              h('p', { className: 'ses-error' }, errorText(t, activeExecution.error)),
+              h(
+                'p',
+                { className: 'ses-hint' },
+                `${t('errorCode')}: ${String(activeExecution.error?.code ?? '')}`,
+              ),
+            )
+          : null,
+        facts.length === 0
+          ? null
+          : h(
+              'dl',
+              { className: 'ses-confirm-facts' },
+              ...facts.flatMap(([label, value]) => [
+                h('dt', { key: `${label}-label` }, t(label)),
+                h(
+                  'dd',
+                  {
+                    key: `${label}-value`,
+                    className: label === 'executionExpiresAt' ? undefined : 'ses-hash',
+                  },
+                  String(value),
+                ),
+              ]),
+            ),
+        expired ? h('p', { role: 'alert', className: 'ses-warn' }, t('executionExpired')) : null,
+        canConfirm && !expired
+          ? h('p', { className: 'ses-warn', role: 'note' }, t('executionGrantWarning'))
+          : null,
+        h(
+          'div',
+          { className: 'ses-row' },
+          canConfirm
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ses-btn ses-btn--primary',
+                  disabled: expired || busy !== null,
+                  onClick: executeGrantedRender,
+                  'data-action': 'execution_confirm',
+                },
+                t('executionConfirm'),
+              )
+            : null,
+          status === 'error' || expired
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ses-btn',
+                  disabled: busy !== null,
+                  onClick: () => void requestExecution(),
+                  'data-action': 'execution_renew',
+                },
+                t('executionRenew'),
+              )
+            : null,
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'ses-btn',
+              onClick: cancelExecution,
+              'data-action': 'execution_cancel',
+            },
+            status === 'error' ? t('executionDismiss') : t('executionCancel'),
+          ),
+        ),
+      );
+    };
 
     return h(
       'section',
@@ -1000,6 +1251,14 @@ export function createWorkbench({ React, commands }) {
             actionButton('render', 'render', 'ses-btn--primary'),
             actionButton('render_execute', 'renderExecute'),
           ),
+          executionNote === ''
+            ? null
+            : h(
+                'p',
+                { className: 'ses-hint', role: 'status', 'data-execution-note': 'canceled' },
+                executionNote,
+              ),
+          executionDialog(),
           h(
             'fieldset',
             { className: 'ses-crossing', disabled },

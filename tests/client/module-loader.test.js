@@ -121,6 +121,12 @@ test('apply 注册双语 locale、main keyed 与 sidebar.panellist', async () =>
   assert.match(dictionaries.zh.backendExecutionWarning, /高风险/u);
   assert.match(dictionaries.en.allowBackendExecution, /Allow backend execution/u);
   assert.match(dictionaries.en.backendExecutionWarning, /High risk/u);
+  assert.match(dictionaries.zh.executionConfirmTitle, /确认后端执行/u);
+  assert.match(dictionaries.en.executionConfirmTitle, /Confirm backend execution/u);
+  assert.match(dictionaries.zh.executionCanceled, /已取消执行/u);
+  assert.match(dictionaries.en.executionCanceled, /Canceled/u);
+  assert.match(dictionaries.zh['error.EXECUTION_GRANT_INVALID'], /授权/u);
+  assert.match(dictionaries.en['error.EXECUTION_GRANT_INVALID'], /grant/u);
 
   assert.equal(slots.length, 2);
   const main = slots.find((slot) => slot.options.name === 'main');

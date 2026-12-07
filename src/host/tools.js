@@ -29,6 +29,7 @@ const HEAVY_ACTIONS = ACTIONS.filter(
       'deactivate',
       'simulate_execute',
       'render_execute',
+      'confirm_execution',
       'confirm_crossing',
       'save_settings',
     ].includes(action),

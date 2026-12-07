@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "DeepSeek Harness bundle for electronic schematic reading, topology audit, and rendering",
+  "bin": {
+    "dsh-schematic-runner": "src/runner/bin.js"
+  },
   "files": [
     "index.js",
     "cordis.patch.yml",

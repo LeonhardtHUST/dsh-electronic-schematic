@@ -46,7 +46,7 @@ vp check
 
 SPICE 只支持具有明确 `spice_value`、有序端子 `1`/`2` 的 R/C/L/V/I。存在歧义、未确认连接、缺失端子、冲突网络、未观察到的引脚或不支持的器件时拒绝导出。网表没有自动补充模型、激励或分析指令。
 
-绘图后端只生成其明确支持的符号和连通性。无法支持的器件或策略必须报错，不自动替换成看似相近的标准符号。生成的 Python、TeX 和 SPICE 默认不会自动执行。工作台“Host 设置”提供**默认关闭**的“允许后端执行”开关；开启后，插件只运行固定的 LaTeX+dvisvgm／Schemdraw／ngspice 命令，在 bubblewrap 沙箱中禁网、限时并限制产物大小。模型工具不暴露 `save_settings`、`render_execute` 或 `simulate_execute`，开关只能由工作台或 `/schematic` 命令设置。它不是通用 shell，也不是 Host 受信 runner 或逐次授权。
+绘图后端只生成其明确支持的符号和连通性。无法支持的器件或策略必须报错，不自动替换成看似相近的标准符号。生成的 Python、TeX 和 SPICE 默认不会自动执行。工作台“Host 设置”提供**默认关闭**的“允许后端执行”开关；开启后，插件先让用户确认源码摘要/拓扑，再签发一次性 grant，把固定命令交给独立 Unix socket runner 执行。runner 由运维部署（建议 systemd + bwrap/容器），插件不直接 spawn 后端、不回退直接执行。模型工具不暴露 `save_settings`、`render_execute`、`simulate_execute` 或 `confirm_execution`，授权只能由工作台或 `/schematic` 命令发起。它不是通用 shell，也不是 Host 受信 runner 或逐次授权。
 
 “GB/T Strict”“IEC Standard”等预设为待逐符号审计的候选。此插件不包含认证符号库，也不宣称符合任何完整标准。
 

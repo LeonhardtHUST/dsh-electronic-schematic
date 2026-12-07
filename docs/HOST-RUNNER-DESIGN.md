@@ -1,6 +1,6 @@
 # Host 受信 runner 接入设计（提案，未实现）
 
-本文件描述如何把 `render_execute`／`simulate_execute` 从「默认拒绝」接通到执行器。**当前已实现的是插件侧可选本机沙箱 runner**（设置项 `allowBackendExecution`，默认 false）：只运行固定命令，在 bubblewrap 中禁网、限时并限制产物；它不是部署方注入的 Host 受信 runner，也没有逐次授权 UI。默认仍失败关闭。
+本文件描述如何把 `render_execute`／`simulate_execute` 从「默认拒绝」接通到执行器。**当前已实现的是插件侧独立 runner**：设置项 `allowBackendExecution` 默认关闭；源码经 `confirm_execution` 取得一次性 grant 后，由独立 Unix socket runner 执行固定命令并回签名产物。runner 自身可在 bwrap/容器/systemd 中部署；它不是 DSH 注入的 Host 受信 runner，也没有 DSH 原生逐次授权审计。默认仍失败关闭。
 
 ## 现状
 

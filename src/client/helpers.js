@@ -43,6 +43,7 @@ export const ACTIONS = Object.freeze([
   'render',
   'render_execute',
   'confirm_crossing',
+  'confirm_execution',
   'role',
   'reader',
 ]);
@@ -78,6 +79,7 @@ export const IR_ACTIONS = Object.freeze([
   'netlist',
   'render',
   'render_execute',
+  'confirm_execution',
   'simulate',
   'simulate_execute',
 ]);
@@ -655,6 +657,113 @@ export function buildRenderOptions(settings = {}) {
   );
   if (Object.keys(instances).length) options.symbol_instance_overrides = instances;
   return Object.keys(options).length === 0 ? undefined : options;
+}
+
+/**
+ * Read the one-time execution grant returned by `confirm_execution`.
+ *
+ * The grant is opaque to the client: the whole object is sent back as
+ * `options.grant`, never rebuilt from individual fields. Only the facts the
+ * dialog has to display are validated here; the Host owns signing and replay.
+ * @param {unknown} data - `confirm_execution` result data.
+ * @returns {{ok: true, grant: object, backend: string, source_sha256: string,
+ *   topology_fingerprint: string, expires_at: number}
+ *   | {ok: false, error: {code: string, message: string}}}
+ */
+export function readExecutionGrant(data) {
+  const grant = data?.grant;
+  if (grant === null || typeof grant !== 'object' || Array.isArray(grant)) {
+    return fail('EXECUTION_GRANT_INVALID', 'The Host did not return an execution grant');
+  }
+  const text = (name) => {
+    const value = grant[name];
+    return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+  };
+  for (const [name, label] of [
+    ['token', 'token'],
+    ['backend', 'backend'],
+    ['source_sha256', 'source digest'],
+    ['topology_fingerprint', 'topology fingerprint'],
+  ]) {
+    if (text(name) === undefined) {
+      return fail('EXECUTION_GRANT_INVALID', `The execution grant has no ${label}`);
+    }
+  }
+  const expiresAt = grant.expires_at;
+  if (!Number.isFinite(expiresAt) || expiresAt <= 0) {
+    return fail('EXECUTION_GRANT_INVALID', 'The execution grant has no valid expiry');
+  }
+  return {
+    ok: true,
+    grant,
+    backend: text('backend'),
+    source_sha256: text('source_sha256'),
+    topology_fingerprint: text('topology_fingerprint'),
+    expires_at: expiresAt,
+  };
+}
+
+/**
+ * Build the user-only `confirm_execution` request for the current IR.
+ * @param {{ir?: unknown, options?: Record<string, unknown>}} input
+ * @returns {{ok: true, options: Record<string, unknown> | undefined, request: Record<string, unknown>}
+ *   | {ok: false, error: {code: string, message: string}}}
+ */
+export function buildExecutionConfirmRequest({ ir, options } = {}) {
+  if (ir === null || typeof ir !== 'object' || Array.isArray(ir)) {
+    return fail('INVALID_REQUEST', 'An IR document is required to confirm backend execution');
+  }
+  return {
+    ok: true,
+    options,
+    request: buildSchematicRequest({ action: 'confirm_execution', ir, options }),
+  };
+}
+
+/**
+ * Build the `render_execute` request that carries the whole confirmed grant.
+ * @param {{ir?: unknown, options?: Record<string, unknown>, grant?: unknown}} input
+ * @returns {{ok: true, request: Record<string, unknown>}
+ *   | {ok: false, error: {code: string, message: string}}}
+ */
+export function buildExecutionRenderRequest({ ir, options, grant } = {}) {
+  if (ir === null || typeof ir !== 'object' || Array.isArray(ir)) {
+    return fail('INVALID_REQUEST', 'An IR document is required for backend execution');
+  }
+  const read = readExecutionGrant({ grant });
+  if (!read.ok) return read;
+  const base =
+    options !== null && typeof options === 'object' && !Array.isArray(options) ? options : {};
+  return {
+    ok: true,
+    request: buildSchematicRequest({
+      action: 'render_execute',
+      ir,
+      options: { ...base, grant: read.grant },
+    }),
+  };
+}
+
+/**
+ * Fail closed: a grant without a usable expiry counts as expired.
+ * @param {{expires_at?: unknown} | null | undefined} grant
+ * @param {number} [now]
+ * @returns {boolean}
+ */
+export function executionGrantExpired(grant, now = Date.now()) {
+  const expiresAt = grant?.expires_at;
+  return !Number.isFinite(expiresAt) || expiresAt <= now;
+}
+
+/**
+ * Stable UTC rendering of the grant expiry for the confirmation dialog.
+ * @param {unknown} expiresAt - epoch milliseconds.
+ * @returns {string}
+ */
+export function executionExpiryText(expiresAt) {
+  if (!Number.isFinite(expiresAt)) return '';
+  const date = new Date(expiresAt);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
 }
 
 /**

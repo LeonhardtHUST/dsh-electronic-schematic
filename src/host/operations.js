@@ -46,6 +46,12 @@ import { requireEnabledRole, runRole } from './roles.js';
 import { ProtocolError, ACTIONS, ok, fail, requireRequest, actionOptions } from './protocol.js';
 import { activationState } from './activation.js';
 import {
+  RENDER_GRANT_FIELDS,
+  RUNNER_HEX_PATTERN,
+  RUNNER_NONCE_PATTERN,
+  SIMULATION_GRANT_FIELDS,
+} from './runner-client.js';
+import {
   adaptReaderConfig,
   configFromSettings,
   publicSettings,
@@ -67,11 +73,181 @@ function effectiveImageLimit(configured, requested) {
     throw new ProtocolError('INVALID_REQUEST', 'maxImages must be a positive integer');
   return Math.min(hostCap, requested);
 }
-const simulationDenied = () =>
-  new ProtocolError(
-    'SIMULATION_AUTH_REQUIRED',
-    'simulation requires a trusted runner and explicit authorization for this request',
+/** Stable codes for the two one-shot grant flows. */
+const EXECUTION_CODES = Object.freeze({
+  render: Object.freeze({
+    missing: 'RENDER_AUTH_REQUIRED',
+    invalid: 'RENDER_AUTH_INVALID',
+    expired: 'RENDER_AUTH_EXPIRED',
+    replay: 'RENDER_AUTH_REPLAY',
+    source: 'RENDER_SOURCE_MISMATCH',
+  }),
+  simulate: Object.freeze({
+    missing: 'SIMULATION_AUTH_REQUIRED',
+    invalid: 'SIMULATION_AUTH_INVALID',
+    expired: 'SIMULATION_AUTH_EXPIRED',
+    replay: 'SIMULATION_AUTH_REPLAY',
+    source: 'SIMULATION_NETLIST_MISMATCH',
+  }),
+});
+
+const EXECUTION_TIMEOUT_MS = Object.freeze({ min: 100, max: 120_000, default: 30_000 });
+const RUNNER_HEALTH_TIMEOUT_MS = 2000;
+
+function executionTimeout(value) {
+  const timeoutMs = value === undefined ? EXECUTION_TIMEOUT_MS.default : value;
+  if (
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < EXECUTION_TIMEOUT_MS.min ||
+    timeoutMs > EXECUTION_TIMEOUT_MS.max
+  )
+    throw new ProtocolError(
+      'RENDER_EXECUTION_INVALID',
+      `timeoutMs must be between ${EXECUTION_TIMEOUT_MS.min} and ${EXECUTION_TIMEOUT_MS.max}`,
+    );
+  return timeoutMs;
+}
+
+function sha256Hex(text) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+function isAbort(error) {
+  return error?.name === 'AbortError' || error?.code === 'ABORT_ERR';
+}
+
+/** Grant factories are Host wiring; a request cannot supply one. */
+function requireRunnerClient(client) {
+  if (
+    !client ||
+    typeof client.verifyGrant !== 'function' ||
+    typeof client.issueGrant !== 'function' ||
+    typeof client.health !== 'function'
+  )
+    throw new ProtocolError(
+      'RUNNER_UNAVAILABLE',
+      'the independent runner client is not wired; backend execution is unavailable',
+    );
+  return client;
+}
+
+function runnerFailure(error, fallback = 'RUNNER_UNAVAILABLE') {
+  if (isAbort(error)) return error;
+  const code =
+    typeof error?.code === 'string' && error.code.startsWith('RUNNER_') ? error.code : fallback;
+  return new ProtocolError(code, error?.message ?? 'runner request failed');
+}
+
+function requireGrant(options, kind) {
+  const codes = EXECUTION_CODES[kind];
+  const grant = options.grant;
+  if (grant === undefined || grant === null)
+    throw new ProtocolError(
+      codes.missing,
+      'this action requires the one-shot grant returned by confirm_execution',
+    );
+  if (typeof grant !== 'object' || Array.isArray(grant))
+    throw new ProtocolError(
+      codes.invalid,
+      'options.grant must be the grant object returned by confirm_execution; a bare token is not accepted',
+    );
+  return grant;
+}
+
+/** Enforce the exact field set and value types of one grant kind. */
+function validateGrantShape(grant, kind) {
+  const codes = EXECUTION_CODES[kind];
+  const invalid = (message) => new ProtocolError(codes.invalid, message);
+  const expected = kind === 'render' ? RENDER_GRANT_FIELDS : SIMULATION_GRANT_FIELDS;
+  const keys = Object.keys(grant);
+  if (keys.length !== expected.length || !keys.every((key) => expected.includes(key)))
+    throw invalid('grant fields do not match the execution contract');
+  if (typeof grant.token !== 'string' || !RUNNER_HEX_PATTERN.test(grant.token))
+    throw invalid('grant token is malformed');
+  if (typeof grant.nonce !== 'string' || !RUNNER_NONCE_PATTERN.test(grant.nonce))
+    throw invalid('grant nonce is malformed');
+  if (!Number.isSafeInteger(grant.expires_at)) throw invalid('grant expiry is malformed');
+  if (!Number.isSafeInteger(grant.timeout_ms)) throw invalid('grant timeout is malformed');
+  try {
+    executionTimeout(grant.timeout_ms);
+  } catch {
+    throw invalid('grant timeout is out of range');
+  }
+  if (
+    typeof grant.topology_fingerprint !== 'string' ||
+    !RUNNER_HEX_PATTERN.test(grant.topology_fingerprint)
+  )
+    throw invalid('grant topology fingerprint is malformed');
+  if (kind === 'render') {
+    if (grant.backend !== 'circuitikz' && grant.backend !== 'schemdraw')
+      throw invalid('grant backend is not executable');
+    if (typeof grant.source_sha256 !== 'string' || !RUNNER_HEX_PATTERN.test(grant.source_sha256))
+      throw invalid('grant source hash is malformed');
+  } else {
+    if (!['op', 'tran', 'ac'].includes(grant.analysis))
+      throw invalid('grant analysis is malformed');
+    if (typeof grant.netlist_sha256 !== 'string' || !RUNNER_HEX_PATTERN.test(grant.netlist_sha256))
+      throw invalid('grant netlist hash is malformed');
+  }
+  return grant;
+}
+
+function assertGrantFresh(grant, kind, now = Date.now()) {
+  if (grant.expires_at <= now)
+    throw new ProtocolError(
+      EXECUTION_CODES[kind].expired,
+      'the execution grant has expired; confirm execution again',
+    );
+}
+
+async function verifyGrantSignature(client, grant, kind) {
+  let valid;
+  try {
+    valid = await client.verifyGrant(grant);
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    throw new ProtocolError('RUNNER_UNAVAILABLE', error?.message ?? 'runner client is unavailable');
+  }
+  if (valid !== true)
+    throw new ProtocolError(
+      EXECUTION_CODES[kind].invalid,
+      'grant signature does not verify with the runner secret',
+    );
+}
+
+async function requireRunnerHealth(client, signal, abortCode) {
+  let health;
+  try {
+    health = await client.health({ signal, timeoutMs: RUNNER_HEALTH_TIMEOUT_MS });
+  } catch (error) {
+    if (isAbort(error))
+      throw new ProtocolError(abortCode, 'execution was canceled before the runner answered');
+    throw new ProtocolError('RUNNER_UNAVAILABLE', error?.message ?? 'runner health check failed');
+  }
+  if (health?.ok !== true)
+    throw new ProtocolError('RUNNER_UNAVAILABLE', 'runner health check failed');
+  return health;
+}
+
+function runnerFacts(health) {
+  return {
+    version: typeof health?.version === 'string' ? health.version : '',
+    protocol: typeof health?.protocol === 'string' ? health.protocol : null,
+  };
+}
+
+function jobView(job) {
+  return { id: job.id, startedAt: job.startedAt, configHash: job.configHash };
+}
+
+function simulationOptions(options) {
+  return Object.fromEntries(
+    SIMULATION_OPTIONS.filter((key) => options[key] !== undefined).map((key) => [
+      key,
+      options[key],
+    ]),
   );
+}
 
 function json(value) {
   // Every canonical result crosses the command/tool boundary as JSON data.
@@ -95,7 +271,8 @@ function errorCode(error) {
     return new ProtocolError(error.code, error.message);
   if (
     error?.code === 'SANDBOX_DENIED' ||
-    (typeof error?.code === 'string' && error.code.startsWith('RENDER_'))
+    (typeof error?.code === 'string' &&
+      (error.code.startsWith('RENDER_') || error.code.startsWith('RUNNER_')))
   ) {
     return new ProtocolError(error.code, error.message);
   }
@@ -229,6 +406,8 @@ const RENDER_OPTIONS = [
   'symbol_instance_overrides',
 ];
 
+const CONFIRM_OPTIONS = [...RENDER_OPTIONS, ...SIMULATION_OPTIONS, 'timeoutMs', 'mode'];
+
 function logicOverrides(ir, options) {
   const fields = ['system', 'standard', 'style'];
   const reject = () => {
@@ -304,7 +483,7 @@ function renderOptions(ir, options, config) {
 
 /**
  * Build the operation facade. Execution and authorization callbacks are supplied by trusted Host wiring only.
- * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function, authorizeRender?: Function, simulationRunner?: Function, authorizeSimulation?: Function }} runtime
+ * @param {{ ctx: object, readConfig: () => object, active: Set<string>, renderRunner?: Function, simulationRunner?: Function, runnerClient?: object }} runtime
  */
 /** Review records carried by an IR, typed and bound to this document and topology.
  * A bare or relocated copy of the same text has a different digest. */
@@ -352,16 +531,29 @@ function reviewDigest(ir, entry) {
 export function createOperations(runtime) {
   // Digest -> crossing that authored it, so a replaced decision cannot linger.
   const issuedReviews = new Map();
-  const {
-    ctx,
-    readConfig,
-    active,
-    autoActivation,
-    renderRunner,
-    authorizeRender,
-    simulationRunner,
-    authorizeSimulation,
-  } = runtime;
+  // Grants this process already dispatched: one-shot even if the runner dies.
+  const usedGrants = new Set();
+  const { ctx, readConfig, active, autoActivation, renderRunner, simulationRunner, runnerClient } =
+    runtime;
+
+  const runnerStatus = () => {
+    if (runnerClient && typeof runnerClient.describe === 'function') {
+      try {
+        const description = runnerClient.describe();
+        if (description && typeof description === 'object') return description;
+      } catch {
+        // A broken description is reported as unconfigured, never guessed.
+      }
+    }
+    return {
+      configured: false,
+      socket_configured: false,
+      socket_source: 'unset',
+      secret_configured: false,
+      protocol: null,
+      grant_ttl_ms: null,
+    };
+  };
 
   const handlers = {
     async status(request, env) {
@@ -387,6 +579,11 @@ export function createOperations(runtime) {
           spawn: Boolean(ctx.subagents?.getProvider?.('spawn')),
           catalog: Boolean(ctx.sessionController?.modelCatalog || ctx.llm?.listProviders),
           renderer: await rendererAvailable(),
+          execution: {
+            backend: 'independent-runner',
+            allow_backend_execution: config.allowBackendExecution === true,
+            runner: runnerStatus(),
+          },
         },
       };
     },
@@ -516,17 +713,21 @@ export function createOperations(runtime) {
     async simulate_execute(request, { agent, signal }) {
       requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
-      const options = actionOptions(request, SIMULATION_OPTIONS);
-      if (typeof simulationRunner !== 'function' || typeof authorizeSimulation !== 'function')
-        throw simulationDenied();
+      const options = actionOptions(request, [...SIMULATION_OPTIONS, 'timeoutMs', 'grant']);
       requireAgent({ agent });
+      const client = requireRunnerClient(runnerClient);
+      if (typeof simulationRunner !== 'function')
+        throw new ProtocolError(
+          'RUNNER_UNAVAILABLE',
+          'the independent runner is not wired; simulation execution is unavailable',
+        );
       const checkCanceled = () => {
         if (signal?.aborted)
           throw new ProtocolError('SIMULATION_ABORTED', 'simulation was canceled');
       };
       checkCanceled();
       validateIRLifecycle(ir);
-      const prepared = prepareSimulation(ir, options);
+      const prepared = prepareSimulation(ir, simulationOptions(options));
       if (!isSimulationExecutionEligible(prepared))
         throw new ProtocolError(
           'SIMULATION_STIMULUS_REQUIRED',
@@ -534,31 +735,75 @@ export function createOperations(runtime) {
         );
       const fingerprint = topologyFingerprint(ir);
       const job = startJob(readConfig(), { action: 'simulate_execute' });
-      let allowed = false;
-      try {
-        allowed = await authorizeSimulation(
-          Object.freeze({
-            agent,
-            signal,
-            analysis: prepared.analysis,
-            netlist_sha256: prepared.reproducibility.netlist_sha256,
-            topology_fingerprint: fingerprint,
-          }),
+      if (job.config.allowBackendExecution !== true)
+        throw new ProtocolError('SANDBOX_DENIED', 'backend execution is disabled in settings');
+      const grant = validateGrantShape(requireGrant(options, 'simulate'), 'simulate');
+      if (grant.analysis !== prepared.analysis.analysis)
+        throw new ProtocolError(
+          EXECUTION_CODES.simulate.invalid,
+          'grant analysis does not match the requested analysis',
         );
-      } catch (error) {
-        if (error?.name === 'AbortError' || error?.code === 'ABORT_ERR')
-          throw new ProtocolError('SIMULATION_ABORTED', 'simulation was canceled');
-        // A failed authorization check never grants access or exposes backend diagnostics.
-      }
+      if (grant.netlist_sha256 !== prepared.reproducibility.netlist_sha256)
+        throw new ProtocolError(
+          EXECUTION_CODES.simulate.source,
+          'grant was issued for a different netlist than this request generates',
+        );
+      if (grant.topology_fingerprint !== fingerprint)
+        throw new ProtocolError(
+          EXECUTION_CODES.simulate.source,
+          'grant was issued for a different topology than this request',
+        );
+      if (
+        options.timeoutMs !== undefined &&
+        executionTimeout(options.timeoutMs) !== grant.timeout_ms
+      )
+        throw new ProtocolError(
+          EXECUTION_CODES.simulate.invalid,
+          'grant timeout does not match the requested timeout',
+        );
+      const timeoutMs = grant.timeout_ms;
+      await verifyGrantSignature(client, grant, 'simulate');
+      assertGrantFresh(grant, 'simulate');
+      if (usedGrants.has(grant.nonce))
+        throw new ProtocolError(
+          EXECUTION_CODES.simulate.replay,
+          'this execution grant was already used; confirm execution again',
+        );
+      usedGrants.add(grant.nonce);
       checkCanceled();
-      if (!activationState(readConfig(), active, agent).enabled)
-        throw new ProtocolError('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
-      if (allowed !== true) throw simulationDenied();
-      const receipt = await executeSimulation(prepared, { runner: simulationRunner, signal });
+      await requireRunnerHealth(client, signal, 'SIMULATION_ABORTED');
+      checkCanceled();
+      let runnerFailureError = null;
+      let receipt;
+      try {
+        receipt = await executeSimulation(prepared, {
+          signal,
+          runner: async (payload) => {
+            try {
+              return await simulationRunner({
+                analysis: payload.analysis?.analysis,
+                netlist: payload.netlist,
+                netlist_sha256: payload.netlist_sha256,
+                timeoutMs,
+                grant,
+                signal: payload.signal,
+              });
+            } catch (error) {
+              runnerFailureError = error;
+              throw error;
+            }
+          },
+        });
+      } catch (error) {
+        if (signal?.aborted)
+          throw new ProtocolError('SIMULATION_ABORTED', 'simulation was canceled');
+        if (runnerFailureError !== null) throw runnerFailure(runnerFailureError);
+        throw error;
+      }
       return {
         ...receipt,
         topology_fingerprint: fingerprint,
-        job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
+        job: jobView(job),
       };
     },
 
@@ -705,13 +950,55 @@ export function createOperations(runtime) {
       return { ...next, revision_state: next };
     },
 
-    async render_execute(request, env) {
-      const agent = requireAgent(env);
-      const { signal } = env;
+    /**
+     * User action: bind one run of the current source to a one-shot grant.
+     * It never executes the backend; the client must show these facts and then
+     * call render_execute/simulate_execute with the returned grant object.
+     */
+    async confirm_execution(request, env) {
       requireReviewedState(request, issuedReviews);
       const ir = requireIr(request);
-      const options = actionOptions(request, [...RENDER_OPTIONS, 'timeoutMs']);
-      const job = startJob(readConfig(), { action: 'render_execute' });
+      const options = actionOptions(request, CONFIRM_OPTIONS);
+      const mode = options.mode ?? 'render';
+      if (mode !== 'render' && mode !== 'simulate')
+        throw new ProtocolError('INVALID_REQUEST', 'mode must be render or simulate');
+      const job = startJob(readConfig(), { action: 'confirm_execution', mode });
+      if (job.config.allowBackendExecution !== true)
+        throw new ProtocolError('SANDBOX_DENIED', 'backend execution is disabled in settings');
+      const client = requireRunnerClient(runnerClient);
+      if (mode === 'simulate') {
+        const prepared = prepareSimulation(ir, simulationOptions(options));
+        if (!isSimulationExecutionEligible(prepared))
+          throw new ProtocolError(
+            'SIMULATION_STIMULUS_REQUIRED',
+            'execution currently requires an explicit DC source and operating-point analysis; transient and AC excitation are not supported',
+          );
+        const timeoutMs = executionTimeout(options.timeoutMs);
+        const fingerprint = topologyFingerprint(ir);
+        const health = await requireRunnerHealth(client, env.signal, 'SIMULATION_ABORTED');
+        let grant;
+        try {
+          grant = await client.issueGrant({
+            analysis: prepared.analysis.analysis,
+            netlist_sha256: prepared.reproducibility.netlist_sha256,
+            topology_fingerprint: fingerprint,
+            timeout_ms: timeoutMs,
+          });
+        } catch (error) {
+          throw runnerFailure(error);
+        }
+        return {
+          mode: 'simulate',
+          grant,
+          analysis: prepared.analysis.analysis,
+          netlist_sha256: prepared.reproducibility.netlist_sha256,
+          topology_fingerprint: fingerprint,
+          expires_at: grant.expires_at,
+          timeout_ms: timeoutMs,
+          runner: runnerFacts(health),
+          job: jobView(job),
+        };
+      }
       const effective = renderOptions(ir, options, job.config);
       if (effective.backend !== 'circuitikz' && effective.backend !== 'schemdraw')
         throw new ProtocolError(
@@ -722,19 +1009,93 @@ export function createOperations(runtime) {
         backend: effective.backend,
         timeoutMs: options.timeoutMs,
       });
-      const denied = () =>
-        new ProtocolError(
-          'SANDBOX_DENIED',
-          'backend execution requires a trusted runner and explicit authorization for this request',
+      const generated = await renderSchematic(ir, effective);
+      const source = generated.source;
+      if (typeof source !== 'string' || source.length === 0)
+        throw new ProtocolError(
+          'RENDER_EXECUTION_INVALID',
+          'selected backend did not produce source',
         );
-      if (typeof renderRunner !== 'function' || typeof authorizeRender !== 'function')
-        throw denied();
+      const source_sha256 = sha256Hex(source);
+      const topology_fingerprint = generated.report.topology_fingerprint;
+      const health = await requireRunnerHealth(client, env.signal, 'RENDER_EXECUTION_ABORTED');
+      let grant;
+      try {
+        grant = await client.issueGrant({
+          backend,
+          source_sha256,
+          topology_fingerprint,
+          timeout_ms: timeoutMs,
+        });
+      } catch (error) {
+        throw runnerFailure(error);
+      }
+      return {
+        mode: 'render',
+        grant,
+        backend,
+        source_sha256,
+        topology_fingerprint,
+        expires_at: grant.expires_at,
+        timeout_ms: timeoutMs,
+        source_format: generated.format,
+        preset: generated.report.preset,
+        runner: runnerFacts(health),
+        job: jobView(job),
+      };
+    },
+
+    async render_execute(request, env) {
+      const agent = requireAgent(env);
+      const { signal } = env;
+      requireReviewedState(request, issuedReviews);
+      const ir = requireIr(request);
+      const options = actionOptions(request, [...RENDER_OPTIONS, 'timeoutMs', 'grant']);
+      const job = startJob(readConfig(), { action: 'render_execute' });
       const checkDispatch = () => {
         if (signal?.aborted)
           throw new ProtocolError('RENDER_EXECUTION_ABORTED', 'rendering was canceled');
         if (!activationState(readConfig(), active, agent).enabled)
           throw new ProtocolError('SCHEMATIC_DISABLED', 'the schematic workbench is disabled');
+        if (job.config.allowBackendExecution !== true)
+          throw new ProtocolError('SANDBOX_DENIED', 'backend execution is disabled in settings');
       };
+      checkDispatch();
+      const effective = renderOptions(ir, options, job.config);
+      if (effective.backend !== 'circuitikz' && effective.backend !== 'schemdraw')
+        throw new ProtocolError(
+          'INVALID_REQUEST',
+          'select circuitikz or schemdraw before requesting backend execution',
+        );
+      const { backend, timeoutMs: requestedTimeoutMs } = validateExecutionOptions({
+        backend: effective.backend,
+        timeoutMs: options.timeoutMs,
+      });
+      const grant = validateGrantShape(requireGrant(options, 'render'), 'render');
+      if (grant.backend !== backend)
+        throw new ProtocolError(
+          EXECUTION_CODES.render.invalid,
+          'grant backend does not match the requested backend',
+        );
+      if (options.timeoutMs !== undefined && requestedTimeoutMs !== grant.timeout_ms)
+        throw new ProtocolError(
+          EXECUTION_CODES.render.invalid,
+          'grant timeout does not match the requested timeout',
+        );
+      const timeoutMs = grant.timeout_ms;
+      const client = requireRunnerClient(runnerClient);
+      if (typeof renderRunner !== 'function')
+        throw new ProtocolError(
+          'RUNNER_UNAVAILABLE',
+          'the independent runner is not wired; backend execution is unavailable',
+        );
+      await verifyGrantSignature(client, grant, 'render');
+      assertGrantFresh(grant, 'render');
+      if (usedGrants.has(grant.nonce))
+        throw new ProtocolError(
+          EXECUTION_CODES.render.replay,
+          'this execution grant was already used; confirm execution again',
+        );
       checkDispatch();
       const generated = await renderSchematic(ir, effective);
       checkDispatch();
@@ -744,30 +1105,43 @@ export function createOperations(runtime) {
           'RENDER_EXECUTION_INVALID',
           'selected backend did not produce source',
         );
-      let authorized;
+      const source_sha256 = sha256Hex(source);
+      if (source_sha256 !== grant.source_sha256)
+        throw new ProtocolError(
+          EXECUTION_CODES.render.source,
+          'the grant was issued for different source bytes than this request generates',
+        );
+      if (generated.report.topology_fingerprint !== grant.topology_fingerprint)
+        throw new ProtocolError(
+          EXECUTION_CODES.render.source,
+          'the grant was issued for a different topology than this request',
+        );
+      // Consume before dispatch: a one-shot grant must not survive a failed run.
+      usedGrants.add(grant.nonce);
+      await requireRunnerHealth(client, signal, 'RENDER_EXECUTION_ABORTED');
+      let runnerFailureError = null;
+      let result;
       try {
-        authorized = await authorizeRender(
-          Object.freeze({
-            agent,
+        result = await executeGeneratedSource(
+          { backend, source, timeoutMs },
+          {
             signal,
-            backend,
-            preset: generated.report.preset,
-            timeoutMs,
-            source_sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
-            topology_fingerprint: generated.report.topology_fingerprint,
-          }),
+            runner: async (payload) => {
+              try {
+                return await renderRunner({ ...payload, grant });
+              } catch (error) {
+                runnerFailureError = error;
+                throw error;
+              }
+            },
+          },
         );
       } catch (error) {
-        if (error?.name === 'AbortError' || error?.code === 'ABORT_ERR')
+        if (signal?.aborted)
           throw new ProtocolError('RENDER_EXECUTION_ABORTED', 'rendering was canceled');
-        // Missing or failed authorization is a refusal; do not return its diagnostics.
+        if (runnerFailureError !== null) throw runnerFailure(runnerFailureError);
+        throw error;
       }
-      checkDispatch();
-      if (authorized !== true) throw denied();
-      const result = await executeGeneratedSource(
-        { backend, source, timeoutMs },
-        { runner: renderRunner, signal },
-      );
       return {
         ...result,
         source: generated.source,
@@ -779,7 +1153,7 @@ export function createOperations(runtime) {
           artifact_format: result.format,
         },
         request_agent: agent.id,
-        job: { id: job.id, startedAt: job.startedAt, configHash: job.configHash },
+        job: jobView(job),
       };
     },
 
@@ -871,7 +1245,15 @@ export function createOperations(runtime) {
           'readerEffort',
           'readerPreset',
           'subagentsEnabled',
+          'allowBackendExecution',
+          'runnerSocket',
         ],
+        execution: {
+          backend: 'independent-runner',
+          allow_backend_execution: config.allowBackendExecution === true,
+          runner: runnerStatus(),
+          note: 'Backend execution requires allowBackendExecution, a healthy independent runner, and a one-shot user grant per request.',
+        },
         note:
           persistence === 'profile'
             ? 'Saving writes the active profile patch through the installed config editor.'

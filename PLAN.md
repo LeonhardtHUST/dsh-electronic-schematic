@@ -418,6 +418,14 @@
 
 - 2026-12-07 在用户授权的 `agent.ts` 实例安装当前包并重启；ego 实际看到 Host settings 复选框与风险提示（[截图](docs/evidence/installed-execution-2026-12-06/host-settings-warning.png)）。实例无会话，未切换开关或执行后端。
 
+## 第 309 轮独立 runner 与一次性授权 type:progress
+
+- 新增独立 runner（`src/runner/**`、`scripts/schematic-runner.mjs`）：Unix socket NDJSON，固定命令，HMAC 一次性 grant，nonce 重放拒绝，签名回执。
+- 插件新增 `confirm_execution`（用户动作，模型工具不可见），`render_execute`/`simulate_execute` 必须携带 grant；无 grant、过期、篡改、hash/topology 不符、runner 不可用均失败关闭，不回退 bwrap/直接执行。
+- 客户端改为两步确认：显示 backend、源码摘要、拓扑指纹、过期时间；取消不发渲染。
+- 固定 RLC 端到端：render 23,020 B `bcde4450…`，simulate `ngspice-42`；证据 [runner-remote](docs/evidence/runner-remote-2026-12-07/README.md)。
+- 仍是运维部署的独立 runner，不是 DSH 原生 Host 受信 runner。
+
 ## 验收 type:goal
 
 - vp 安装与构建成功，测试覆盖原型政策、歧义阻断、拓扑冲突、路由能力与恶意输入。

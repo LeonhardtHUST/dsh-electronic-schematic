@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "simulation_version": "dsh-schematic-simulation/1.0",
+  "analysis": "op",
+  "source_execution": "executed",
+  "status": "completed",
+  "netlist_sha256": "319c5c046eadc83d7fca4d8de4a769f893b0ed312ac08c67e55bfbb6bc682243",
+  "waveform_sha256": "b326497f3058edb03987b0fa4fa685e5f873eae600ed7d367e7bd70fe314caa6",
+  "version": "ngspice-42",
+  "signals": [
+    {
+      "name": "v(vout)",
+      "values": [0]
+    },
+    {
+      "name": "v(vin)",
+      "values": [10]
+    },
+    {
+      "name": "i(v1)",
+      "values": [-0.1]
+    },
+    {
+      "name": "i(l1)",
+      "values": [0.1]
+    }
+  ],
+  "topology_fingerprint": "9344410abfcdcb2fab7fac63ea40d77a8c4259ab4fe74d089b875a39dcb2de33",
+  "job": {
+    "id": "abbf690e-1ccc-44f6-a5d8-448b5214158b",
+    "startedAt": "2026-12-07T07:41:10.779Z",
+    "configHash": "f48e3ca433ed2831"
+  }
+}

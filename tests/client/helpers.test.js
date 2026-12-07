@@ -5,6 +5,8 @@ import {
   POWER_OVERRIDES,
   ROLE_NAMES,
   buildCrossingConfirmation,
+  buildExecutionConfirmRequest,
+  buildExecutionRenderRequest,
   buildPowerOptions,
   buildPowerPresentation,
   buildPresetOptions,
@@ -14,12 +16,15 @@ import {
   buildSaveSettingsOptions,
   buildSchematicLine,
   buildSchematicRequest,
+  executionExpiryText,
+  executionGrantExpired,
   mediaTypeForFileName,
   normalizeImageAttachment,
   parseIrText,
   parseSubagentIds,
   pickDefaultSessionId,
   pickSessionRows,
+  readExecutionGrant,
   resultDownload,
   resultDownloads,
   settingsConfigOf,
@@ -451,4 +456,76 @@ test('summarizeResult 给出简短状态', () => {
     summarizeResult('reader', { ir: { read_status: 'provisional' } }),
     'reader result (provisional)',
   );
+});
+
+const EXECUTION_GRANT = Object.freeze({
+  token: 'a'.repeat(64),
+  nonce: 'nonce-1',
+  expires_at: 4102444800000,
+  source_sha256: 'b'.repeat(64),
+  topology_fingerprint: 'c'.repeat(64),
+  backend: 'schemdraw',
+  timeout_ms: 30000,
+});
+
+test('confirm 与 render 请求只用整块 grant 绑定执行', () => {
+  const ir = { schema_version: '0.4.0' };
+  const options = { backend: 'schemdraw' };
+  const confirm = buildExecutionConfirmRequest({ ir, options });
+  assert.equal(confirm.ok, true);
+  assert.deepEqual(confirm.request, { action: 'confirm_execution', ir, options });
+  assert.deepEqual(buildExecutionConfirmRequest({}).error.code, 'INVALID_REQUEST');
+  assert.deepEqual(buildExecutionConfirmRequest({ ir: [] }).error.code, 'INVALID_REQUEST');
+
+  const read = readExecutionGrant({ grant: EXECUTION_GRANT });
+  assert.equal(read.ok, true);
+  assert.equal(read.backend, 'schemdraw');
+  assert.equal(read.source_sha256, EXECUTION_GRANT.source_sha256);
+  assert.equal(read.topology_fingerprint, EXECUTION_GRANT.topology_fingerprint);
+  assert.equal(read.expires_at, EXECUTION_GRANT.expires_at);
+
+  const render = buildExecutionRenderRequest({ ir, options, grant: EXECUTION_GRANT });
+  assert.equal(render.ok, true);
+  assert.deepEqual(render.request, {
+    action: 'render_execute',
+    ir,
+    options: { backend: 'schemdraw', grant: EXECUTION_GRANT },
+  });
+  // The Host binds the whole object; it must not be split into token + facts.
+  assert.equal(render.request.options.grant, EXECUTION_GRANT);
+  assert.equal(Object.hasOwn(render.request.options, 'facts'), false);
+});
+
+test('readExecutionGrant 拒绝缺失或无效的授权字段', () => {
+  assert.equal(readExecutionGrant(undefined).error.code, 'EXECUTION_GRANT_INVALID');
+  assert.equal(readExecutionGrant({}).error.code, 'EXECUTION_GRANT_INVALID');
+  assert.equal(readExecutionGrant({ grant: [] }).error.code, 'EXECUTION_GRANT_INVALID');
+  for (const field of ['token', 'backend', 'source_sha256', 'topology_fingerprint']) {
+    const grant = { ...EXECUTION_GRANT, [field]: '' };
+    assert.equal(readExecutionGrant({ grant }).error.code, 'EXECUTION_GRANT_INVALID', field);
+  }
+  for (const expires_at of [undefined, 0, -1, Number.NaN, '1']) {
+    const grant = { ...EXECUTION_GRANT, expires_at };
+    assert.equal(
+      readExecutionGrant({ grant }).error.code,
+      'EXECUTION_GRANT_INVALID',
+      String(expires_at),
+    );
+  }
+  assert.equal(
+    buildExecutionRenderRequest({ ir: {}, grant: {} }).error.code,
+    'EXECUTION_GRANT_INVALID',
+  );
+});
+
+test('过期判断与展示时间稳定', () => {
+  assert.equal(executionGrantExpired({ expires_at: 1000 }, 999), false);
+  assert.equal(executionGrantExpired({ expires_at: 1000 }, 1000), true);
+  assert.equal(executionGrantExpired({ expires_at: 1000 }, 1001), true);
+  assert.equal(executionGrantExpired({}, 1), true);
+  assert.equal(executionGrantExpired(null, 1), true);
+  assert.equal(executionExpiryText(4102444800000), '2100-01-01T00:00:00.000Z');
+  assert.equal(executionExpiryText(0), '1970-01-01T00:00:00.000Z');
+  assert.equal(executionExpiryText(undefined), '');
+  assert.equal(executionExpiryText('nope'), '');
 });

@@ -55,6 +55,9 @@ export const DEFAULT_CONFIG = Object.freeze({
   backend: 'auto',
   diagramContext: 'textbook_concept',
   allowBackendExecution: false,
+  // Unix socket of the independent runner. The shared secret is environment-only
+  // (`DSH_SCHEMATIC_RUNNER_SECRET`) and is never stored in the profile.
+  runnerSocket: '',
   reader: null,
   render: {},
 });
@@ -76,6 +79,7 @@ export const SETTINGS_FIELDS = Object.freeze([
   'readerPreset',
   'subagentsEnabled',
   'allowBackendExecution',
+  'runnerSocket',
 ]);
 
 const READER_MODES = ['follow_main_session', 'dsh_catalog', 'custom'];
@@ -175,6 +179,15 @@ export function validateSettingsPatch(patch) {
     if (typeof patch.allowBackendExecution !== 'boolean')
       throw new ProtocolError('INVALID_REQUEST', 'allowBackendExecution must be boolean');
     next.allowBackendExecution = patch.allowBackendExecution;
+  }
+  if (patch.runnerSocket !== undefined) {
+    // Path is not a secret; the runner HMAC secret stays in the environment.
+    if (typeof patch.runnerSocket !== 'string')
+      throw new ProtocolError('INVALID_REQUEST', 'runnerSocket must be a string');
+    const socket = patch.runnerSocket.trim();
+    if (socket.length > 255 || socket.includes('\u0000'))
+      throw new ProtocolError('INVALID_REQUEST', 'runnerSocket is not a valid socket path');
+    next.runnerSocket = socket;
   }
   return next;
 }
@@ -446,6 +459,8 @@ export function normalizePluginConfig(raw) {
     diagramContext:
       typeof raw.diagramContext === 'string' ? raw.diagramContext : DEFAULT_CONFIG.diagramContext,
     allowBackendExecution: raw.allowBackendExecution === true,
+    runnerSocket:
+      typeof raw.runnerSocket === 'string' ? raw.runnerSocket.trim() : DEFAULT_CONFIG.runnerSocket,
     reader: Object.keys(readerPatch).length === 0 ? null : readerPatch,
     render: isRecord(raw.render) ? raw.render : {},
   };

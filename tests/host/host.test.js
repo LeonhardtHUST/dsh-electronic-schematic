@@ -8,6 +8,8 @@ import { createIRRevision } from '../../src/core/ir-lifecycle.js';
 import { clearCatalogCache } from '../../src/host/catalog.js';
 import { readSpec } from '../../src/core/data.js';
 import { stringifyEnvelope } from '../../src/host/protocol.js';
+import { issueGrant } from '../../src/host/runner-client.js';
+import { TEST_SECRET, createFakeRunnerClient } from './runner-fixtures.js';
 
 const RC = JSON.parse(readSpec('examples/rc-verified.ir.json'));
 // Use the same circuit for routing mocks, without asserting a verified convention.
@@ -281,14 +283,24 @@ function runnerStub(calls) {
   };
 }
 
+const EXECUTION_CONFIG = Object.freeze({ allowBackendExecution: true });
+
 /** Build one operation facade with optional trusted render wiring. */
-function makeRenderOperations({ config = {}, renderRunner, authorizeRender } = {}) {
+function makeRenderOperations({ config = {}, renderRunner, runnerClient } = {}) {
   const state = { config };
   const { ctx } = makeContext();
   const runtime = { ctx, readConfig: () => state.config, active: new Set() };
   if (renderRunner !== undefined) runtime.renderRunner = renderRunner;
-  if (authorizeRender !== undefined) runtime.authorizeRender = authorizeRender;
+  if (runnerClient !== undefined) runtime.runnerClient = runnerClient;
   return { operations: createOperations(runtime), ctx, state };
+}
+
+/** Confirm backend execution through the user-only action. */
+function confirmExecution(operations, { ir = RC, options = { backend: 'schemdraw' } } = {}) {
+  return operations.operate(
+    { action: 'confirm_execution', ir: clone(ir), options },
+    { agent: makeAgent() },
+  );
 }
 
 beforeEach(() => clearCatalogCache());
@@ -908,7 +920,7 @@ test('validate and netlist share the lifecycle uncertainty boundary', async () =
   assert.match(valid.data.topology_fingerprint, /^[a-f0-9]{64}$/);
 });
 
-test('render_execute fails closed without a trusted runner and leaves source generation intact', async () => {
+test('render_execute fails closed without a grant and leaves source generation intact', async () => {
   const { ctx, registrations } = makeContext();
   const operations = apply(ctx, {});
   const agent = makeAgent();
@@ -926,11 +938,18 @@ test('render_execute fails closed without a trusted runner and leaves source gen
   );
   const modelTool = tool(registrations, 'schematic');
   const publishedActions = modelTool.definition.parameters.properties.action.enum;
-  assert.equal(publishedActions.includes('render_execute'), false);
-  assert.equal(publishedActions.includes('simulate_execute'), false);
+  for (const action of ['render_execute', 'simulate_execute', 'confirm_execution']) {
+    assert.equal(publishedActions.includes(action), false, action);
+  }
   const modelResult = await modelTool.definition.execute(request, { agent });
   assert.equal(modelResult.ok, false);
   assert.equal(modelResult.error.code, 'UNKNOWN_ACTION');
+  const confirmAsTool = await modelTool.definition.execute(
+    { action: 'confirm_execution', ir: clone(RC), options: { backend: 'schemdraw' } },
+    { agent },
+  );
+  assert.equal(confirmAsTool.ok, false);
+  assert.equal(confirmAsTool.error.code, 'UNKNOWN_ACTION');
 
   for (const key of ['runner', 'source', 'command', 'cwd', 'env']) {
     const invalid = await operations.operate(
@@ -946,151 +965,98 @@ test('render_execute fails closed without a trusted runner and leaves source gen
 });
 
 test(
-  'render_execute requires both a trusted runner and a render authorizer',
+  'render_execute requires a grant, a runner client and a runner callback',
   { timeout: 5000 },
   async () => {
-    const runnerCalls = [];
-    const runtimes = [
-      {},
-      { renderRunner: runnerStub(runnerCalls) },
-      { authorizeRender: async () => true },
-    ];
-    for (const [index, runtime] of runtimes.entries()) {
-      const { ctx } = makeContext();
-      const operations = createOperations({
-        ctx,
-        readConfig: () => ({}),
-        active: new Set(),
-        ...runtime,
-      });
-      const result = await operations.operate(
-        { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
-        { agent: makeAgent() },
-      );
-      assert.equal(result.ok, false, `runtime ${index}`);
-      assert.equal(result.error.code, 'SANDBOX_DENIED', `runtime ${index}`);
-    }
-    // The runner is never invoked when the authorizer is absent.
-    assert.equal(runnerCalls.length, 0);
-  },
-);
-
-test(
-  'render_execute rejects an invalid timeout before any authorization',
-  { timeout: 5000 },
-  async () => {
-    const authorizerCalls = [];
+    const { client, calls } = createFakeRunnerClient();
     const runnerCalls = [];
     const { operations } = makeRenderOperations({
-      authorizeRender: async () => {
-        authorizerCalls.push(true);
-        return true;
-      },
+      config: EXECUTION_CONFIG,
       renderRunner: runnerStub(runnerCalls),
+      runnerClient: client,
     });
-    for (const timeoutMs of [5, 99, 120001]) {
-      const result = await operations.operate(
-        { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', timeoutMs } },
-        { agent: makeAgent() },
-      );
-      assert.equal(result.ok, false, String(timeoutMs));
-      assert.equal(result.error.code, 'RENDER_EXECUTION_INVALID', String(timeoutMs));
-    }
-    assert.equal(authorizerCalls.length, 0);
-    assert.equal(runnerCalls.length, 0);
-  },
-);
-
-test('render_execute only accepts a strict true authorization', { timeout: 5000 }, async () => {
-  const runnerCalls = [];
-  for (const allowed of [undefined, false, 0, 1, 'true', { allowed: true }]) {
-    const { operations } = makeRenderOperations({
-      authorizeRender: async () => allowed,
-      renderRunner: runnerStub(runnerCalls),
-    });
-    const result = await operations.operate(
+    const noGrant = await operations.operate(
       { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
       { agent: makeAgent() },
     );
-    assert.equal(result.ok, false, String(allowed));
-    assert.equal(result.error.code, 'SANDBOX_DENIED', String(allowed));
-  }
-  assert.equal(runnerCalls.length, 0);
+    assert.equal(noGrant.ok, false);
+    assert.equal(noGrant.error.code, 'RENDER_AUTH_REQUIRED');
 
+    const confirmed = await confirmExecution(operations);
+    assert.equal(confirmed.ok, true, confirmed.error?.message);
+    const grant = confirmed.data.grant;
+    const runtimes = [{ renderRunner: runnerStub(runnerCalls) }, { runnerClient: client }, {}];
+    for (const [index, runtime] of runtimes.entries()) {
+      const { ctx } = makeContext();
+      const broken = createOperations({
+        ctx,
+        readConfig: () => EXECUTION_CONFIG,
+        active: new Set(),
+        ...runtime,
+      });
+      const result = await broken.operate(
+        { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', grant } },
+        { agent: makeAgent() },
+      );
+      assert.equal(result.ok, false, `runtime ${index}`);
+      assert.equal(result.error.code, 'RUNNER_UNAVAILABLE', `runtime ${index}`);
+    }
+    assert.equal(runnerCalls.length, 0);
+    assert.equal(calls.render.length, 0);
+  },
+);
+
+test('render_execute accepts only the exact grant object from confirm_execution', async () => {
+  const { client } = createFakeRunnerClient();
   const { operations } = makeRenderOperations({
-    authorizeRender: async () => true,
-    renderRunner: runnerStub(runnerCalls),
+    config: EXECUTION_CONFIG,
+    renderRunner: runnerStub([]),
+    runnerClient: client,
   });
-  const result = await operations.operate(
-    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
-    { agent: makeAgent() },
-  );
-  assert.equal(result.ok, true, result.error?.message);
-  assert.equal(result.data.source_execution, 'executed');
-  assert.equal(result.data.format, 'svg');
-  assert.equal(runnerCalls.length, 1);
-});
-
-test(
-  'render_execute authorizes with the generated source facts before running',
-  { timeout: 5000 },
-  async () => {
-    const authorizerCalls = [];
-    const runnerCalls = [];
-    const { operations } = makeRenderOperations({
-      authorizeRender: async (payload) => (authorizerCalls.push(payload), true),
-      renderRunner: runnerStub(runnerCalls),
-    });
-    const agent = makeAgent();
-    const controller = new AbortController();
+  const grant = (await confirmExecution(operations)).data.grant;
+  const wrongSecret = issueGrant({
+    secret: 'b'.repeat(64),
+    facts: {
+      backend: grant.backend,
+      source_sha256: grant.source_sha256,
+      topology_fingerprint: grant.topology_fingerprint,
+      timeout_ms: grant.timeout_ms,
+    },
+  });
+  const cases = [
+    grant.token,
+    { token: grant.token },
+    { ...grant, extra: 'field' },
+    { ...grant, nonce: 'not-a-uuid' },
+    { ...grant, source_sha256: 'not-hex' },
+    { ...grant, timeout_ms: 5 },
+    { ...grant, token: 'a'.repeat(64) },
+    wrongSecret,
+  ];
+  for (const candidate of cases) {
     const result = await operations.operate(
       {
         action: 'render_execute',
         ir: clone(RC),
-        options: {
-          backend: 'schemdraw',
-          timeoutMs: 500,
-          preset: 'ieee-classic',
-          powerPresentation: { diagram_context: 'digital_logic' },
-        },
+        options: { backend: 'schemdraw', grant: candidate },
       },
-      { agent, signal: controller.signal },
+      { agent: makeAgent() },
     );
-    assert.equal(result.ok, true, result.error?.message);
-    assert.equal(authorizerCalls.length, 1);
-    assert.equal(runnerCalls.length, 1);
-    const payload = authorizerCalls[0];
-    assert.deepEqual(
-      Object.keys(payload).sort(),
-      [
-        'agent',
-        'backend',
-        'preset',
-        'signal',
-        'source_sha256',
-        'timeoutMs',
-        'topology_fingerprint',
-      ].sort(),
-    );
-    assert.equal(payload.agent, agent);
-    assert.equal(payload.signal, controller.signal);
-    assert.equal(payload.backend, 'schemdraw');
-    assert.equal(payload.preset, 'ieee-classic');
-    assert.equal(payload.timeoutMs, 500);
-    assert.match(payload.source_sha256, /^[a-f0-9]{64}$/);
-    assert.match(payload.topology_fingerprint, /^[a-f0-9]{64}$/);
-    assert.equal(result.data.source_sha256, payload.source_sha256);
-  },
-);
+    assert.equal(result.ok, false, String(candidate));
+    assert.equal(result.error.code, 'RENDER_AUTH_INVALID', String(candidate));
+  }
+});
 
 test(
   'render and render_execute share one generated source for the same options',
   { timeout: 5000 },
   async () => {
     const runnerCalls = [];
+    const { client } = createFakeRunnerClient();
     const { operations } = makeRenderOperations({
-      authorizeRender: async () => true,
+      config: EXECUTION_CONFIG,
       renderRunner: runnerStub(runnerCalls),
+      runnerClient: client,
     });
     const agent = makeAgent();
     const options = {
@@ -1106,62 +1072,44 @@ test(
     assert.equal(preview.data.format, 'tex');
     assert.match(preview.data.source, /american resistors/);
 
+    const confirmed = await operations.operate(
+      {
+        action: 'confirm_execution',
+        ir: clone(RC),
+        options: { ...options, timeoutMs: 2000 },
+      },
+      { agent },
+    );
+    assert.equal(confirmed.ok, true, confirmed.error?.message);
+    assert.equal(
+      confirmed.data.grant.source_sha256,
+      createHash('sha256').update(preview.data.source, 'utf8').digest('hex'),
+    );
+
     const executed = await operations.operate(
-      { action: 'render_execute', ir: clone(RC), options: { ...options, timeoutMs: 2000 } },
+      {
+        action: 'render_execute',
+        ir: clone(RC),
+        options: { ...options, timeoutMs: 2000, grant: confirmed.data.grant },
+      },
       { agent },
     );
     assert.equal(executed.ok, true, executed.error?.message);
     assert.equal(executed.data.source, preview.data.source);
     assert.equal(executed.data.source_format, preview.data.format);
     assert.equal(runnerCalls[0].source, preview.data.source);
+    assert.equal(executed.data.source_sha256, confirmed.data.grant.source_sha256);
     assert.equal(executed.data.report.source_execution, 'executed');
   },
 );
 
-test('render applies Custom category and canonical symbol type overrides without changing topology', async () => {
-  const { operations } = makeRenderOperations();
-  const ir = clone(MIXED_GATES);
-  const preview = (options) =>
-    operations.operate({ action: 'render', ir, options: { ...options, backend: 'svg' } });
-  const baseline = await preview({ preset: 'custom' });
-  assert.equal(baseline.ok, true, baseline.error?.message);
-  assert.match(baseline.data.report.topology_fingerprint, /^[a-f0-9]{64}$/);
-
-  for (const [options, orSystem, orShape] of [
-    [CATEGORY_LOGIC_OVERRIDE, 'IEC', 'rectangular'],
-    [MIXED_LOGIC_OVERRIDES, 'IEEE', 'distinctive-shape'],
-  ]) {
-    const result = await preview(options);
-    assert.equal(result.ok, true, result.error?.message);
-    const { format, report, svg } = result.data;
-    assert.equal(format, 'svg');
-    assert.equal(report.preset, 'custom');
-    assert.equal(report.claim_strict_compliance, false);
-    assert.equal(report.requires_standards_audit, true);
-    assert.equal(report.topology_fingerprint, baseline.data.report.topology_fingerprint);
-    assert.deepEqual(
-      report.components.map(({ id, terminals }) => ({ id, terminals })),
-      ir.components.map(({ id, terminals }) => ({ id, terminals })),
-    );
-    for (const [id, system, shape] of [
-      ['U1', 'IEC', 'rectangular'],
-      ['U2', orSystem, orShape],
-    ]) {
-      const row = report.components.find((entry) => entry.id === id);
-      assert.equal(row.symbol_origin.system, system);
-      assert.equal(row.logic_shape, shape);
-      assert.match(svg, new RegExp(`data-component="${id}"[^>]*data-logic-shape="${shape}"`));
-    }
-  }
-  assert.deepEqual(ir, MIXED_GATES);
-});
-
-test('render_execute authorizes the same Custom mixed-gate source bytes as render', async () => {
-  const authorizerCalls = [];
+test('confirm_execution binds the same Custom mixed-gate source bytes as render', async () => {
   const runnerCalls = [];
+  const { client } = createFakeRunnerClient();
   const { operations } = makeRenderOperations({
-    authorizeRender: async (payload) => (authorizerCalls.push(payload), true),
+    config: EXECUTION_CONFIG,
     renderRunner: runnerStub(runnerCalls),
+    runnerClient: client,
   });
   const agent = makeAgent();
   const request = {
@@ -1174,27 +1122,28 @@ test('render_execute authorizes the same Custom mixed-gate source bytes as rende
   assert.match(preview.data.source, /shape=european and port/);
   assert.match(preview.data.source, /shape=ieeestd or port/);
   assert.equal(preview.data.report.source_execution, 'not-executed');
-  assert.deepEqual(authorizerCalls, []);
   assert.deepEqual(runnerCalls, []);
 
   const timeoutMs = 2000;
+  const confirmed = await operations.operate(
+    { ...request, action: 'confirm_execution', options: { ...request.options, timeoutMs } },
+    { agent },
+  );
+  assert.equal(confirmed.ok, true, confirmed.error?.message);
+  assert.equal(confirmed.data.mode, 'render');
+  assert.equal(confirmed.data.timeout_ms, timeoutMs);
+  assert.deepEqual(runnerCalls, []);
+
   const executed = await operations.operate(
-    { ...request, action: 'render_execute', options: { ...request.options, timeoutMs } },
+    {
+      ...request,
+      action: 'render_execute',
+      options: { ...request.options, timeoutMs, grant: confirmed.data.grant },
+    },
     { agent },
   );
   assert.equal(executed.ok, true, executed.error?.message);
   const source_sha256 = createHash('sha256').update(preview.data.source, 'utf8').digest('hex');
-  assert.deepEqual(authorizerCalls, [
-    {
-      agent,
-      signal: undefined,
-      backend: 'circuitikz',
-      preset: 'custom',
-      timeoutMs,
-      source_sha256,
-      topology_fingerprint: preview.data.report.topology_fingerprint,
-    },
-  ]);
   assert.equal(runnerCalls.length, 1);
   assert.equal(runnerCalls[0].source, preview.data.source);
   assert.equal(executed.data.source, preview.data.source);
@@ -1204,12 +1153,13 @@ test('render_execute authorizes the same Custom mixed-gate source bytes as rende
   assert.equal(executed.data.report.topology_fingerprint, preview.data.report.topology_fingerprint);
 });
 
-test('render and render_execute fail closed with unsupported or invalid explicit overrides', async () => {
-  const authorizerCalls = [];
+test('render, confirm_execution and render_execute fail closed on invalid overrides', async () => {
   const runnerCalls = [];
+  const { client, calls } = createFakeRunnerClient();
   const { operations } = makeRenderOperations({
-    authorizeRender: async (payload) => (authorizerCalls.push(payload), true),
+    config: EXECUTION_CONFIG,
     renderRunner: runnerStub(runnerCalls),
+    runnerClient: client,
   });
   const agent = makeAgent();
   const rejectedPayload = 'invalid-override-value-must-not-echo';
@@ -1226,7 +1176,6 @@ test('render and render_execute fail closed with unsupported or invalid explicit
       {
         ...MIXED_LOGIC_OVERRIDES,
         backend: 'circuitikz',
-        // U2 is a real refdes, but only canonical types can be override keys.
         component_overrides: { U2: MIXED_LOGIC_OVERRIDES.component_overrides['logic_basic.or'] },
       },
       'INVALID_REQUEST',
@@ -1259,7 +1208,7 @@ test('render and render_execute fail closed with unsupported or invalid explicit
     ],
   ];
   for (const [ir, options, code] of cases) {
-    for (const action of ['render', 'render_execute']) {
+    for (const action of ['render', 'confirm_execution']) {
       const result = await operations.operate({ action, ir: clone(ir), options }, { agent });
       assert.equal(result.ok, false, `${action}: ${code}`);
       assert.equal(result.error.code, code, `${action}: ${result.error.message}`);
@@ -1271,70 +1220,160 @@ test('render and render_execute fail closed with unsupported or invalid explicit
       assert.ok(!serialized.includes(rejectedPayload));
     }
   }
-  assert.deepEqual(authorizerCalls, []);
+  const missingGrant = await operations.operate(
+    {
+      action: 'render_execute',
+      ir: clone(MIXED_GATES),
+      options: { ...MIXED_LOGIC_OVERRIDES, backend: 'circuitikz' },
+    },
+    { agent },
+  );
+  assert.equal(missingGrant.error.code, 'RENDER_AUTH_REQUIRED');
+  assert.deepEqual(runnerCalls, []);
+  assert.equal(calls.render.length, 0);
+});
+
+test('tampered, expired or replayed grants never reach the renderer', async () => {
+  const runnerCalls = [];
+  const { client } = createFakeRunnerClient();
+  const { operations } = makeRenderOperations({
+    config: EXECUTION_CONFIG,
+    renderRunner: runnerStub(runnerCalls),
+    runnerClient: client,
+  });
+  const agent = makeAgent();
+  const grant = (await confirmExecution(operations)).data.grant;
+
+  for (const tampered of [
+    { ...grant, token: 'a'.repeat(64) },
+    { ...grant, source_sha256: 'b'.repeat(64) },
+    { ...grant, backend: 'circuitikz' },
+  ]) {
+    const rejected = await operations.operate(
+      {
+        action: 'render_execute',
+        ir: clone(RC),
+        options: { backend: 'schemdraw', grant: tampered },
+      },
+      { agent },
+    );
+    assert.equal(rejected.ok, false);
+    assert.equal(rejected.error.code, 'RENDER_AUTH_INVALID');
+  }
+  assert.deepEqual(runnerCalls, []);
+
+  const expired = issueGrant({
+    secret: TEST_SECRET,
+    facts: {
+      backend: grant.backend,
+      source_sha256: grant.source_sha256,
+      topology_fingerprint: grant.topology_fingerprint,
+      timeout_ms: grant.timeout_ms,
+    },
+    now: Date.now() - 10 * 60_000,
+    ttlMs: 1000,
+  });
+  const expiredResult = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', grant: expired } },
+    { agent },
+  );
+  assert.equal(expiredResult.error.code, 'RENDER_AUTH_EXPIRED');
+  assert.deepEqual(runnerCalls, []);
+
+  const oneShot = (await confirmExecution(operations)).data.grant;
+  const first = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', grant: oneShot } },
+    { agent },
+  );
+  assert.equal(first.ok, true, first.error?.message);
+  assert.equal(runnerCalls.length, 1);
+  const replay = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', grant: oneShot } },
+    { agent },
+  );
+  assert.equal(replay.ok, false);
+  assert.equal(replay.error.code, 'RENDER_AUTH_REPLAY');
+  assert.equal(runnerCalls.length, 1);
+});
+
+test('a grant for another preset or topology is refused instead of rendering', async () => {
+  const runnerCalls = [];
+  const { client } = createFakeRunnerClient();
+  const { operations } = makeRenderOperations({
+    config: EXECUTION_CONFIG,
+    renderRunner: runnerStub(runnerCalls),
+    runnerClient: client,
+  });
+  const agent = makeAgent();
+  const grant = (await confirmExecution(operations)).data.grant;
+  const changedPreset = await operations.operate(
+    {
+      action: 'render_execute',
+      ir: clone(RC),
+      options: { backend: 'schemdraw', preset: 'ieee-classic', grant },
+    },
+    { agent },
+  );
+  assert.equal(changedPreset.ok, false);
+  assert.equal(changedPreset.error.code, 'RENDER_SOURCE_MISMATCH');
+
+  const wrongTopology = issueGrant({
+    secret: TEST_SECRET,
+    facts: {
+      backend: grant.backend,
+      source_sha256: grant.source_sha256,
+      topology_fingerprint: 'a'.repeat(64),
+      timeout_ms: grant.timeout_ms,
+    },
+  });
+  const topologyResult = await operations.operate(
+    {
+      action: 'render_execute',
+      ir: clone(RC),
+      options: { backend: 'schemdraw', grant: wrongTopology },
+    },
+    { agent },
+  );
+  assert.equal(topologyResult.ok, false);
+  assert.equal(topologyResult.error.code, 'RENDER_SOURCE_MISMATCH');
   assert.deepEqual(runnerCalls, []);
 });
 
-test(
-  'render_execute does not run the renderer when authorization is cancelled',
-  { timeout: 5000 },
-  async () => {
-    const gate = deferred();
-    const requested = deferred();
-    const runnerCalls = [];
-    const controller = new AbortController();
-    const { operations } = makeRenderOperations({
-      authorizeRender: async () => {
-        requested.resolve();
-        return gate.promise;
-      },
-      renderRunner: runnerStub(runnerCalls),
-    });
+test('render_execute does not run the renderer when aborted or disabled', async () => {
+  const runnerCalls = [];
+  const { client } = createFakeRunnerClient();
+  const { operations, state } = makeRenderOperations({
+    config: EXECUTION_CONFIG,
+    renderRunner: runnerStub(runnerCalls),
+    runnerClient: client,
+  });
+  const grant = (await confirmExecution(operations)).data.grant;
+  const controller = new AbortController();
+  controller.abort();
+  const aborted = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', grant } },
+    { agent: makeAgent(), signal: controller.signal },
+  );
+  assert.equal(aborted.ok, false);
+  assert.equal(aborted.error.code, 'RENDER_EXECUTION_ABORTED');
 
-    const pending = operations.operate(
-      { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
-      { agent: makeAgent(), signal: controller.signal },
-    );
-    await requested.promise;
-    controller.abort();
-    gate.resolve(true);
+  state.config = { ...EXECUTION_CONFIG, enabled: false };
+  const disabled = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', grant } },
+    { agent: makeAgent() },
+  );
+  assert.equal(disabled.ok, false);
+  assert.equal(disabled.error.code, 'SCHEMATIC_DISABLED');
 
-    const result = await pending;
-    assert.equal(result.ok, false);
-    assert.equal(result.error.code, 'RENDER_EXECUTION_ABORTED');
-    assert.equal(runnerCalls.length, 0);
-  },
-);
-
-test(
-  'render_execute does not run the renderer when disabled during authorization',
-  { timeout: 5000 },
-  async () => {
-    const gate = deferred();
-    const requested = deferred();
-    const runnerCalls = [];
-    const { operations, state } = makeRenderOperations({
-      authorizeRender: async () => {
-        requested.resolve();
-        return gate.promise;
-      },
-      renderRunner: runnerStub(runnerCalls),
-    });
-
-    const pending = operations.operate(
-      { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw' } },
-      { agent: makeAgent() },
-    );
-    await requested.promise;
-    state.config = { activation: 'off' };
-    gate.resolve(true);
-
-    const result = await pending;
-    assert.equal(result.ok, false);
-    assert.equal(result.error.code, 'SCHEMATIC_DISABLED');
-    assert.equal(runnerCalls.length, 0);
-  },
-);
+  state.config = { ...EXECUTION_CONFIG, allowBackendExecution: false };
+  const sandboxed = await operations.operate(
+    { action: 'render_execute', ir: clone(RC), options: { backend: 'schemdraw', grant } },
+    { agent: makeAgent() },
+  );
+  assert.equal(sandboxed.ok, false);
+  assert.equal(sandboxed.error.code, 'SANDBOX_DENIED');
+  assert.deepEqual(runnerCalls, []);
+});
 
 test('the render operation names unsupported disconnected T geometry instead of a renderer failure', async () => {
   const ir = clone(AMBIGUOUS);

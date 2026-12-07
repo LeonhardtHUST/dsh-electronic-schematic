@@ -1,16 +1,17 @@
 /**
- * Optional local execution runtime for generated sources.
+ * Backend execution wiring for generated sources.
  *
- * This is deliberately narrow: it runs only the fixed commands this plugin
- * generates (LaTeX + dvisvgm, Schemdraw, ngspice) under bubblewrap, and only
- * when the operator enables `allowBackendExecution` in the plugin settings.
- * It is not a general shell, accepts no command/cwd/env from a request, and
- * never falls back to direct execution when bubblewrap is unavailable.
+ * The default runtime is the independent operator-managed runner reached over a
+ * Unix socket (`runner-client.js`). This plugin starts no backend process on
+ * that path and never falls back to direct execution. The legacy bubblewrap
+ * implementation below is retained only as an operator-reviewable reference:
+ * it is not wired by `createExecutionRuntime` and is not the default path.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createRunnerClient } from './runner-client.js';
 
 const ARTIFACT_LIMIT_BYTES = 8 * 1024 * 1024;
 const OUTPUT_LIMIT_BYTES = 256 * 1024;
@@ -202,10 +203,11 @@ function requireBinary(command, pathEnv = DEFAULT_PATH) {
 }
 
 /**
- * Create the four callbacks consumed by `createOperations`.
+ * Legacy bubblewrap runtime. Not wired by `createExecutionRuntime`; the default
+ * path is the independent runner. Kept for operator review and compatibility.
  * @param {{readConfig: () => object, env?: NodeJS.ProcessEnv}} options
  */
-export function createExecutionRuntime({ readConfig, env = process.env }) {
+export function createLegacyBwrapRuntime({ readConfig, env = process.env }) {
   const enabled = () => isEnabled(readConfig);
   const bwrap = env.DSH_SCHEMATIC_BWRAP || 'bwrap';
   const latex = env.DSH_SCHEMATIC_LATEX || 'latex';
@@ -364,4 +366,36 @@ function readBounded(path) {
   if (info.size > ARTIFACT_LIMIT_BYTES)
     throw fail('RENDER_OUTPUT_TOO_LARGE', `artifact exceeds ${ARTIFACT_LIMIT_BYTES} bytes`);
   return readFileSync(path);
+}
+
+/**
+ * Create the execution callbacks consumed by `createOperations`.
+ *
+ * The only backend path is the independent runner. `renderRunner` and
+ * `simulationRunner` forward one already-authorized request; authorization,
+ * hashing and receipt verification live in `operations.js` and
+ * `runner-client.js`. A missing socket/secret is `RUNNER_UNAVAILABLE`; this
+ * runtime never falls back to the legacy bubblewrap implementation.
+ *
+ * @param {{readConfig: () => object, env?: NodeJS.ProcessEnv, runnerClient?: object}} options
+ */
+export function createExecutionRuntime({ readConfig, env = process.env, runnerClient } = {}) {
+  const client = runnerClient ?? createRunnerClient({ readConfig, env });
+
+  async function renderRunner({ backend, source, timeoutMs, grant, signal } = {}) {
+    return client.render({ backend, source, timeoutMs, grant, signal });
+  }
+
+  async function simulationRunner({
+    analysis,
+    netlist,
+    netlist_sha256,
+    timeoutMs,
+    grant,
+    signal,
+  } = {}) {
+    return client.simulate({ analysis, netlist, netlist_sha256, timeoutMs, grant, signal });
+  }
+
+  return { renderRunner, simulationRunner, runnerClient: client };
 }

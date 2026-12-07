@@ -57,8 +57,9 @@ export function apply(ctx, rawConfig) {
   const active = new Set();
   const autoActivation = createAutoActivation(readConfig);
   // Execution is opt-in: the runtime refuses unless `allowBackendExecution`
-  // is explicitly enabled in the settings, and runs only fixed commands under
-  // bubblewrap. It never falls back to direct execution.
+  // is explicitly enabled in the settings, and delegates only fixed commands to
+  // the independent runner over its Unix socket. It never spawns a backend or
+  // falls back to direct execution on this path.
   const execution = createExecutionRuntime({ readConfig });
   const operations = createOperations({
     ctx,

@@ -1,5 +1,7 @@
 # 独立 runner + 一次性授权设计（插件侧，不改 DSH 本体）
 
+**实现状态（2026-12-07）**：已实现独立 runner（`src/runner/**`、`scripts/schematic-runner.mjs`）、插件侧 `runner-client`/`confirm_execution`/一次性 grant、客户端两步确认；固定 RLC 的 CircuitikZ/Schemdraw/ngspice 已端到端通过。它是运维部署的 runner，不是 DSH 原生 Host runner。
+
 ## 目标
 
 在不修改 DSH 核心的前提下，把 `render_execute`／`simulate_execute` 从「全局运维开关 + 插件内 bwrap」升级为：
