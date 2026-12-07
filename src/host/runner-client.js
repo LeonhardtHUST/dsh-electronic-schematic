@@ -432,7 +432,7 @@ export function createRunnerClient({
     validateTimeout(timeoutMs ?? DEFAULT_TIMEOUT_MS);
     requireGrantObject(grant);
     const { response, secret } = await request(
-      { op: 'render', backend, source, timeout_ms: timeoutMs, grant },
+      { op: 'render', backend, source, timeout_ms: timeoutMs ?? DEFAULT_TIMEOUT_MS, grant },
       { timeoutMs, signal },
     );
     const sourceSha = sha256Hex(Buffer.from(source, 'utf8'));
@@ -463,8 +463,7 @@ export function createRunnerClient({
   }
 
   async function simulate({ analysis, netlist, netlist_sha256, timeoutMs, grant, signal } = {}) {
-    if (!['op', 'tran', 'ac'].includes(analysis))
-      fail('RUNNER_REQUEST_INVALID', 'runner simulation analysis must be op, tran or ac');
+    if (analysis !== 'op') fail('RUNNER_REQUEST_INVALID', 'runner simulation analysis must be op');
     if (typeof netlist !== 'string' || netlist.trim() === '')
       fail('RUNNER_REQUEST_INVALID', 'runner netlist must be a non-empty string');
     const netlistSha = sha256Hex(Buffer.from(netlist, 'utf8'));
@@ -474,7 +473,7 @@ export function createRunnerClient({
     validateTimeout(timeoutMs ?? DEFAULT_TIMEOUT_MS);
     requireGrantObject(grant);
     const { response, secret } = await request(
-      { op: 'simulate', analysis, netlist, timeout_ms: timeoutMs, grant },
+      { op: 'simulate', analysis, netlist, timeout_ms: timeoutMs ?? DEFAULT_TIMEOUT_MS, grant },
       { timeoutMs, signal },
     );
     if (response.netlist_sha256 !== netlistSha)

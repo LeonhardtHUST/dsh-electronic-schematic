@@ -125,6 +125,12 @@ simulate 请求使用 `op:"simulate"`、`netlist`、`analysis:"op"`。
 | 客户端确认    | `src/client/**`、`tests/client/**`                                                                                                       | 确认弹窗、两步调用、locale、测试                       |
 | 文档/证据     | `docs/**`                                                                                                                                | 设计更新、部署说明、回执                               |
 
+## 已知残余风险
+
+- **nonce 仅进程内持久**：runner 重启后，TTL（Host 120 秒）内已签发但未用的 grant 理论上可再次执行；当前接受该窗口，部署方可用短 TTL 或后续持久化 nonce 存储收紧。
+- **grant 会出现在命令结果文本**：工作台通过 `/schematic` 命令取得 grant，结果可能进入会话记录；模型工具不能调用 `confirm_execution`/`render_execute`/`simulate_execute`，TTL 与一次性 nonce 限制重放，但宿主若把命令结果转给模型仍属暴露面。
+- **socket 信任为同 uid + 0600**：没有对端认证或 TLS；同 uid 进程可连接 runner。
+
 ## 失败关闭
 
 - socket/secret 未配置 → `RUNNER_UNAVAILABLE`；

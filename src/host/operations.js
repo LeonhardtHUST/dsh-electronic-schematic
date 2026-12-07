@@ -184,8 +184,7 @@ function validateGrantShape(grant, kind) {
     if (typeof grant.source_sha256 !== 'string' || !RUNNER_HEX_PATTERN.test(grant.source_sha256))
       throw invalid('grant source hash is malformed');
   } else {
-    if (!['op', 'tran', 'ac'].includes(grant.analysis))
-      throw invalid('grant analysis is malformed');
+    if (grant.analysis !== 'op') throw invalid('grant analysis is malformed');
     if (typeof grant.netlist_sha256 !== 'string' || !RUNNER_HEX_PATTERN.test(grant.netlist_sha256))
       throw invalid('grant netlist hash is malformed');
   }
@@ -1096,6 +1095,8 @@ export function createOperations(runtime) {
           EXECUTION_CODES.render.replay,
           'this execution grant was already used; confirm execution again',
         );
+      // Reserve before any await: concurrent requests must see the nonce used.
+      usedGrants.add(grant.nonce);
       checkDispatch();
       const generated = await renderSchematic(ir, effective);
       checkDispatch();
@@ -1116,8 +1117,7 @@ export function createOperations(runtime) {
           EXECUTION_CODES.render.source,
           'the grant was issued for a different topology than this request',
         );
-      // Consume before dispatch: a one-shot grant must not survive a failed run.
-      usedGrants.add(grant.nonce);
+      // Already reserved before the first await; a failed run must not free it.
       await requireRunnerHealth(client, signal, 'RENDER_EXECUTION_ABORTED');
       let runnerFailureError = null;
       let result;

@@ -91,6 +91,8 @@ DSH_SCHEMATIC_RUNNER_SOCKET=/run/dsh-schematic/runner.sock
 插件 Host 进程与 runner 读取同一个 secret 和 socket 路径。secret 只放环境变量/
 受保护的 EnvironmentFile，不写入 profile、不写日志、不进入请求。
 
+注：nonce 注册表只在 runner 进程内保存，重启后 TTL 窗口内旧 grant 理论上可重放；如需要跨重启一次性，应改用持久化 nonce 存储。
+
 注：上述 hardening 假设 bwrap 通过非特权 user namespace 工作；若目标发行版的 bwrap
 依赖 setuid helper，需要相应调整 `NoNewPrivileges`/`ProtectSystem` 或改用非 setuid
 的 bwrap 构建。runner 不探测这一部署差异，缺失/不可用的 bwrap 会使请求以

@@ -229,6 +229,19 @@ test('source or topology changes after confirmation are refused', async () => {
   assert.equal(wrongBackend.error.code, 'RENDER_AUTH_INVALID');
 });
 
+test('concurrent use of one grant is reserved before the first await', async () => {
+  const grant = (await confirm(socketOperations)).data.grant;
+  const [first, second] = await Promise.all([
+    renderExecute(socketOperations, grant),
+    renderExecute(socketOperations, grant),
+  ]);
+  const ok = [first, second].filter((result) => result.ok);
+  const denied = [first, second].filter((result) => !result.ok);
+  assert.equal(ok.length, 1);
+  assert.equal(denied.length, 1);
+  assert.equal(denied[0].error.code, 'RENDER_AUTH_REPLAY');
+});
+
 test('a grant is one-shot: replaying it is refused', async () => {
   const confirmed = await confirm(socketOperations);
   const first = await renderExecute(socketOperations, confirmed.data.grant);
