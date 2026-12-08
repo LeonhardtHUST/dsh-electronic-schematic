@@ -72,13 +72,13 @@ DSH_HOME=$H dsh plugin --profile host-e2e remove dsh-electronic-schematic
 
 以下为同一隔离 profile 的补充实测（rc/ambiguous 示例，DSH `0.2.2-rc.5`、Linux/WSL2；实例随后已卸载并停止）：
 
-- 预设切换：rc 示例在工作台从 Host default 切到 `ieee-classic`，两次 Render SVG 均 "Action completed"，拓扑指纹均为 `8a224f2fe71843ac8fea9c3567c2a45d4cbd5dc26706fa4ea7cf6a54e9c1067d`。这是真实宿主上的 T13 补充证据；T13 仍为限定 `PASS`。
+- 预设切换：rc 示例在工作台从 Host default 切到 `ieee-classic`，两次 Render SVG 均 "Action completed"，拓扑指纹均为 `8a224f2fe71843ac8fea9c3567c2a45d4cbd5dc26706fa4ea7cf6a54e9c1067d`。这是真实宿主上的 T13 补充证据（现场记录，无归档回执；T13 的 `PASS` 由 C4 规范化指纹回归与离线证据支撑）；T13 仍为限定 `PASS`。
 - 严格预设：同一 rc 示例切到 `gbt-strict` 后 Render SVG 返回 `Action failed`、`SYMBOL_UNVERIFIED`，消息为 "Preset gbt-strict requires verified glyph implementations. No bundled glyphs have symbol-level verification; choose Default, IEEE Classic, Custom or Legacy for explicitly unverified output."。本轮没有任何逐图元核验实现，严格预设按预期 fail-closed，不宣称存在 verified 图元。
 - 模糊交点：ambiguous 示例 Validate 返回 `valid=true`、`safe_for_full_netlist=false`；Export netlist 失败 `CORE_ERROR: unresolved crossings: x1`。
 - 人工确认：先以 `x1`、备注和默认 `Connected` 提交 Confirm crossing，失败 `IR_INVALID`（`semantic nets conflict in w1, w2: NET_B, NET_C`，属预期拒绝）；改为 `Disconnected` 后成功：
   - revision 0→1，previousHash `fdcdf004e823d4691aecee93b52e2b9e4863f7583419b1b8d61c3f99d4ecf9e9`，newHash `a115e49f4a998fbfad10a36820964339ca55f03a24c30ce6c654f14bfe3c2c42`；
   - history action=`crossing-confirmation`、crossingId=`x1`、resolution=`disconnected`、evidence.kind=`user-confirmation`、note 为中文目视复核说明；
-  - 重新 Validate：`valid=true`、`ambiguous_crossings=[]`、revision=1，`read_status` 仍为 `provisional`；
+  - 重新 Validate：`valid=true`、`ambiguous_crossings=[]`、revision=1，`read_status` 仍为 `provisional`；该修订/散列为现场记录、无归档回执，T07 的 `PASS` 由 C4 合成/Reader 归档与离线回归支撑；
   - 再次 Export netlist 仍失败 `CORE_ERROR: image-to-netlist requires verified/author-confirmed connectivity`，证明单次确认不提升整图、不解锁网表（T07 仍 `BLOCKED`；T15 限定 `PASS` 范围不变）。
 - 下载：rc 示例 Export component CSV 后点击 Download result，浏览器实际下载 `components.csv`（288 字节，3 行数据 C1/R1/V1，含端子映射 JSON 列）。这是工作台下载路径的真实宿主证据；T01/T18 仍因无真实后端而 `BLOCKED`。
 - 状态与激活：工作台 Status 返回 `plugin=dsh-electronic-schematic`、`active=false`、`activation=auto`、`persistence=profile`、`config.valid=true`、`capabilities.spawn/catalog/renderer=true`，actions 列表完整；随后 Activate 返回 `active=true`、`mode=auto`、`tools=["schematic"]`，Deactivate 返回 `active=false`。另将 activation 设为 `off` 并 Save settings（`saved=true`、`persistence=profile`、`config.activation=off`），Validate 返回 `SCHEMATIC_DISABLED`；恢复 `auto` 并保存后 Validate 恢复 `valid=true`。这是 P0-4 激活/停用与 off 门禁在真实宿主的补充证据；仍无模型步骤，未验证工具在模型请求中的可见性。
