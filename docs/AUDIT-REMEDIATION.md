@@ -26,7 +26,7 @@
 | `docs/evidence/runner-remote-2026-12-07/simulation.json`       | 914 B / `a824ea06…` | 850 B / `bbf9fcad…` | 双方自首次提交起均为 850 B；914 B 版本不在 git 对象库 |
 | `docs/evidence/plugin-local-runner-2026-12-06/simulation.json` | 914 B / `4f4f83e5…` | 850 B / `09072750…` | 同上                                                  |
 
-对象库核对：`git cat-file --batch-all-objects` 共 2,611 个 blob，0 个 914 B 的 blob 命中上述两个 SHA-256；两份 `simulation.json` 从各自首次提交起即为 850 B。因此这是清单笔误/过期，不是证据被替换；归档证据字节未改。
+对象库核对（扫描于基线 `656ea6f`）：`git cat-file --batch-all-objects` 共 2,611 个 blob，0 个 914 B 的 blob 命中上述两个 SHA-256；两份 `simulation.json` 从各自首次提交起即为 850 B。当前 HEAD 因修复新增文件为 2,656 个 blob，结论不变。因此这是清单笔误/过期，不是证据被替换；归档证据字节未改。
 
 ## 修复项
 
@@ -72,19 +72,19 @@
 
 2026-12-08 在最终 HEAD 上执行：
 
-| 命令                   | 结果                                                                 |
-| ---------------------- | -------------------------------------------------------------------- |
-| `vp run test`          | **1,594/1,594** 通过，0 失败/跳过/取消                               |
-| `vp run check`         | 582 个文件格式合格、276 个文件无 lint 告警                           |
-| `vp run verify:client` | `client bundle OK`，77,304 字节，工厂与三个注册项通过                |
-| `vp run smoke:install` | `install dry-run smoke OK`                                           |
-| `vp run smoke:package` | 97 成员 / **494,774 字节**                                           |
-| 证据清单回归           | 2 项通过；两份 `simulation.json` 为 850 B / `bbf9fcad…`、`09072750…` |
-| CI 台账回归            | 2 项通过；17 条运行号均在台账或未验证清单                            |
-| grant/T17 回归         | 101 项 host 用例通过；T17 断言 `startCalls[1].agentOptions`          |
-| 验收台账               | T01–T18 仍为 18 项限定 `PASS`，其他状态 0                            |
-| 签名                   | 修复前 153 个提交逐个 `git verify-commit` 有效；12 个修复提交均 `G`  |
-| 工作树                 | 干净；仅 `exports/` 审核包未跟踪                                     |
+| 命令                   | 结果                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `vp run test`          | **1,594/1,594** 通过，0 失败/跳过/取消                                         |
+| `vp run check`         | `All 584 files are correctly formatted`；276 个文件无 lint 告警                |
+| `vp run verify:client` | `client bundle OK`：77,304 字节；工厂与三个注册项通过                          |
+| `vp run smoke:install` | `install dry-run smoke OK`                                                     |
+| `vp run smoke:package` | `package scope smoke OK: 97 members, 494774 bytes`                             |
+| 证据清单回归           | 2 项通过；两份 `simulation.json` 为 850 B / `bbf9fcad…`、`09072750…`           |
+| CI 台账回归            | 2 项通过；17 条运行号均在台账或未验证清单                                      |
+| grant/T17 回归         | 101 项 host 用例通过；T17 断言 `startCalls[1].agentOptions`                    |
+| 验收台账               | T01–T18 仍为 18 项限定 `PASS`，其他状态 0                                      |
+| 签名                   | 修复前 153 个提交逐个 `git verify-commit` 有效；修复提交（见 §提交映射）均 `G` |
+| 工作树                 | 干净；仅 `exports/` 审核包未跟踪                                               |
 
 ## 审核包口径
 
@@ -96,4 +96,4 @@
 
 ## 独立复审
 
-复审在包生成后进行，结果与处理记录在 [AUDIT-REVIEW.md](AUDIT-REVIEW.md)（由独立 verifier 只读复核，不修改仓库）。
+复审在包生成后进行，结果与处理记录在 [AUDIT-REVIEW.md](AUDIT-REVIEW.md)（由独立 verifier 只读复核，不修改仓库）。复审结论为**有条件通过**：无新增高严重度问题；2 条中等问题与 8 条低问题均已处理或披露。

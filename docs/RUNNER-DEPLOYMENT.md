@@ -41,7 +41,7 @@ node scripts/schematic-runner.mjs --help
   显式设为空串、相对路径或超过 Unix socket 长度上限时拒绝启动。
 - 显式路径的父目录必须已存在、属于当前用户，且不得被 group/other 写
   （`mode & 0o022 === 0`）。例如 `/run/dsh-schematic` 用 `0700`；systemd
-  `RuntimeDirectoryMode=0700` 也满足该规则，但默认示例仍用 `0700`。runner 不创建
+  `RuntimeDirectoryMode=0700` 也满足该规则。runner 不创建
   显式父目录。
 - 监听成功后 socket 权限为 `0600`。
 - 已存在且非 socket 的路径、属于其他用户的 socket 会被拒绝；陈旧的同用户 socket
@@ -74,7 +74,7 @@ ExecStart=/usr/bin/node /opt/dsh-electronic-schematic/src/runner/bin.js
 Restart=on-failure
 RestartSec=2
 RuntimeDirectory=dsh-schematic
-RuntimeDirectoryMode=0750
+RuntimeDirectoryMode=0700
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true

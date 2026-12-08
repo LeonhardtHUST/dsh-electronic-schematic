@@ -4,11 +4,11 @@
 
 ## 已观察的运行
 
-工作流为 `.github/workflows/ci.yml`（`Plugin checks`），在 `ubuntu-latest` 与 `windows-latest` 两个 job 执行。下表是本页维护的完整运行台账；`workflow blob` 是运行对应提交的 `ci.yml` blob 前 12 位（`git rev-parse <commit>:.github/workflows/ci.yml`）。17 条运行均在 2026-12-08 用 `gh run view <id> --json headSha,conclusion,jobs` 逐条复核；此前页面只记录到 `47641180027`，审计包自述的 `47817459237` 现已独立复核。
+工作流为 `.github/workflows/ci.yml`（`Plugin checks`），在 `ubuntu-latest` 与 `windows-latest` 两个 job 执行。下表是本页维护的已观察运行台账（17 条；只列本轮审计与修复引用并已复核的运行，不是仓库全部 95 次运行历史）；`workflow blob` 是运行对应提交的 `ci.yml` blob 前 12 位（`git rev-parse <commit>:.github/workflows/ci.yml`）。17 条运行均在 2026-12-08 用 `gh run view <id> --json headSha,conclusion,jobs` 逐条复核；此前页面只记录到 `47641180027`，审计包自述的 `47817459237` 现已独立复核。
 
 | 运行 id                                                                                           | 提交       | workflow blob  | 结论                                   | 来源                     |
 | ------------------------------------------------------------------------------------------------- | ---------- | -------------- | -------------------------------------- | ------------------------ |
-| [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | `5782b375` | `8de2a1d4b708` | failure（windows-latest）              | 2026-12-08 `gh run view` |
+| [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | `5782b375` | `8de2a1d4b708` | failure（ubuntu 与 windows）           | 2026-12-08 `gh run view` |
 | [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | `8b1b6f4`  | `8de2a1d4b708` | failure（windows-latest；ubuntu 1 项） | 2026-12-08 `gh run view` |
 | [47594078640](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594078640) | `4407755`  | `8de2a1d4b708` | failure（ubuntu 与 windows）           | 2026-12-08 `gh run view` |
 | [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | `6b9eb95`  | `8de2a1d4b708` | success（双平台）                      | 2026-12-08 `gh run view` |

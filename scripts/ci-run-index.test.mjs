@@ -49,9 +49,19 @@ const unverified = new Set(
   [...tableSection('未验证运行').matchAll(RUN_ID)].map((match) => match[0]),
 );
 
-const docs = readdirSync(join(root, 'docs'))
-  .filter((name) => name.endsWith('.md'))
-  .map((name) => readFileSync(join(root, 'docs', name), 'utf8').replaceAll('\r\n', '\n'));
+function markdownFiles(dir) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...markdownFiles(path));
+    else if (entry.name.endsWith('.md')) files.push(path);
+  }
+  return files;
+}
+
+const docs = markdownFiles(join(root, 'docs')).map((path) =>
+  readFileSync(path, 'utf8').replaceAll('\r\n', '\n'),
+);
 
 test('every CI run referenced by the docs is in the ledger or the unverified list', () => {
   assert.ok(ledgerRuns.size >= 15, `expected a populated CI ledger, got ${ledgerRuns.size}`);
