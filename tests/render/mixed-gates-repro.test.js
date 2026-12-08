@@ -8,7 +8,10 @@ const read = (path) => readFileSync(new URL(path, repo));
 const readJson = (path) => JSON.parse(read(path).toString('utf8'));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-test('the recorded mixed-gate build reproduces the three archived SVGs', () => {
+// This test checks the *record* against archived bytes. It does not rerun LaTeX
+// or Schemdraw; the recorded rebuilt digests are claims made by the 2026-12-06
+// backend run, and the rebuilt artifacts themselves are not archived.
+test('the recorded mixed-gate build matches the archived SVG and source digests', () => {
   const repro = readJson('docs/evidence/mixed-gates-source/repro-2026-12-06.json');
   for (const item of repro.cases) {
     const svg = read(`docs/evidence/mixed-gates-source/${item.archived_svg}`);

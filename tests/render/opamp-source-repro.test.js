@@ -17,7 +17,10 @@ const options = {
   },
 };
 
-test('the recorded Schemdraw build reproduces the archived op-amp SVGs', () => {
+// These two tests check the *record* against archived bytes. They do not rerun
+// Schemdraw/CircuiTikZ; `rebuilt_sha256` is the recorded claim from the
+// 2026-12-06 backend run, and the rebuilt artifacts are not archived.
+test('the recorded Schemdraw build record matches the archived op-amp SVG digests', () => {
   const repro = JSON.parse(
     readFileSync(
       new URL('../../docs/evidence/opamp-backends/repro-2026-12-06.json', import.meta.url),
@@ -37,7 +40,7 @@ test('the recorded Schemdraw build reproduces the archived op-amp SVGs', () => {
   }
 });
 
-test('the archived op-amp SVGs are reproducible from the recorded current build', () => {
+test('the recorded current-build claim matches the archived op-amp SVG digests', () => {
   const repro = JSON.parse(
     readFileSync(
       new URL('../../docs/evidence/opamp-backends/repro-2026-12-06.json', import.meta.url),
@@ -57,7 +60,7 @@ test('the archived op-amp SVGs are reproducible from the recorded current build'
   }
 });
 
-test('current op-amp sources reproduce the four archived show sources byte-for-byte', () => {
+test('current op-amp sources regenerate the four archived show sources byte-for-byte', () => {
   for (const name of ['inverting', 'noninverting']) {
     const ir = fixture(name);
     for (const [backend, file] of [
