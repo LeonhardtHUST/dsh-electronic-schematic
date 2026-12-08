@@ -4,7 +4,7 @@
 
 ## 已观察的运行
 
-工作流为 `.github/workflows/ci.yml`（`Plugin checks`），在 `ubuntu-latest` 与 `windows-latest` 两个 job 执行。下表是本页维护的已观察运行台账（17 条；只列本轮审计与修复引用并已复核的运行，不是仓库全部 95 次运行历史）；`workflow blob` 是运行对应提交的 `ci.yml` blob 前 12 位（`git rev-parse <commit>:.github/workflows/ci.yml`）。17 条运行均在 2026-12-08 用 `gh run view <id> --json headSha,conclusion,jobs` 逐条复核；此前页面只记录到 `47641180027`，审计包自述的 `47817459237` 现已独立复核。
+工作流为 `.github/workflows/ci.yml`（`Plugin checks`），在 `ubuntu-latest` 与 `windows-latest` 两个 job 执行。下表是本页维护的已观察运行台账（18 条；只列本轮审计与修复引用并已复核的运行，不是仓库全部运行历史）；`workflow blob` 是运行对应提交的 `ci.yml` blob 前 12 位（`git rev-parse <commit>:.github/workflows/ci.yml`）。18 条运行均在 2026-12-08 用 `gh run view <id> --json headSha,conclusion,jobs` 逐条复核；此前页面只记录到 `47641180027`，审计包自述的 `47817459237` 现已独立复核。
 
 | 运行 id                                                                                           | 提交       | workflow blob  | 结论                                   | 来源                     |
 | ------------------------------------------------------------------------------------------------- | ---------- | -------------- | -------------------------------------- | ------------------------ |
@@ -25,6 +25,7 @@
 | [47816742613](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47816742613) | `773083e`  | `eff50e173225` | failure（双平台；许可记录断言未同步）  | 2026-12-08 `gh run view` |
 | [47816904184](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47816904184) | `57a885d`  | `eff50e173225` | failure（双平台；同上）                | 2026-12-08 `gh run view` |
 | [47817459237](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47817459237) | `656ea6f`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47974449953](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47974449953) | `d79dae7`  | `3fd4cb335488` | success（双平台）                      | 2026-12-08 `gh run view` |
 
 台账口径：运行 id 与提交的对应关系来自 GitHub API；`workflow blob` 只表示该提交的工作流文件版本，不表示运行使用了当前未知的 YAML。结论为两个 job 的聚合；`failure` 的具体平台与日志见下节。
 
@@ -86,8 +87,8 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 - 浏览器工作台的加载与交互（安装回执只证明 profile 级安装）。
 - 真实图片 Reader 的新一轮运行（已有历史证据，但不是 CI 覆盖项）。
 - Host 受信 runner 的后端执行与发布许可。
-- 2026-12-08 审计修复提交的 CI：本地提交尚未推送，因此没有对应的 GitHub 运行记录。
+- 2026-12-08 推送后的修复提交 CI：运行 `47974449953` 为 `d79dae7`，ubuntu-latest 与 windows-latest 均 success；后续文档提交如产生新运行，另行登记。
 
 历史说明：`40522b7` 时远端曾停在 `8b1b6f4`、修复后的 CI 尚未运行；该状态已被后续同步与运行取代。审计时台账停在 `47641180027`（`9c530a9`）；本轮复核确认 `47817459237` 是 `656ea6f` 的真实双平台运行，`47816742613`/`47816904184` 因许可记录与断言不同步失败后由 `656ea6f` 修复。
 
-**结论边界**：本页的“已通过”只到 `656ea6f`（运行 `47817459237`）。2026-12-08 的审计修复提交（`fd8c475` 之后）尚未推送，CI 未运行；本页不把修复前的通过外推到这些提交。修复后的验证以本地 `vp run test`/`vp run check` 记录和独立复审为准。
+**结论边界**：本页的已通过运行包括 `656ea6f`（`47817459237`）与审计修复提交 `d79dae7`（`47974449953`），两者均为双平台 success。2026-12-08 的审计修复已推送；其后如再产生文档提交的 CI 运行，另行登记。修复前的通过不能外推到未运行的新提交。

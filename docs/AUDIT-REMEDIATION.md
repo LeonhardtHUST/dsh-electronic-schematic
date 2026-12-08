@@ -86,6 +86,7 @@
 | grant/T17 回归         | 101 项 host 用例通过；T17 断言 `startCalls[1].agentOptions`                    |
 | 验收台账               | T01–T18 仍为 18 项限定 `PASS`，其他状态 0                                      |
 | 签名                   | 修复前 153 个提交逐个 `git verify-commit` 有效；修复提交（见 §提交映射）均 `G` |
+| 推送后 CI              | `47974449953`：提交 `d79dae7`，ubuntu 与 windows 均 success                    |
 | 工作树                 | 干净；仅 `exports/` 审核包未跟踪                                               |
 
 ## 审核包口径
