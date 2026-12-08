@@ -28,6 +28,8 @@
 
 台账口径：运行 id 与提交的对应关系来自 GitHub API；`workflow blob` 只表示该提交的工作流文件版本，不表示运行使用了当前未知的 YAML。结论为两个 job 的聚合；`failure` 的具体平台与日志见下节。
 
+Windows 跳过范围：`tests/runner/**`（独立 runner 依赖 Unix socket）以及 `tests/host/execution-grants.test.js`、`tests/host/runner-client.test.js`（socket I/O）在 Windows 显式 skip；纯 grant 字段集、HMAC、TTL、过期与重放逻辑已拆到 `tests/host/grant-signature.test.js`，在 ubuntu 与 windows 都运行。
+
 日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
 
 1. **行尾**：证据按 LF 字节记录，而 Windows 检出把文本转成 CRLF。受影响：工作台重绘对比、单页客户端归档摘要、运放归档回执、RLC 文本回读、T16 提示序列、桥接图样字节。

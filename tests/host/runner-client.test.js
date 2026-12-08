@@ -5,19 +5,18 @@ import { join } from 'node:path';
 import baseTest from 'node:test';
 import {
   GRANT_TTL_MS,
-  RENDER_GRANT_FIELDS,
   RUNNER_PROTOCOL,
   RUNNER_SECRET_ENV,
   RUNNER_SOCKET_ENV,
-  SIMULATION_GRANT_FIELDS,
   createRunnerClient,
   describeRunnerEndpoint,
   issueGrant,
   sha256Hex,
-  verifyGrantSignature,
 } from '../../src/host/runner-client.js';
 import { TEST_SECRET, sha256Text, startFakeRunner } from './runner-fixtures.js';
 
+// These cases need a Unix socket. The pure grant contract is covered on every
+// platform by tests/host/grant-signature.test.js.
 const skipUnix = process.platform === 'win32';
 const test = (name, fn) => baseTest(name, { skip: skipUnix }, fn);
 
@@ -445,61 +444,6 @@ test('simulate rejects a netlist mismatch reported by the runner', async (t) => 
     }),
     { code: 'RUNNER_NETLIST_MISMATCH' },
   );
-});
-
-test('grant helpers sign exactly the documented facts', () => {
-  const facts = renderFacts();
-  const grant = grantFor();
-  assert.deepEqual(Object.keys(grant).sort(), [...RENDER_GRANT_FIELDS].sort());
-  assert.deepEqual([...SIMULATION_GRANT_FIELDS].sort(), [
-    'analysis',
-    'expires_at',
-    'netlist_sha256',
-    'nonce',
-    'timeout_ms',
-    'token',
-    'topology_fingerprint',
-  ]);
-  assert.equal(verifyGrantSignature(TEST_SECRET, grant), true);
-  assert.equal(verifyGrantSignature('c'.repeat(64), grant), false);
-  for (const tampered of [
-    { ...grant, backend: 'circuitikz' },
-    { ...grant, source_sha256: 'a'.repeat(64) },
-    { ...grant, timeout_ms: 2000 },
-    { ...grant, expires_at: grant.expires_at + 1 },
-    { ...grant, token: 'a'.repeat(64) },
-  ]) {
-    assert.equal(verifyGrantSignature(TEST_SECRET, tampered), false);
-  }
-  // Whitespace/casing is not silently repaired.
-  assert.equal(
-    verifyGrantSignature(TEST_SECRET, { ...grant, token: grant.token.toUpperCase() }),
-    false,
-  );
-  assert.deepEqual(Object.keys(facts).sort(), [
-    'backend',
-    'source_sha256',
-    'timeout_ms',
-    'topology_fingerprint',
-  ]);
-});
-
-test('issueGrant refuses facts that try to fix the nonce or expiry', () => {
-  assert.throws(
-    () => issueGrant({ secret: TEST_SECRET, facts: { ...renderFacts(), nonce: 'x' } }),
-    { code: 'RUNNER_REQUEST_INVALID' },
-  );
-  assert.throws(
-    () => issueGrant({ secret: TEST_SECRET, facts: { ...renderFacts(), expires_at: 1 } }),
-    { code: 'RUNNER_REQUEST_INVALID' },
-  );
-  const expiring = issueGrant({
-    secret: TEST_SECRET,
-    facts: renderFacts(),
-    now: 1000,
-    ttlMs: 5,
-  });
-  assert.equal(expiring.expires_at, 1005);
 });
 
 test('a socket that disappears after startup is RUNNER_UNAVAILABLE', async () => {

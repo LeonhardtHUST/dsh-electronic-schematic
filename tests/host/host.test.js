@@ -2133,7 +2133,7 @@ test(
         return gate.promise;
       },
     });
-    const { agent, state } = makeMutableAgent();
+    const { agent } = makeMutableAgent();
     const operations = apply(ctx, {});
     const completion = () => ({
       stopReason: 'completed',
@@ -2147,9 +2147,13 @@ test(
     );
     await dispatches[0].promise;
     assert.equal(startCalls.length, 1);
+    // The first route equals the parent route, so the child inherits it and
+    // must omit agentOptions instead of forcing a redundant override.
+    assert.equal(startCalls[0].agentOptions, undefined);
 
-    // While the first job is in flight, save changed plugin settings and change
-    // the main Session effort. The dispatched job must keep its own snapshot.
+    // While the first job is in flight, save changed plugin settings. The
+    // dispatched job must keep its own config snapshot; the next job reads the
+    // new explicit effort and dispatches it as an agentOptions override.
     ctx.fiber.entry.options.config = {
       readerMode: 'dsh_catalog',
       readerCatalogProvider: 'p',
@@ -2157,7 +2161,6 @@ test(
       readerThinking: 'explicit',
       readerEffort: 'low',
     };
-    state.effort = 'low';
     gates[0].resolve(completion());
     const firstResult = await first;
     assert.equal(firstResult.ok, true, firstResult.error?.message);
@@ -2178,6 +2181,11 @@ test(
       { agent, attachments: [IMAGE] },
     );
     await dispatches[1].promise;
+    assert.deepEqual(startCalls[1].agentOptions, {
+      provider: 'p',
+      model: 'vision',
+      reasoningEffort: 'low',
+    });
     gates[1].resolve(completion());
     const secondResult = await second;
     assert.equal(secondResult.ok, true, secondResult.error?.message);

@@ -20,6 +20,8 @@ import {
   startFakeRunner,
 } from './runner-fixtures.js';
 
+// Socket I/O cases are Unix-only; platform-independent grant verification is
+// covered by tests/host/grant-signature.test.js on every platform.
 const skipUnix = process.platform === 'win32';
 const test = (name, fn) => baseTest(name, { skip: skipUnix }, fn);
 
