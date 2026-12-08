@@ -6,6 +6,10 @@
  * confusion: a render grant can never be replayed as a simulation grant. The
  * runner verifies signature, expiry and request binding, then marks the nonce
  * used before any backend command starts.
+ *
+ * The signed `topology_fingerprint` is not compared against a locally computed
+ * topology: the runner has no IR. The Host binds it when issuing the grant and
+ * compares it with the generated source/report before dispatching.
  */
 import {
   buildRenderGrantFacts,

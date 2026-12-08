@@ -221,6 +221,11 @@ runner 依次校验 HMAC、过期时间（不超过签发后 10 分钟）、请�
 backend/analysis/timeout/hash 绑定、nonce 未使用；全部通过后才把 nonce 标记为已用，
 再开始执行。nonce 集合只在进程内保存，重启即清空，受 grant TTL 限制。
 
+注意：`topology_fingerprint` 被签名但 **runner 不比对**它。runner 没有 IR，无法本地
+重算拓扑；Host 在 `confirm_execution` 签发时绑定指纹，并在执行前把生成源码报告中的
+拓扑指纹与 grant 比较（`src/host/operations.js`）。若要把指纹放进请求体由 runner
+再验，需要协议 v2；本次不升级协议。
+
 回执 payload：
 
 ```text
