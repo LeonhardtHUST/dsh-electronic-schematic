@@ -21,7 +21,7 @@
 | 真实 Web 设置页     | [installed-execution](evidence/installed-execution-2026-12-06/README.md)      | agent.ts 实例安装当前包；截图 `7da7c921…` 确认复选框与风险提示                                                                  | ego + DSH Web；未选会话，只读                                    | 仅现场记录（截图）；未切换开关或执行                                     |
 | 执行候选安装        | [installed-execution](evidence/installed-execution-2026-12-06/README.md)      | 462,039 字节，`7dbce96f…`，schema 含开关默认 false                                                                              | 临时 `DSH_HOME`，未加载工作台                                    | 安装回执摘要可复算；安装为现场记录                                       |
 | 当前候选安装        | [installed-current](evidence/installed-current-2026-12-06/README.md)          | 458,540 字节，`65a523c8…`，五项检查通过                                                                                         | 临时 `DSH_HOME`，未加载工作台                                    | 安装回执摘要可复算；安装为现场记录                                       |
-| 当前 HEAD 打包      | [包台账](PACKAGE-LEDGER.md)                                                   | `656ea6f`：97 成员 / 493,926 字节；修复后 HEAD 见台账                                                                           | 临时目录 `vp pm pack` + 独立验包器                               | 可现场复算（`vp run smoke:package`）；台账记录历史与本次测量             |
+| 当前 HEAD 打包      | [包台账](PACKAGE-LEDGER.md)                                                   | 修复前 `656ea6f`：97 成员 / 493,926 字节；修复后 `f234ee4`：97 成员 / 494,774 字节                                              | 临时目录 `vp pm pack` + 独立验包器                               | 可现场复算（`vp run smoke:package`）；台账记录历史与本次测量             |
 
 ## 复算入口
 
