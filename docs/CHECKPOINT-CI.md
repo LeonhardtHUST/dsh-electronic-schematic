@@ -30,6 +30,8 @@
 
 Windows 跳过范围：`tests/runner/**`（独立 runner 依赖 Unix socket）以及 `tests/host/execution-grants.test.js`、`tests/host/runner-client.test.js`（socket I/O）在 Windows 显式 skip；纯 grant 字段集、HMAC、TTL、过期与重放逻辑已拆到 `tests/host/grant-signature.test.js`，在 ubuntu 与 windows 都运行。
 
+2026-12-08 还把 `actions/checkout` 与 `voidzero-dev/setup-vp` 固定到 commit SHA（`11d5960a…`、`0072dab6…`，由 `git ls-remote` 解析），并增加 `concurrency` 取消同 ref 的旧运行；`scripts/ci-workflow-policy.test.mjs` 固定这两条。该改动后的首次真实运行需另行登记，不把旧运行算作新工作流的通过。
+
 日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
 
 1. **行尾**：证据按 LF 字节记录，而 Windows 检出把文本转成 CRLF。受影响：工作台重绘对比、单页客户端归档摘要、运放归档回执、RLC 文本回读、T16 提示序列、桥接图样字节。

@@ -4,6 +4,10 @@ on:
   pull_request:
 permissions:
   contents: read
+# Cancel superseded runs on the same ref; the checks are deterministic.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     strategy:
@@ -12,8 +16,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: voidzero-dev/setup-vp@0072dab61af1caed438a55cb90c8d6dc0dfa09ce
         with:
           version: '1.6.0'
           node-version: '26.13.1'
