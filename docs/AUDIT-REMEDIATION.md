@@ -40,30 +40,60 @@
 | R-06 | 中     | 已修复（P1）   | repro 测试标题/注释改为记录一致性；文档去掉“测试重跑后端”的暗示                                                         | `node --test tests/render/mixed-gates-repro.test.js tests/render/opamp-source-repro.test.js` | 见 §提交映射 |
 | R-07 | 中     | 已修复         | 新建包台账，历史尺寸标日期/提交/场景；当前包改引台账                                                                    | `vp run smoke:package`                                                                       | 见 §提交映射 |
 | R-08 | 中     | 已修复（披露） | T07/T13 的宿主散列标“现场记录、无归档回执”                                                                              | 人工核对验收行                                                                               | 见 §提交映射 |
-| R-09 | 低-中  | 已修复         | 审核包元数据改为 813 跟踪 + 3 元数据 = 816，并标明 TEST-MATRIX 为包外快照；重新出包                                     | `unzip -Z1` 计数；`sha256sum`                                                                | 见 §提交映射 |
-| R-10 | 低     | 已修复         | 回归计数统一为实测值；签名句改为可复核的区间与抽样表述                                                                  | `vp run test`；`git verify-commit`                                                           | 见 §提交映射 |
+| R-09 | 低-中  | 已修复         | 审核包元数据改为 819 跟踪 + 3 元数据 = 822（最终 HEAD），并标明 TEST-MATRIX 为包外快照；重新出包                        | `unzip -Z1` 计数；`sha256sum`                                                                | 见 §提交映射 |
+| R-10 | 低     | 已修复         | 回归计数统一为实测值（最终 1,594）；签名句改为可复核的区间与逐个 `git verify-commit` 表述                               | `vp run test`；`git verify-commit` 区间                                                      | 见 §提交映射 |
 | R-11 | 低     | 已修复         | 默认私有 socket 目录 0700；父目录属主/权限校验；保留显式路径覆盖                                                        | `node --test tests/runner/cli.test.js`                                                       | 见 §提交映射 |
 | R-12 | 低     | 已修复（披露） | 文档标注 runner 只验签、fingerprint 由 Host 比对                                                                        | `grep -n "topology_fingerprint" src/runner/auth.js docs/RUNNER-DEPLOYMENT.md`                | 见 §提交映射 |
-| R-13 | 低     | 已修复         | action 固定 commit SHA；增加 `concurrency`                                                                              | `vp exec node -e` YAML 解析；CI 运行                                                         | 见 §提交映射 |
+| R-13 | 低     | 已修复         | action 固定 commit SHA；增加 `concurrency`；新增工作流策略回归                                                          | `node --test scripts/ci-workflow-policy.test.mjs`；CI 运行另行登记                           | 见 §提交映射 |
 | R-14 | 低     | 已修复         | 纯 grant 逻辑拆到跨平台测试；补 T17 `startCalls` 派发断言；CI 文档标注跳过范围                                          | `node --test tests/host/grant-signature.test.js tests/host/host.test.js`                     | 见 §提交映射 |
 
 ## 提交映射
 
-在本页最后一次性回填；每个提交的主题见下。计划中的 C1（红测试）与 C2（修正清单）合并为一个已测试提交，避免把失败测试留在历史中。
+| 计划  | 提交       | 主题                                                   |
+| ----- | ---------- | ------------------------------------------------------ |
+| W0    | `fd8c475`  | `docs(audit): 记录审计修复基线与证据对照`              |
+| C1+C2 | `2b26913`  | `test(evidence): 增加证据清单字节一致性回归`           |
+| C3    | `fb71b2b`  | `docs(runner): 修正 Web 日志来源与回执披露`            |
+| C4    | `067ce48`  | `docs(ci): 建立运行台账并收窄 HEAD 结论`               |
+| C5    | `a3653fd`  | `docs(evidence): 修正可复现性索引的边界与 Web 行`      |
+| C6    | `0faa1d3`  | `test(render): 收窄 repro 断言表述`                    |
+| C7+C9 | `ae93c9e`  | `docs(delivery): 统一当前包尺寸与回归计数口径`         |
+| C8    | `24459c0`  | `docs(acceptance): 标注 T07/T13 宿主散列的归档状态`    |
+| C10   | `df2ff24`  | `fix(runner): 收紧 socket 目录与权限`                  |
+| C11   | `255f90e`  | `test(host): 拆分平台无关 grant 回归并补 T17 派发断言` |
+| C12   | `08e1e62`  | `docs(runner): 标注 fingerprint 由 Host 校验`          |
+| C13   | `f234ee4`  | `ci: 固定 action SHA 并增加 concurrency`               |
+| C14   | 本文提交   | `docs(audit): 完成修复记录与审核包口径`                |
+| C15   | 复审后提交 | `docs(audit): 记录审核包与独立复审结果`                |
 
-| 计划  | 主题                                                   |
-| ----- | ------------------------------------------------------ |
-| W0    | `docs(audit): 记录审计修复基线与证据对照`              |
-| C1+C2 | `test(evidence): 增加证据清单字节一致性回归`           |
-| C3    | `docs(runner): 修正 Web 日志来源与回执披露`            |
-| C4    | `docs(ci): 建立运行台账并收窄 HEAD 结论`               |
-| C5    | `docs(evidence): 修正可复现性索引的边界与 Web 行`      |
-| C6    | `test(render): 收窄 repro 断言表述`                    |
-| C7+C9 | `docs(delivery): 统一当前包尺寸与回归计数口径`         |
-| C8    | `docs(acceptance): 标注 T07/T13 宿主散列的归档状态`    |
-| C10   | `fix(runner): 收紧 socket 目录与权限`                  |
-| C11   | `test(host): 拆分平台无关 grant 回归并补 T17 派发断言` |
-| C12   | `docs(runner): 标注 fingerprint 由 Host 校验`          |
-| C13   | `ci: 固定 action SHA 并增加 concurrency`               |
-| C14   | `docs(audit): 修正审核包元数据并重出包`                |
-| C15   | `docs(audit): 完成修复记录与独立复审`                  |
+计划中的 C1（红测试）与 C2（修正清单）合并为一个已测试提交，避免把失败测试留在历史中；C7 与 C9 合并成一次口径更新。
+
+## 最终验证
+
+2026-12-08 在最终 HEAD 上执行：
+
+| 命令                   | 结果                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| `vp run test`          | **1,594/1,594** 通过，0 失败/跳过/取消                               |
+| `vp run check`         | 582 个文件格式合格、276 个文件无 lint 告警                           |
+| `vp run verify:client` | `client bundle OK`，77,304 字节，工厂与三个注册项通过                |
+| `vp run smoke:install` | `install dry-run smoke OK`                                           |
+| `vp run smoke:package` | 97 成员 / **494,774 字节**                                           |
+| 证据清单回归           | 2 项通过；两份 `simulation.json` 为 850 B / `bbf9fcad…`、`09072750…` |
+| CI 台账回归            | 2 项通过；17 条运行号均在台账或未验证清单                            |
+| grant/T17 回归         | 101 项 host 用例通过；T17 断言 `startCalls[1].agentOptions`          |
+| 验收台账               | T01–T18 仍为 18 项限定 `PASS`，其他状态 0                            |
+| 签名                   | 修复前 153 个提交逐个 `git verify-commit` 有效；12 个修复提交均 `G`  |
+| 工作树                 | 干净；仅 `exports/` 审核包未跟踪                                     |
+
+## 审核包口径
+
+- 包名：`exports/schematic-audit-20261208.zip`；由 `git archive HEAD` + 3 个元数据文件生成。
+- 跟踪文件 819 个 + `MANIFEST.json`、`AUDIT-INSTRUCTIONS.md`、`TEST-MATRIX-RESULTS.md` = **822** 个非目录条目。
+- `MANIFEST.json` 同时记录 `tracked_files: 819`、`metadata_files: 3`、`files: 822`，并明确 `TEST-MATRIX-RESULTS.md` 是**包外快照**（不入库）。
+- 不含 `docs/standards/**`、`.git`、`node_modules`、`.dsh-install`、`exports/`。
+- 旧包 `schematic-audit-20261207.zip` 保留；新包另名并在 `exports/README.md` 标注取代关系，不覆盖旧摘要。
+
+## 独立复审
+
+复审在包生成后进行，结果与处理记录在 [AUDIT-REVIEW.md](AUDIT-REVIEW.md)（由独立 verifier 只读复核，不修改仓库）。
