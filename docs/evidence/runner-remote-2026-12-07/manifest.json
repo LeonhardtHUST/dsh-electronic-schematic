@@ -24,8 +24,8 @@
       "sha256": "21533c44ea798d19832e07b2862fedb92bf0d171372833216cdee0f36f2b8da4"
     },
     "agent-web-receipt.json": {
-      "bytes": 519,
-      "sha256": "75d92761977bfec1b3936741931c103534c111b7dde0fa7544fd59a2cbea9a39"
+      "bytes": 606,
+      "sha256": "1d1349f78d6a565262144ebe70c27bc1ef530685dd691571b7da320754ffd40c"
     }
   },
   "limits": [

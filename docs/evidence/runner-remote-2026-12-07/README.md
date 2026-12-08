@@ -25,6 +25,10 @@ node scripts/schematic-runner.mjs
 
 回执：[render.json](render.json)、[simulation.json](simulation.json)；runner 日志：[runner.log.txt](runner.log.txt)。
 
+## 日志来源
+
+[runner.log.txt](runner.log.txt) 是同日 15:41 的**直连 e2e** 日志：`socket_path=/tmp/dsh-runner-e2e2.sock`，ping、render 与 simulate 均记录 `ok:true`。它**不是**下节 Web 尝试的日志；Web 尝试的 runner 日志未归档。因此本目录不把 `RUNNER_DENIED` 或“客户端取消”归因于这次 Web 尝试。
+
 ## 边界
 
 - runner 是独立进程 + Unix socket + HMAC 一次性 grant，仍依赖运维把它放进沙箱（bwrap/容器/systemd 等）；
@@ -37,6 +41,6 @@ node scripts/schematic-runner.mjs
 
 1. 选择会话 `Ping Pong Reply`，写入固定 RLC IR 并 Validate 通过；
 2. 点击 **Execute backend render**，实际出现 **Confirm backend execution** 对话框，显示 `circuitikz`、源码 SHA-256、拓扑指纹与过期时间（[截图](agent-web-confirm.png)）；
-3. 点击 Confirm 后 UI 返回 `gateway/internal: Failed to fetch`；runner 日志显示 ping 成功、执行请求随后以 `RUNNER_DENIED`（客户端断开取消）结束。
+3. 点击 Confirm 后 UI 返回 `gateway/internal: Failed to fetch`。该次 Web 尝试没有归档 runner 日志，无法从归档证据判断 runner 收到请求后的具体结局；本目录不再声称日志显示 `RUNNER_DENIED`。
 
-因此：**两步确认 UI 已真实出现**。CircuitikZ 尝试时 Confirm 后返回 `gateway/internal: Failed to fetch`；同一会话把 IR 的 `render_request.backend` 改为 `schemdraw` 后重试，Web UI **成功返回**：5,264 字节 SVG，`version: schemdraw 0.23`，`sha256 2654e8c3…`（[截图](agent-web-success.png)、[回执](agent-web-receipt.json)）。失败与成功都不是 Host 受信 runner 证据。
+因此：**两步确认 UI 已真实出现**。CircuitikZ 尝试时 Confirm 后返回 `gateway/internal: Failed to fetch`；同一会话把 IR 的 `render_request.backend` 改为 `schemdraw` 后重试，Web UI **成功返回**：5,264 字节 SVG，`version: schemdraw 0.23`，`sha256 2654e8c3…`（[截图](agent-web-success.png)、[人工摘要](agent-web-receipt.json)）。成功说明 runner 进程与插件在运行时完成了 HMAC 回执校验；**HMAC 回执本身未归档**，独立复核需要 runner secret（仓库不保存）。`agent-web-receipt.json` 只是人工摘要，不是 runner 签名回执。失败与成功都不是 Host 受信 runner 证据。

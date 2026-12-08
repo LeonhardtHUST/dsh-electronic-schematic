@@ -1,4 +1,6 @@
 {
+  "kind": "manual-summary",
+  "note": "not a runner HMAC receipt; token not archived",
   "source": "agent.ts.leonhardt.tech workbench",
   "session": "Ping Pong Reply",
   "ir": "fixed RLC fixture with render_request.backend=schemdraw",

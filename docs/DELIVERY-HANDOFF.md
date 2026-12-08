@@ -87,7 +87,7 @@ CI：`.github/workflows/ci.yml` 在 ubuntu-latest 与 windows-latest 执行上�
 
 ## 当前工作树检查点
 
-- 第 311 轮把新包 + 独立 runner + bwrap/TeX/Schemdraw 部署到 `agent.ts` 容器；Web 两步确认对话框真实出现。CircuitikZ 的 Confirm 遇到 `gateway/internal: Failed to fetch`；改为 Schemdraw 后 Web UI **成功返回** 5,264 字节 SVG（`2654e8c3…`），runner 端到端与回执签名通过（[证据](evidence/runner-remote-2026-12-07/README.md)）。
+- 第 311 轮把新包 + 独立 runner + bwrap/TeX/Schemdraw 部署到 `agent.ts` 容器；Web 两步确认对话框真实出现。CircuitikZ 的 Confirm 遇到 `gateway/internal: Failed to fetch`；改为 Schemdraw 后 Web UI **成功返回** 5,264 字节 SVG（`2654e8c3…`），runner 端到端通过；runner 在运行时校验 HMAC 回执并失败关闭，但 **HMAC 回执未归档**，独立复核需 runner secret（仓库不保存）（[证据](evidence/runner-remote-2026-12-07/README.md)）。
 
 - 第 310 轮独立 runner 已推送并通过双平台 CI（`47781609749`）：插件 `confirm_execution` 一次性 grant、Unix socket runner、HMAC/nonce/receipt、客户端两步确认；固定 RLC render/Schemdraw/op 端到端通过。runner 入口已作为包内 `bin.dsh-schematic-runner` 打包；仍非 DSH 原生 Host runner。
 
