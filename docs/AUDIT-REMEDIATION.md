@@ -49,22 +49,24 @@
 
 ## 提交映射
 
-| 计划  | 提交       | 主题                                                   |
-| ----- | ---------- | ------------------------------------------------------ |
-| W0    | `fd8c475`  | `docs(audit): 记录审计修复基线与证据对照`              |
-| C1+C2 | `2b26913`  | `test(evidence): 增加证据清单字节一致性回归`           |
-| C3    | `fb71b2b`  | `docs(runner): 修正 Web 日志来源与回执披露`            |
-| C4    | `067ce48`  | `docs(ci): 建立运行台账并收窄 HEAD 结论`               |
-| C5    | `a3653fd`  | `docs(evidence): 修正可复现性索引的边界与 Web 行`      |
-| C6    | `0faa1d3`  | `test(render): 收窄 repro 断言表述`                    |
-| C7+C9 | `ae93c9e`  | `docs(delivery): 统一当前包尺寸与回归计数口径`         |
-| C8    | `24459c0`  | `docs(acceptance): 标注 T07/T13 宿主散列的归档状态`    |
-| C10   | `df2ff24`  | `fix(runner): 收紧 socket 目录与权限`                  |
-| C11   | `255f90e`  | `test(host): 拆分平台无关 grant 回归并补 T17 派发断言` |
-| C12   | `08e1e62`  | `docs(runner): 标注 fingerprint 由 Host 校验`          |
-| C13   | `f234ee4`  | `ci: 固定 action SHA 并增加 concurrency`               |
-| C14   | 本文提交   | `docs(audit): 完成修复记录与审核包口径`                |
-| C15   | 复审后提交 | `docs(audit): 记录审核包与独立复审结果`                |
+| 计划  | 提交      | 主题                                                   |
+| ----- | --------- | ------------------------------------------------------ |
+| W0    | `fd8c475` | `docs(audit): 记录审计修复基线与证据对照`              |
+| C1+C2 | `2b26913` | `test(evidence): 增加证据清单字节一致性回归`           |
+| C3    | `fb71b2b` | `docs(runner): 修正 Web 日志来源与回执披露`            |
+| C4    | `067ce48` | `docs(ci): 建立运行台账并收窄 HEAD 结论`               |
+| C5    | `a3653fd` | `docs(evidence): 修正可复现性索引的边界与 Web 行`      |
+| C6    | `0faa1d3` | `test(render): 收窄 repro 断言表述`                    |
+| C7+C9 | `ae93c9e` | `docs(delivery): 统一当前包尺寸与回归计数口径`         |
+| C8    | `24459c0` | `docs(acceptance): 标注 T07/T13 宿主散列的归档状态`    |
+| C10   | `df2ff24` | `fix(runner): 收紧 socket 目录与权限`                  |
+| C11   | `255f90e` | `test(host): 拆分平台无关 grant 回归并补 T17 派发断言` |
+| C12   | `08e1e62` | `docs(runner): 标注 fingerprint 由 Host 校验`          |
+| C13   | `f234ee4` | `ci: 固定 action SHA 并增加 concurrency`               |
+| C14   | `0bab945` | `docs(audit): 完成修复记录与审核包口径`                |
+| C15   | `198c5b9` | `docs(audit): 校正审核包计数并记录最终包体`            |
+| C16   | `18a7cec` | `docs(audit): 处理独立复审发现`                        |
+| C17   | 本提交    | `docs(audit): 记录复审确认与最终提交映射`              |
 
 计划中的 C1（红测试）与 C2（修正清单）合并为一个已测试提交，避免把失败测试留在历史中；C7 与 C9 合并成一次口径更新。
 

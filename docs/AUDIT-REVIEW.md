@@ -24,6 +24,16 @@
 | 低     | 包台账的 `f234ee4` 测量未归档 tarball/stdout                                                                          | 台账补上 `package scope smoke OK: 97 members, 494774 bytes` 原文，并标明未归档 tarball                                      |
 | 低     | 包台账把提交时间 00:40 的 `e5235d8` 排在 00:56 的 `4a64ed2` 之后                                                      | 已按提交时间调整行序                                                                                                        |
 
+## 复核确认（2026-12-08）
+
+verifier 在修复后再次确认：
+
+- `CHECKPOINT-CI.md` 的运行 `47523677980` 已标为 `failure（ubuntu 与 windows）`。
+- 当前 HEAD `18a7cec` 的 `vp run check` 退出码 0，输出为 584 个文件格式合格、276 个文件无 lint 告警。
+- `exports/schematic-audit-20261208.zip` 为 823 个文件；`MANIFEST.json` 为 `tracked_files:820 / metadata_files:3 / files:823`；SHA-256 `4d2f0aab34d7651fc0100632b47c57fdd397468d3191b974a99886277a85d9c3` 与同名 `.sha256` 一致。
+
+该确认只覆盖上述三项；全量测试、真实后端/Reader/安装仍按本文“未验证”边界处理。
+
 ## 未验证 / 边界
 
 - verifier 未独立复跑 `vp run smoke:package`：实施方记录输出 `package scope smoke OK: 97 members, 494774 bytes`，但 tarball 与 stdout 未归档。
