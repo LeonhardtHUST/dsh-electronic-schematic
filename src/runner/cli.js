@@ -3,7 +3,7 @@
  *
  * Configuration is read from the environment only:
  *   DSH_SCHEMATIC_RUNNER_SECRET  (required, 32+ bytes hex/base64)
- *   DSH_SCHEMATIC_RUNNER_SOCKET  (optional, defaults to /tmp/dsh-schematic-runner.sock)
+ *   DSH_SCHEMATIC_RUNNER_SOCKET  (optional; defaults to $XDG_RUNTIME_DIR/dsh-schematic-runner-<uid>/runner.sock or /tmp/...)
  */
 import { parseRunnerSecret, parseSocketPath } from './protocol.js';
 import { createFixedExecutor } from './executors.js';
@@ -12,7 +12,8 @@ import { createRunnerServer } from './server.js';
 export function readRunnerConfig(env = process.env) {
   return {
     secret: parseRunnerSecret(env.DSH_SCHEMATIC_RUNNER_SECRET),
-    socketPath: parseSocketPath(env.DSH_SCHEMATIC_RUNNER_SOCKET),
+    socketPath: parseSocketPath(env.DSH_SCHEMATIC_RUNNER_SOCKET, { env }),
+    socketPathIsDefault: env.DSH_SCHEMATIC_RUNNER_SOCKET === undefined,
   };
 }
 
@@ -30,9 +31,15 @@ function stderrLogger(entry) {
  * the corresponding request closed instead of running unsandboxed.
  */
 export async function startRunnerFromEnv({ env = process.env, logger = stderrLogger } = {}) {
-  const { secret, socketPath } = readRunnerConfig(env);
+  const { secret, socketPath, socketPathIsDefault } = readRunnerConfig(env);
   const executor = createFixedExecutor({ env });
-  const server = createRunnerServer({ secret, socketPath, executor, logger });
+  const server = createRunnerServer({
+    secret,
+    socketPath,
+    executor,
+    logger,
+    ensureParent: socketPathIsDefault,
+  });
   await server.start();
   logger({ event: 'runner-started', socket_path: socketPath, pid: process.pid });
   return server;
@@ -46,7 +53,7 @@ export async function main({ env = process.env, argv = process.argv.slice(2) } =
         '',
         'Environment:',
         '  DSH_SCHEMATIC_RUNNER_SECRET  required shared HMAC secret (32+ UTF-8 bytes, used verbatim)',
-        '  DSH_SCHEMATIC_RUNNER_SOCKET  Unix socket path (default /tmp/dsh-schematic-runner.sock)',
+        '  DSH_SCHEMATIC_RUNNER_SOCKET  Unix socket path (default $XDG_RUNTIME_DIR/dsh-schematic-runner-<uid>/runner.sock)',
         '  DSH_SCHEMATIC_BWRAP          bubblewrap binary (default bwrap)',
         '  DSH_SCHEMATIC_BWRAP_PROC     proc mode: mount (default), tmpfs, or none',
         '  DSH_SCHEMATIC_LATEX          latex binary (default latex)',

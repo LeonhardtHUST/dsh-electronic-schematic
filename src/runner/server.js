@@ -7,7 +7,7 @@
  * request and never falls back to direct execution when sandboxing is missing.
  */
 import { Buffer } from 'node:buffer';
-import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, unlinkSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
 import { dirname } from 'node:path';
 import { createNonceRegistry, verifyGrant } from './auth.js';
@@ -165,19 +165,41 @@ function canConnect(path) {
   });
 }
 
-function checkSocketParent(socketPath) {
+function checkSocketParent(socketPath, { createParent = false, strict = false } = {}) {
+  const parent = dirname(socketPath);
+  if (createParent) {
+    try {
+      mkdirSync(parent, { recursive: true, mode: 0o700 });
+    } catch {
+      fail('RUNNER_REQUEST_INVALID', 'runner socket directory could not be created');
+    }
+  }
   let info;
   try {
-    info = lstatSync(dirname(socketPath));
+    info = lstatSync(parent);
   } catch {
     fail('RUNNER_REQUEST_INVALID', 'runner socket directory does not exist');
   }
   if (!info.isDirectory())
     fail('RUNNER_REQUEST_INVALID', 'runner socket parent is not a directory');
+  const uid = typeof process.getuid === 'function' ? process.getuid() : null;
+  if (uid !== null && info.uid !== uid)
+    fail('RUNNER_REQUEST_INVALID', 'runner socket directory is owned by another user');
+  // The default path is created as 0700. An explicitly configured parent may be
+  // group-accessible (for example systemd RuntimeDirectory 0750), but it must
+  // never be writable by group or others, or they could replace the socket.
+  const forbidden = strict ? 0o077 : 0o022;
+  if ((info.mode & forbidden) !== 0)
+    fail(
+      'RUNNER_REQUEST_INVALID',
+      strict
+        ? 'runner socket directory must be private (0700)'
+        : 'runner socket directory must not be group/other writable',
+    );
 }
 
-async function prepareSocketPath(socketPath) {
-  checkSocketParent(socketPath);
+async function prepareSocketPath(socketPath, options = {}) {
+  checkSocketParent(socketPath, options);
   let info;
   try {
     info = lstatSync(socketPath);
@@ -226,6 +248,7 @@ export function createRunnerServer({
   logger = () => {},
   maxConnections = DEFAULT_MAX_CONNECTIONS,
   maxQueuedLines = DEFAULT_MAX_QUEUED_LINES,
+  ensureParent = false,
 } = {}) {
   const secretKey = toSecretKey(secret);
   const resolvedSocket = parseSocketPath(socketPath);
@@ -551,7 +574,7 @@ export function createRunnerServer({
     if (listening) return Promise.resolve(resolvedSocket);
     if (closed) fail('RUNNER_REQUEST_INVALID', 'runner server is already closed');
     return new Promise((resolvePromise, rejectPromise) => {
-      prepareSocketPath(resolvedSocket)
+      prepareSocketPath(resolvedSocket, { createParent: ensureParent, strict: ensureParent })
         .then(() => {
           server = createServer({ allowHalfOpen: false }, onConnection);
           server.once('error', rejectPromise);

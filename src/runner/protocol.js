@@ -18,7 +18,16 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 export const RUNNER_PROTOCOL_VERSION = 'dsh-schematic-runner/1';
 export const RUNNER_PROTOCOL = RUNNER_PROTOCOL_VERSION;
 export const RUNNER_VERSION = '0.1.0';
-export const DEFAULT_SOCKET_PATH = '/tmp/dsh-schematic-runner.sock';
+/** The per-user directory keeps unrelated users out of the socket namespace. */
+export function defaultSocketPath(env = process.env) {
+  const uid = typeof process.getuid === 'function' ? process.getuid() : null;
+  const configured = typeof env.XDG_RUNTIME_DIR === 'string' ? env.XDG_RUNTIME_DIR.trim() : '';
+  const base = configured.startsWith('/') ? configured.replace(/\/+$/u, '') : '/tmp';
+  const directory = uid === null ? 'dsh-schematic-runner' : `dsh-schematic-runner-${uid}`;
+  return `${base}/${directory}/runner.sock`;
+}
+
+export const DEFAULT_SOCKET_PATH = defaultSocketPath();
 
 // Keep these aligned with the plugin-side execution contract.
 export const SOURCE_LIMIT_BYTES = 1_000_000;
@@ -366,8 +375,8 @@ export function parseRunnerSecret(value) {
  * Parse the socket path. An unset variable uses the documented default; an
  * explicitly empty value is a configuration error rather than a silent default.
  */
-export function parseSocketPath(value) {
-  if (value === undefined) return DEFAULT_SOCKET_PATH;
+export function parseSocketPath(value, { env = process.env } = {}) {
+  if (value === undefined) return defaultSocketPath(env);
   if (typeof value !== 'string' || value.trim().length === 0)
     fail('RUNNER_REQUEST_INVALID', 'DSH_SCHEMATIC_RUNNER_SOCKET must not be empty');
   const path = value.trim();

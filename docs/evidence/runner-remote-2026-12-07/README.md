@@ -14,6 +14,8 @@ node scripts/schematic-runner.mjs
 
 插件侧使用相同的 `DSH_SCHEMATIC_RUNNER_SOCKET`/`DSH_SCHEMATIC_RUNNER_SECRET`，设置 `allowBackendExecution=true`。
 
+> 该命令是历史记录。归档日志中的 socket 是 `/tmp/dsh-runner-e2e2.sock`；当前 runner 要求显式 socket 的父目录不得被 group/other 写，因此 `/tmp` 本身会被拒绝。复跑请先 `install -d -m 700 /tmp/dsh-runner-e2e2`，并把 socket 设为 `/tmp/dsh-runner-e2e2/runner.sock`；归档日志路径不改写。
+
 ## 结果
 
 | 动作                            | 结果                                                                   |

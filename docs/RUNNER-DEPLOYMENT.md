@@ -25,7 +25,7 @@ Host runner**，也不修改 DSH 本体。
 # 32+ UTF-8 bytes；实际使用环境变量原值作为 HMAC key，不做 hex/base64 解码
 export DSH_SCHEMATIC_RUNNER_SECRET="$(openssl rand -hex 32)"
 mkdir -p /run/dsh-schematic
-chmod 750 /run/dsh-schematic
+chmod 700 /run/dsh-schematic
 export DSH_SCHEMATIC_RUNNER_SOCKET=/run/dsh-schematic/runner.sock
 
 node scripts/schematic-runner.mjs
@@ -35,11 +35,20 @@ node scripts/schematic-runner.mjs --help
 
 - `DSH_SCHEMATIC_RUNNER_SECRET` 必填；缺失或少于 32 个 UTF-8 字节时拒绝启动。
   不做 hex/base64 解码，插件和 runner 必须使用完全相同的环境变量字符串。
-- `DSH_SCHEMATIC_RUNNER_SOCKET` 省略时默认 `/tmp/dsh-schematic-runner.sock`；
+- `DSH_SCHEMATIC_RUNNER_SOCKET` 省略时默认
+  `${XDG_RUNTIME_DIR:-/tmp}/dsh-schematic-runner-${uid}/runner.sock`。该目录由 runner
+  以 `0700` 创建；若已存在，必须是当前用户所有且权限严格为 `0700`，否则拒绝启动。
   显式设为空串、相对路径或超过 Unix socket 长度上限时拒绝启动。
-- socket 目录必须已存在；runner 不创建目录。监听成功后 socket 权限为 `0600`。
+- 显式路径的父目录必须已存在、属于当前用户，且不得被 group/other 写
+  （`mode & 0o022 === 0`）。例如 `/run/dsh-schematic` 用 `0700`；systemd
+  `RuntimeDirectoryMode=0700` 也满足该规则，但默认示例仍用 `0700`。runner 不创建
+  显式父目录。
+- 监听成功后 socket 权限为 `0600`。
 - 已存在且非 socket 的路径、属于其他用户的 socket 会被拒绝；陈旧的同用户 socket
   在确认无人监听后删除；仍有 runner 监听时以 `RUNNER_DENIED` 拒绝启动。
+- 迁移：旧版默认 `/tmp/dsh-schematic-runner.sock` 不再使用；显式指向 `/tmp/*.sock`
+  的旧命令会因 `/tmp` 含 world-write 位被拒绝，请改用私有目录（例如
+  `install -d -m 700 /run/dsh-schematic`）或保留在 `/run` 下的既有目录并收紧权限。
 - `DSH_SCHEMATIC_BWRAP_PROC`：`mount`（默认）/`tmpfs`/`none`；LXC 等禁止挂载 proc 的容器用 `tmpfs`。
 - 后端二进制可通过 `DSH_SCHEMATIC_BWRAP`、`DSH_SCHEMATIC_LATEX`、
   `DSH_SCHEMATIC_DVISVGM`、`DSH_SCHEMATIC_PYTHON`、`DSH_SCHEMATIC_NGSPICE`、
@@ -272,7 +281,7 @@ NDJSON 分片与多行批处理、客户端断开取消、bwrap 缺失失败关�
 
 ## 未覆盖/限制
 
-- 没有 TLS/对端认证；安全边界是 `0600` Unix socket 的文件权限与共享 secret。
+- 没有 TLS/对端认证；安全边界是 `0600` Unix socket 的文件权限、socket 父目录的属主/权限（默认 0700，显式目录不得 group/other 可写）与共享 secret。
 - nonce 表不持久化：runner 重启后旧 grant 在 TTL 内理论上可再次使用。TTL 上限 10 分钟。
 - 单连接串行、全进程最多 16 个连接；没有跨进程后端并发调度。
 - 未对真实 TeX/Schemdraw/ngspice 的产物做端到端测试；生产环境需自行确认后端版本与
