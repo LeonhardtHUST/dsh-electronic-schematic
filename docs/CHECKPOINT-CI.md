@@ -4,20 +4,29 @@
 
 ## 已观察的运行
 
-| 提交                                                 | 运行                                                                                              | 结果        | 失败平台                                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `8b1b6f4` docs(audit): 记录 S00555 独立复看          | [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | failure     | windows-latest（ubuntu-latest 亦有 1 项）                                                |
-| `4407755` docs(audit): 补记矩形门原页复核            | [47594078640](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594078640) | failure     | ubuntu（`.dsh-install` 本地链接）与 windows（安装计划断言、同链接）                      |
-| `6b9eb95` test(ci): 修正安装计划与本地归档链接断言   | [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | **success** | 无；ubuntu 与 windows 两个 job 均通过                                                    |
-| `3f93671` docs(ci): 记录首次双平台通过               | [47594947280](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594947280) | **success** | 无；双平台复跑稳定                                                                       |
-| `e0b21b7` test(ci): 在双平台 CI 运行 Python 证据回归 | [47595625226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47595625226) | **success** | 无；新增 `vp run check:python`，两个平台各输出 `passed 5 python checks`                  |
-| `911165a` test(ci): 接入安装 dry-run 冒烟            | [47597503616](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47597503616) | **success** | 无；两个平台均输出 `install dry-run smoke OK`（计划完整、未创建 DSH home、未执行或校验） |
-| `4ba95b1` fix(ci): 打包冒烟直接调用 vp 入口          | [47599371378](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47599371378) | **success** | 无；两个平台均输出 `package scope smoke OK: 87 members, 458383 bytes`                    |
-| `5b0c6fd` fix(evidence): 核对运放后端回读与供电显隐  | [47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) | **success** | 无；此前的运放暂存补丁正式提交后双平台通过，工作树恢复干净                               |
-| `90058ba` docs(delivery): 补复现命令与当前检查点     | [47600657260](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47600657260) | **success** | 无；后续每次推送均为双平台通过                                                           |
-| `f0833d8` docs(audit): 补记 IEEE 991 接点原页复核    | [47607744226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47607744226) | **success** | 无；双平台通过                                                                           |
-| `9c530a9` docs(delivery): 更新回归计数               | [47641180027](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47641180027) | **success** | 无；审计时最新 HEAD 的双平台通过                                                         |
-| 前一提交                                             | [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | failure     | windows-latest                                                                           |
+工作流为 `.github/workflows/ci.yml`（`Plugin checks`），在 `ubuntu-latest` 与 `windows-latest` 两个 job 执行。下表是本页维护的完整运行台账；`workflow blob` 是运行对应提交的 `ci.yml` blob 前 12 位（`git rev-parse <commit>:.github/workflows/ci.yml`）。17 条运行均在 2026-12-08 用 `gh run view <id> --json headSha,conclusion,jobs` 逐条复核；此前页面只记录到 `47641180027`，审计包自述的 `47817459237` 现已独立复核。
+
+| 运行 id                                                                                           | 提交       | workflow blob  | 结论                                   | 来源                     |
+| ------------------------------------------------------------------------------------------------- | ---------- | -------------- | -------------------------------------- | ------------------------ |
+| [47523677980](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47523677980) | `5782b375` | `8de2a1d4b708` | failure（windows-latest）              | 2026-12-08 `gh run view` |
+| [47524795024](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47524795024) | `8b1b6f4`  | `8de2a1d4b708` | failure（windows-latest；ubuntu 1 项） | 2026-12-08 `gh run view` |
+| [47594078640](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594078640) | `4407755`  | `8de2a1d4b708` | failure（ubuntu 与 windows）           | 2026-12-08 `gh run view` |
+| [47594620458](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594620458) | `6b9eb95`  | `8de2a1d4b708` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47594947280](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47594947280) | `3f93671`  | `8de2a1d4b708` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47595625226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47595625226) | `e0b21b7`  | `aa1f869c3528` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47597503616](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47597503616) | `911165a`  | `0c44646a5cf8` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47599371378](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47599371378) | `4ba95b1`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47596420832](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47596420832) | `5b0c6fd`  | `aa1f869c3528` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47600657260](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47600657260) | `90058ba`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47607744226](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47607744226) | `f0833d8`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47641180027](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47641180027) | `9c530a9`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47743110590](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47743110590) | `af3670c`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47781609749](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47781609749) | `5a55f83`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+| [47816742613](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47816742613) | `773083e`  | `eff50e173225` | failure（双平台；许可记录断言未同步）  | 2026-12-08 `gh run view` |
+| [47816904184](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47816904184) | `57a885d`  | `eff50e173225` | failure（双平台；同上）                | 2026-12-08 `gh run view` |
+| [47817459237](https://github.com/LeonhardtHUST/dsh-electronic-schematic/actions/runs/47817459237) | `656ea6f`  | `eff50e173225` | success（双平台）                      | 2026-12-08 `gh run view` |
+
+台账口径：运行 id 与提交的对应关系来自 GitHub API；`workflow blob` 只表示该提交的工作流文件版本，不表示运行使用了当前未知的 YAML。结论为两个 job 的聚合；`failure` 的具体平台与日志见下节。
 
 日志经 `gh run view <id> --log-failed` 读取，失败归为三类：
 
@@ -64,10 +73,17 @@ ln -s "$PWD/node_modules" "$OUT/node_modules"
 
 第 257 轮已在隔离 `DSH_HOME` 成功安装当前候选并通过五项检查（[安装证据](evidence/installed-current-2026-12-06/README.md)）。**CI 不覆盖**：浏览器工作台的加载/交互、真实 Reader 运行、Host 受信 runner 的后端执行与发布许可；这些另有独立证据，但 CI 通过不等于它们。
 
+## 未验证运行
+
+无。若出现无法用 `gh run view` 复核的 GitHub 运行号，必须列在这里并说明原因，不能只写“已通过”。
+
 ## 未验证
 
 - 浏览器工作台的加载与交互（安装回执只证明 profile 级安装）。
 - 真实图片 Reader 的新一轮运行（已有历史证据，但不是 CI 覆盖项）。
 - Host 受信 runner 的后端执行与发布许可。
+- 2026-12-08 审计修复提交的 CI：本地提交尚未推送，因此没有对应的 GitHub 运行记录。
 
-历史说明：`40522b7` 时远端曾停在 `8b1b6f4`、修复后的 CI 尚未运行；该状态已被后续同步与运行取代。当前最新示例为 `47641180027`，双平台通过。
+历史说明：`40522b7` 时远端曾停在 `8b1b6f4`、修复后的 CI 尚未运行；该状态已被后续同步与运行取代。审计时台账停在 `47641180027`（`9c530a9`）；本轮复核确认 `47817459237` 是 `656ea6f` 的真实双平台运行，`47816742613`/`47816904184` 因许可记录与断言不同步失败后由 `656ea6f` 修复。
+
+**结论边界**：本页的“已通过”只到 `656ea6f`（运行 `47817459237`）。2026-12-08 的审计修复提交（`fd8c475` 之后）尚未推送，CI 未运行；本页不把修复前的通过外推到这些提交。修复后的验证以本地 `vp run test`/`vp run check` 记录和独立复审为准。
