@@ -40,7 +40,7 @@
 | R-06 | 中     | 已修复（P1）   | repro 测试标题/注释改为记录一致性；文档去掉“测试重跑后端”的暗示                                                         | `node --test tests/render/mixed-gates-repro.test.js tests/render/opamp-source-repro.test.js` | 见 §提交映射 |
 | R-07 | 中     | 已修复         | 新建包台账，历史尺寸标日期/提交/场景；当前包改引台账                                                                    | `vp run smoke:package`                                                                       | 见 §提交映射 |
 | R-08 | 中     | 已修复（披露） | T07/T13 的宿主散列标“现场记录、无归档回执”                                                                              | 人工核对验收行                                                                               | 见 §提交映射 |
-| R-09 | 低-中  | 已修复         | 审核包元数据改为 819 跟踪 + 3 元数据 = 822（最终 HEAD），并标明 TEST-MATRIX 为包外快照；重新出包                        | `unzip -Z1` 计数；`sha256sum`                                                                | 见 §提交映射 |
+| R-09 | 低-中  | 已修复         | 审核包元数据改为 820 跟踪 + 3 元数据 = 823（最终 HEAD），并标明 TEST-MATRIX 为包外快照；重新出包                        | `unzip -Z1` 计数；`sha256sum`                                                                | 见 §提交映射 |
 | R-10 | 低     | 已修复         | 回归计数统一为实测值（最终 1,594）；签名句改为可复核的区间与逐个 `git verify-commit` 表述                               | `vp run test`；`git verify-commit` 区间                                                      | 见 §提交映射 |
 | R-11 | 低     | 已修复         | 默认私有 socket 目录 0700；父目录属主/权限校验；保留显式路径覆盖                                                        | `node --test tests/runner/cli.test.js`                                                       | 见 §提交映射 |
 | R-12 | 低     | 已修复（披露） | 文档标注 runner 只验签、fingerprint 由 Host 比对                                                                        | `grep -n "topology_fingerprint" src/runner/auth.js docs/RUNNER-DEPLOYMENT.md`                | 见 §提交映射 |
@@ -89,8 +89,8 @@
 ## 审核包口径
 
 - 包名：`exports/schematic-audit-20261208.zip`；由 `git archive HEAD` + 3 个元数据文件生成。
-- 跟踪文件 819 个 + `MANIFEST.json`、`AUDIT-INSTRUCTIONS.md`、`TEST-MATRIX-RESULTS.md` = **822** 个非目录条目。
-- `MANIFEST.json` 同时记录 `tracked_files: 819`、`metadata_files: 3`、`files: 822`，并明确 `TEST-MATRIX-RESULTS.md` 是**包外快照**（不入库）。
+- 跟踪文件 820 个 + `MANIFEST.json`、`AUDIT-INSTRUCTIONS.md`、`TEST-MATRIX-RESULTS.md` = **823** 个非目录条目。
+- `MANIFEST.json` 同时记录 `tracked_files: 820`、`metadata_files: 3`、`files: 823`，并明确 `TEST-MATRIX-RESULTS.md` 是**包外快照**（不入库）。
 - 不含 `docs/standards/**`、`.git`、`node_modules`、`.dsh-install`、`exports/`。
 - 旧包 `schematic-audit-20261207.zip` 保留；新包另名并在 `exports/README.md` 标注取代关系，不覆盖旧摘要。
 
